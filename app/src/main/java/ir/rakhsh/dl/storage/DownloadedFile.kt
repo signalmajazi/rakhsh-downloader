@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
@@ -30,6 +31,12 @@ sealed interface FileActionResult {
 
     /** Nothing could open the folder, so its path was copied instead. */
     data object Copied : FileActionResult
+
+    /**
+     * The file is an install package, which this app may not hand to the installer itself
+     * (no REQUEST_INSTALL_PACKAGES), so its folder in the system file manager was opened.
+     */
+    data object OpenedFolder : FileActionResult
 }
 
 /**
@@ -55,6 +62,30 @@ object FileActions {
         }
     }
 
+    /** True for Android install packages (.apk), the only files the system installer takes. */
+    fun isInstallPackage(entity: DownloadEntity): Boolean {
+        val name = entity.fileName.lowercase()
+        return name.endsWith(".apk") ||
+            entity.mimeType?.lowercase() == "application/vnd.android.package-archive"
+    }
+
+    /**
+     * True when the file cannot be opened directly and its folder must be shown instead:
+     * an APK on Android 8+, where the installer requires REQUEST_INSTALL_PACKAGES.
+     */
+    fun needsFileManager(entity: DownloadEntity): Boolean =
+        isInstallPackage(entity) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+
+    /** The folder holding the file, as a VIEW intent for the system file manager. */
+    fun folderIntent(context: Context, entity: DownloadEntity): Intent? =
+        folderDocumentUri(context, entity)?.let { folder ->
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(folder, DIRECTORY_MIME)
+                .addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
+                )
+        }
+
     // ---- opening ----------------------------------------------------------
 
     /**
@@ -66,6 +97,15 @@ object FileActions {
      * them pick an app that will take the file.
      */
     fun open(context: Context, entity: DownloadEntity, chooser: Boolean): FileActionResult {
+        // Android 8+ only lets apps that declare REQUEST_INSTALL_PACKAGES pass an APK to the
+        // system installer, and that permission is not in the manifest (Myket rejects it).
+        // So an APK opens in its folder instead: tapping it from there installs it through
+        // the system file manager, which brings its own permission.
+        if (needsFileManager(entity)) {
+            val result = showInFolder(context, entity)
+            return if (result is FileActionResult.Done) FileActionResult.OpenedFolder else result
+        }
+
         val mime = entity.mimeType?.takeIf { it.isNotBlank() }
             ?: StorageMime.forName(entity.fileName)
 
@@ -112,12 +152,9 @@ object FileActions {
 
         // 1. DocumentsUI / Files by Google: a folder URI with the directory type.
         if (folder != null) {
-            val intent = Intent(Intent.ACTION_VIEW)
-                .setDataAndType(folder, DIRECTORY_MIME)
-                .addFlags(
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
-                )
-            if (launch(context, intent)) return FileActionResult.Done
+            folderIntent(context, entity)?.let { intent ->
+                if (launch(context, intent)) return FileActionResult.Done
+            }
 
             // 2. The standard storage picker, opened at the folder instead of its root.
             val picker = Intent(Intent.ACTION_OPEN_DOCUMENT)

@@ -184,7 +184,7 @@
     <string name="add_start_now">Start right away</string>
     <string name="add_start_now_desc">Put this first in the queue instead of waiting its turn.</string>
     <string name="pref_open_after">Open the file when done</string>
-    <string name="pref_open_after_desc">Tapping the finished notification opens the file itself.</string>
+    <string name="pref_open_after_desc">Tapping the finished notification opens the file itself (for an APK, its folder).</string>
     <string name="action_delete_all">Delete all</string>
     <string name="delete_all_title">Delete every download?</string>
     <string name="delete_all_body">This clears the whole list. Choose whether the downloaded files stay on the phone.</string>
@@ -405,6 +405,7 @@
     <string name="file_missing">The file could not be found; it may have been deleted.</string>
     <string name="file_no_app">No app is installed that can open this file.</string>
     <string name="folder_path_copied">Folder path copied; paste it in your file manager</string>
+    <string name="apk_open_in_files">Install files open through the system file manager; its folder was opened, tap the file there to install it.</string>
     <string name="settings_group_behaviour">Behaviour</string>
     <string name="settings_group_data">Data and security</string>
     <string name="toast_finished">%1$s downloaded</string>

@@ -241,6 +241,7 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
             is FileActionResult.Missing -> R.string.file_missing
             is FileActionResult.NoApp -> R.string.file_no_app
             is FileActionResult.Copied -> R.string.folder_path_copied
+            is FileActionResult.OpenedFolder -> R.string.apk_open_in_files
         }
     }
 

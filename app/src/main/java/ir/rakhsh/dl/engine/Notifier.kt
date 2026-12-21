@@ -15,7 +15,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import ir.rakhsh.dl.MainActivity
 import ir.rakhsh.dl.R
+import ir.rakhsh.dl.data.db.DownloadEntity
 import ir.rakhsh.dl.data.model.LiveProgress
+import ir.rakhsh.dl.storage.FileActions
 import ir.rakhsh.dl.storage.buildOpenFileIntent
 import ir.rakhsh.dl.security.LockStore
 import ir.rakhsh.dl.util.formatBytes
@@ -144,7 +146,7 @@ class Notifier(private val context: Context, private val lock: LockStore? = null
         if (!canNotify()) return
 
         val openTarget = if (openFile) {
-            location?.let { viewIntent(it, mimeType) }
+            location?.let { viewIntent(it, mimeType, downloadId) }
         } else {
             null
         } ?: Intent(context, MainActivity::class.java)
@@ -199,8 +201,27 @@ class Notifier(private val context: Context, private val lock: LockStore? = null
      * Opens the finished file instead of the app, when the notification is tapped. The URI
      * rules live in one place so a file opens the same way from every entry point.
      */
-    private fun viewIntent(location: String, mimeType: String?): Intent? =
-        buildOpenFileIntent(context, location, mimeType, openFile = true)
+    private fun viewIntent(location: String, mimeType: String?, downloadId: Long): Intent? {
+        // An APK cannot be handed to the installer by this app (no REQUEST_INSTALL_PACKAGES),
+        // so the tap opens the app and shows the file's folder, same as the button below.
+        val entity = DownloadEntity(
+            url = "",
+            fileName = location.substringAfterLast('/'),
+            mimeType = mimeType,
+            localPath = location,
+        )
+        if (FileActions.needsFileManager(entity)) {
+            return if (downloadId > 0) {
+                Intent(context, MainActivity::class.java).apply {
+                    action = MainActivity.ACTION_SHOW_IN_FOLDER
+                    putExtra(MainActivity.EXTRA_DOWNLOAD_ID, downloadId)
+                }
+            } else {
+                Intent(context, MainActivity::class.java)
+            }
+        }
+        return buildOpenFileIntent(context, location, mimeType, openFile = true)
+    }
 
     @SuppressLint("MissingPermission")
     fun update(notification: Notification) {

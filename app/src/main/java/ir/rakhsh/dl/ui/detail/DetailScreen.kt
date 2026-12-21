@@ -123,6 +123,7 @@ fun DetailScreen(
     val missingText = stringResource(R.string.file_missing)
     val noAppText = stringResource(R.string.file_no_app)
     val copiedText = stringResource(R.string.folder_path_copied)
+    val apkFolderText = stringResource(R.string.apk_open_in_files)
 
     fun runFileAction(action: FileAction) {
         val current = entity ?: return
@@ -131,6 +132,7 @@ fun DetailScreen(
             is FileActionResult.Missing -> scope.launch { snackbar.showSnackbar(missingText) }
             is FileActionResult.NoApp -> scope.launch { snackbar.showSnackbar(noAppText) }
             is FileActionResult.Copied -> scope.launch { snackbar.showSnackbar(copiedText) }
+            is FileActionResult.OpenedFolder -> scope.launch { snackbar.showSnackbar(apkFolderText) }
         }
     }
 

@@ -184,7 +184,7 @@
     <string name="add_start_now">شروع فوری</string>
     <string name="add_start_now_desc">به‌جای انتظار در صف، اول از همه شروع شود.</string>
     <string name="pref_open_after">باز کردن فایل پس از تکمیل</string>
-    <string name="pref_open_after_desc">با زدن اعلان پایان، خود فایل باز می‌شود.</string>
+    <string name="pref_open_after_desc">با زدن اعلان پایان، فایل باز می‌شود (برای APK، پوشهٔ آن).</string>
     <string name="action_delete_all">حذف همه</string>
     <string name="delete_all_title">همهٔ دانلودها حذف شوند؟</string>
     <string name="delete_all_body">کل فهرست پاک می‌شود. خودت انتخاب کن فایل‌های دانلودشده روی گوشی بمانند یا نه.</string>
@@ -405,6 +405,7 @@
     <string name="file_missing">فایل پیدا نشد؛ ممکن است پاک شده باشد.</string>
     <string name="file_no_app">برنامه‌ای برای باز کردن این فایل نصب نیست.</string>
     <string name="folder_path_copied">مسیر پوشه کپی شد؛ در فایل‌منیجر بچسبان</string>
+    <string name="apk_open_in_files">فایل نصبی از طریق برنامهٔ فایل‌ها نصب می‌شود؛ پوشه‌اش باز شد، برای نصب روی فایل ضربه بزن.</string>
     <string name="settings_group_behaviour">رفتار دانلود</string>
     <string name="settings_group_data">داده و امنیت</string>
     <string name="toast_finished">%1$s دانلود شد</string>
