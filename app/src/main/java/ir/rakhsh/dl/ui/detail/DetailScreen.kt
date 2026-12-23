@@ -24,21 +24,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -157,13 +158,14 @@ fun DetailScreen(
     val status = entity?.status ?: DownloadStatus.QUEUED
 
     Scaffold(
+                containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             SoftTopBar {
                 SoftIconButton(
                     onClick = onBack,
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.action_back),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
@@ -187,14 +189,14 @@ fun DetailScreen(
                 Spacer(Modifier.width(8.dp))
                 SoftIconButton(
                     onClick = { showProfile = true },
-                    icon = Icons.Filled.Tune,
+                    icon = Icons.Rounded.Tune,
                     contentDescription = stringResource(R.string.action_server_profile),
                     tint = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(Modifier.width(6.dp))
                 SoftIconButton(
                     onClick = { confirmDelete = true },
-                    icon = Icons.Filled.Delete,
+                    icon = Icons.Rounded.Delete,
                     contentDescription = stringResource(R.string.action_delete),
                     tint = MaterialTheme.colorScheme.error,
                 )
@@ -379,9 +381,9 @@ fun DetailScreen(
                             )
                             androidx.compose.material3.Icon(
                                 imageVector = if (partsExpanded) {
-                                    Icons.Filled.KeyboardArrowUp
+                                    Icons.Rounded.KeyboardArrowUp
                                 } else {
-                                    Icons.Filled.KeyboardArrowDown
+                                    Icons.Rounded.KeyboardArrowDown
                                 },
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
@@ -491,7 +493,7 @@ fun DetailScreen(
                     DownloadStatus.CONNECTING, DownloadStatus.DOWNLOADING, DownloadStatus.QUEUED -> {
                         SoftPrimaryButton(
                             text = stringResource(R.string.action_pause),
-                            icon = Icons.Filled.Pause,
+                            icon = Icons.Rounded.Pause,
                             height = 48.dp,
                             modifier = Modifier.weight(1f),
                             onClick = { viewModel.pause() },
@@ -501,7 +503,7 @@ fun DetailScreen(
                     DownloadStatus.PAUSED -> {
                         SoftPrimaryButton(
                             text = stringResource(R.string.action_resume),
-                            icon = Icons.Filled.PlayArrow,
+                            icon = Icons.Rounded.PlayArrow,
                             height = 48.dp,
                             modifier = Modifier.weight(1f),
                             onClick = { viewModel.resume() },
@@ -511,7 +513,7 @@ fun DetailScreen(
                     DownloadStatus.FAILED, DownloadStatus.CANCELED -> {
                         SoftPrimaryButton(
                             text = stringResource(R.string.action_retry),
-                            icon = Icons.Filled.Refresh,
+                            icon = Icons.Rounded.Refresh,
                             height = 48.dp,
                             modifier = Modifier.weight(1f),
                             onClick = { viewModel.retry() },
@@ -521,14 +523,14 @@ fun DetailScreen(
                     DownloadStatus.COMPLETED -> {
                         SoftPrimaryButton(
                             text = stringResource(R.string.action_open),
-                            icon = Icons.Filled.OpenInNew,
+                            icon = Icons.Rounded.OpenInNew,
                             height = 48.dp,
                             modifier = Modifier.weight(1f),
                             onClick = { runFileAction(FileAction.OPEN) },
                         )
                         SoftSecondaryButton(
                             text = stringResource(R.string.action_show_in_folder),
-                            icon = Icons.Filled.FolderOpen,
+                            icon = Icons.Rounded.FolderOpen,
                             height = 48.dp,
                             modifier = Modifier.weight(1f),
                             onClick = { runFileAction(FileAction.SHOW_IN_FOLDER) },
@@ -545,14 +547,14 @@ fun DetailScreen(
                 ) {
                     SoftSecondaryButton(
                         text = stringResource(R.string.action_share_file),
-                        icon = Icons.Filled.Share,
+                        icon = Icons.Rounded.Share,
                         height = 46.dp,
                         modifier = Modifier.weight(1f),
                         onClick = { runFileAction(FileAction.SHARE) },
                     )
                     SoftSecondaryButton(
                         text = stringResource(R.string.action_more_file),
-                        icon = Icons.Filled.MoreVert,
+                        icon = Icons.Rounded.MoreVert,
                         height = 46.dp,
                         modifier = Modifier.weight(1f),
                         onClick = { showFileActions = true },
@@ -803,7 +805,7 @@ private fun CloudShareCard(
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.Icon(
-                    imageVector = Icons.Filled.Link,
+                    imageVector = Icons.Rounded.Link,
                     contentDescription = null,
                     tint = scheme.primary,
                     modifier = Modifier.size(20.dp),
@@ -909,7 +911,7 @@ private fun CloudShareCard(
                         )
                         SoftSecondaryButton(
                             text = stringResource(R.string.cloud_share_send),
-                            icon = Icons.Filled.Send,
+                            icon = Icons.Rounded.Send,
                             height = 44.dp,
                             modifier = Modifier.weight(1f),
                             onClick = { shareLinkText(currentContext, state.url) },
@@ -964,7 +966,7 @@ private fun CloudShareCard(
                     Spacer(Modifier.height(12.dp))
                     SoftPrimaryButton(
                         text = stringResource(R.string.cloud_share_action),
-                        icon = Icons.Filled.CloudUpload,
+                        icon = Icons.Rounded.CloudUpload,
                         height = 46.dp,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = onStart,

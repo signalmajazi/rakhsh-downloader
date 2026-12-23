@@ -5,13 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,13 +52,13 @@ object CategoryColors {
 
 @Composable
 fun categoryVisual(category: Category): Pair<ImageVector, Color> = when (category) {
-    Category.VIDEO -> Icons.Filled.Movie to CategoryColors.Video
-    Category.MUSIC -> Icons.Filled.MusicNote to CategoryColors.Music
-    Category.IMAGE -> Icons.Filled.Image to CategoryColors.Image
-    Category.DOCUMENT -> Icons.Filled.Description to CategoryColors.Document
-    Category.ARCHIVE -> Icons.Filled.Archive to CategoryColors.Archive
-    Category.APK -> Icons.Filled.Android to CategoryColors.Apk
-    Category.OTHER -> Icons.Filled.InsertDriveFile to CategoryColors.Other
+    Category.VIDEO -> Icons.Rounded.Movie to CategoryColors.Video
+    Category.MUSIC -> Icons.Rounded.MusicNote to CategoryColors.Music
+    Category.IMAGE -> Icons.Rounded.Image to CategoryColors.Image
+    Category.DOCUMENT -> Icons.Rounded.Description to CategoryColors.Document
+    Category.ARCHIVE -> Icons.Rounded.Archive to CategoryColors.Archive
+    Category.APK -> Icons.Rounded.Android to CategoryColors.Apk
+    Category.OTHER -> Icons.Rounded.InsertDriveFile to CategoryColors.Other
 }
 
 /** Squircle badge with a soft gradient: the anchor of every row. */

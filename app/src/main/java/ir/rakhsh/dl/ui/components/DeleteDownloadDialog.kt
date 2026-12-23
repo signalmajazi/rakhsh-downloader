@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.PlaylistRemove
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.PlaylistRemove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -72,7 +72,7 @@ fun DeleteDownloadDialog(
                 DeleteChoice(
                     title = stringResource(R.string.delete_row_only),
                     description = stringResource(R.string.delete_row_only_desc),
-                    icon = Icons.Filled.PlaylistRemove,
+                    icon = Icons.Rounded.PlaylistRemove,
                     tint = scheme.onSurfaceVariant,
                     onClick = onRowOnly,
                 )
@@ -82,7 +82,7 @@ fun DeleteDownloadDialog(
                     DeleteChoice(
                         title = stringResource(R.string.delete_with_file),
                         description = stringResource(R.string.delete_with_file_desc),
-                        icon = Icons.Filled.DeleteForever,
+                        icon = Icons.Rounded.DeleteForever,
                         tint = scheme.error,
                         onClick = onWithFile,
                     )

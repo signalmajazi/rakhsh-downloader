@@ -10,12 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -69,22 +69,22 @@ fun FileActionsSheet(
 
             Spacer(Modifier.padding(top = 8.dp))
 
-            FileActionRow(Icons.Filled.OpenInNew, stringResource(R.string.action_open)) {
+            FileActionRow(Icons.Rounded.OpenInNew, stringResource(R.string.action_open)) {
                 onAction(FileAction.OPEN)
             }
-            FileActionRow(Icons.Filled.Tune, stringResource(R.string.open_with)) {
+            FileActionRow(Icons.Rounded.Tune, stringResource(R.string.open_with)) {
                 onAction(FileAction.OPEN_WITH)
             }
-            FileActionRow(Icons.Filled.FolderOpen, stringResource(R.string.action_show_in_folder)) {
+            FileActionRow(Icons.Rounded.FolderOpen, stringResource(R.string.action_show_in_folder)) {
                 onAction(FileAction.SHOW_IN_FOLDER)
             }
-            FileActionRow(Icons.Filled.Share, stringResource(R.string.action_share_file)) {
+            FileActionRow(Icons.Rounded.Share, stringResource(R.string.action_share_file)) {
                 onAction(FileAction.SHARE)
             }
-            FileActionRow(Icons.Filled.ContentCopy, stringResource(R.string.action_copy_path)) {
+            FileActionRow(Icons.Rounded.ContentCopy, stringResource(R.string.action_copy_path)) {
                 onAction(FileAction.COPY_PATH)
             }
-            FileActionRow(Icons.Filled.Link, stringResource(R.string.action_copy_link)) {
+            FileActionRow(Icons.Rounded.Link, stringResource(R.string.action_copy_link)) {
                 onAction(FileAction.COPY_LINK)
             }
         }

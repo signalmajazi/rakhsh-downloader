@@ -22,13 +22,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -80,7 +80,6 @@ fun BrowserHome(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
@@ -111,7 +110,7 @@ fun BrowserHome(
 
         if (bookmarks.isNotEmpty()) {
             Spacer(Modifier.height(18.dp))
-            SectionTitle(Icons.Filled.Bookmark, stringResource(R.string.browser_home_bookmarks))
+            SectionTitle(Icons.Rounded.Bookmark, stringResource(R.string.browser_home_bookmarks))
             Spacer(Modifier.height(8.dp))
             SoftCard {
                 Column {
@@ -131,7 +130,7 @@ fun BrowserHome(
         Spacer(Modifier.height(18.dp))
         SectionHeader(
             title = stringResource(R.string.browser_home_recent),
-            icon = Icons.Filled.History,
+            icon = Icons.Rounded.History,
             trailing = if (history.isNotEmpty()) {
                 {
                     SoftSmallButton(
@@ -177,7 +176,7 @@ fun BrowserHome(
                 modifier = Modifier.padding(16.dp),
             ) {
                 IconTile(
-                    icon = Icons.Filled.Bolt,
+                    icon = Icons.Rounded.Bolt,
                     tint = MaterialTheme.colorScheme.primary,
                     size = 36.dp,
                 )
@@ -207,7 +206,7 @@ private fun SearchHero(
         Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(
-                    icon = Icons.Filled.Language,
+                    icon = Icons.Rounded.Language,
                     tint = scheme.primary,
                     size = 40.dp,
                 )
@@ -262,14 +261,14 @@ private fun SearchHero(
                     Spacer(Modifier.width(4.dp))
                     SoftIconButton(
                         onClick = onPaste,
-                        icon = Icons.Filled.ContentPaste,
+                        icon = Icons.Rounded.ContentPaste,
                         contentDescription = stringResource(R.string.browser_home_paste),
                         size = 36.dp,
                     )
                     Spacer(Modifier.width(4.dp))
                     SoftIconButton(
                         onClick = onSearch,
-                        icon = Icons.Filled.Search,
+                        icon = Icons.Rounded.Search,
                         contentDescription = stringResource(R.string.action_search),
                         tint = scheme.primary,
                         size = 36.dp,
@@ -339,7 +338,7 @@ private fun SiteRow(
         if (onRemove != null) {
             SoftIconButton(
                 onClick = onRemove,
-                icon = Icons.Filled.Close,
+                icon = Icons.Rounded.Close,
                 contentDescription = stringResource(R.string.browser_home_forget),
                 size = 32.dp,
             )

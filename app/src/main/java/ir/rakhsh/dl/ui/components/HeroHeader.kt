@@ -21,11 +21,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -81,7 +81,7 @@ fun HeroHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Filled.Storage,
+                imageVector = Icons.Rounded.Storage,
                 contentDescription = null,
                 tint = scheme.outline,
                 modifier = Modifier.size(14.dp),
@@ -149,7 +149,7 @@ fun HeroHeader(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = if (pausedAll) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                                imageVector = if (pausedAll) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                                 contentDescription = stringResource(
                                     if (pausedAll) R.string.action_resume_all else R.string.action_pause_all,
                                 ),
@@ -218,21 +218,21 @@ fun HeroHeader(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 HeroStat(
-                    icon = Icons.Filled.Download,
+                    icon = Icons.Rounded.Download,
                     value = activeCount.toString(),
                     label = stringResource(R.string.hero_stat_active),
                     emphasized = activeCount > 0,
                     modifier = Modifier.weight(1f),
                 )
                 HeroStat(
-                    icon = Icons.Filled.Schedule,
+                    icon = Icons.Rounded.Schedule,
                     value = queuedCount.toString(),
                     label = stringResource(R.string.hero_stat_queued),
                     emphasized = queuedCount > 0,
                     modifier = Modifier.weight(1f),
                 )
                 HeroStat(
-                    icon = Icons.Filled.Storage,
+                    icon = Icons.Rounded.Storage,
                     value = ltr(formatBytes(freeSpaceBytes)),
                     label = stringResource(R.string.hero_stat_free),
                     emphasized = false,

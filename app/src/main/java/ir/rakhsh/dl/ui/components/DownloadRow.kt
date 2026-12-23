@@ -18,12 +18,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -214,7 +214,7 @@ fun DownloadRow(
                 Box {
                     SoftIconButton(
                         onClick = { menuOpen = true },
-                        icon = Icons.Filled.MoreVert,
+                        icon = Icons.Rounded.MoreVert,
                         contentDescription = stringResource(R.string.action_more),
                         size = 36.dp,
                     )
@@ -304,17 +304,17 @@ private fun QuickAction(
 ) {
     val (icon, label, action) = when (item.status) {
         DownloadStatus.CONNECTING, DownloadStatus.DOWNLOADING ->
-            Triple(Icons.Filled.Pause, R.string.action_pause, onPause)
+            Triple(Icons.Rounded.Pause, R.string.action_pause, onPause)
 
         DownloadStatus.PAUSED ->
-            Triple(Icons.Filled.PlayArrow, R.string.action_resume, onResume)
+            Triple(Icons.Rounded.PlayArrow, R.string.action_resume, onResume)
 
         DownloadStatus.FAILED, DownloadStatus.CANCELED ->
-            Triple(Icons.Filled.Refresh, R.string.action_retry, onRetry)
+            Triple(Icons.Rounded.Refresh, R.string.action_retry, onRetry)
 
         // A finished file has an obvious next step; give it the same one-tap spot.
         DownloadStatus.COMPLETED ->
-            Triple(Icons.Filled.OpenInNew, R.string.action_open, onOpen)
+            Triple(Icons.Rounded.OpenInNew, R.string.action_open, onOpen)
 
         else -> return
     }
@@ -341,7 +341,7 @@ private fun SelectionMark(selected: Boolean) {
         if (selected) {
             Surface(shape = CircleShape, color = scheme.primary, modifier = Modifier.size(26.dp)) {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    imageVector = Icons.Rounded.Check,
                     contentDescription = null,
                     tint = scheme.onPrimary,
                     modifier = Modifier

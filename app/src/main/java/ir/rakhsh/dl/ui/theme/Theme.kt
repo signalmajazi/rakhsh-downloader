@@ -139,11 +139,11 @@ private fun ColorScheme.withAccent(accent: Accent, dark: Boolean): ColorScheme =
 
 /** One radius scale for the whole app, so cards, chips and sheets feel like one product. */
 private val RakhshShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(9.dp),
+    small = RoundedCornerShape(13.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(30.dp),
 )
 
 @Composable

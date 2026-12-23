@@ -21,22 +21,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.FolderZip
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -188,7 +188,7 @@ fun AddDownloadSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         Column(
@@ -240,7 +240,7 @@ fun AddDownloadSheet(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Filled.Link,
+                        imageVector = Icons.Rounded.Link,
                         contentDescription = null,
                         modifier = Modifier.size(19.dp),
                     )
@@ -256,7 +256,7 @@ fun AddDownloadSheet(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Filled.ContentPaste,
+                                imageVector = Icons.Rounded.ContentPaste,
                                 contentDescription = stringResource(R.string.action_paste),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp),
@@ -293,7 +293,7 @@ fun AddDownloadSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.ContentPaste,
+                        imageVector = Icons.Rounded.ContentPaste,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(13.dp),
@@ -388,7 +388,7 @@ fun AddDownloadSheet(
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Filled.Speed,
+                            imageVector = Icons.Rounded.Speed,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),
@@ -439,7 +439,7 @@ fun AddDownloadSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Bolt,
+                            imageVector = Icons.Rounded.Bolt,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),
@@ -467,7 +467,7 @@ fun AddDownloadSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Wifi,
+                            imageVector = Icons.Rounded.Wifi,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),
@@ -495,7 +495,7 @@ fun AddDownloadSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.BatteryChargingFull,
+                            imageVector = Icons.Rounded.BatteryChargingFull,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),
@@ -526,7 +526,7 @@ fun AddDownloadSheet(
                 } else {
                     stringResource(R.string.add_start)
                 },
-                icon = Icons.Filled.Download,
+                icon = Icons.Rounded.Download,
                 enabled = linkCount > 0,
                 height = 54.dp,
                 modifier = Modifier.fillMaxWidth(),
@@ -572,7 +572,7 @@ private fun LinkSummary(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = Icons.Filled.ErrorOutline,
+                    imageVector = Icons.Rounded.ErrorOutline,
                     contentDescription = null,
                     tint = scheme.onErrorContainer,
                     modifier = Modifier.size(17.dp),
@@ -618,7 +618,7 @@ private fun LinkSummary(
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Filled.CheckCircle,
+                            imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
                             tint = scheme.primary,
                             modifier = Modifier.size(17.dp),
@@ -740,13 +740,13 @@ private fun CategoryPill(category: Category, selected: Boolean, onClick: () -> U
 }
 
 private fun categoryIcon(category: Category): ImageVector = when (category) {
-    Category.VIDEO -> Icons.Filled.Movie
-    Category.MUSIC -> Icons.Filled.MusicNote
-    Category.IMAGE -> Icons.Filled.Image
-    Category.DOCUMENT -> Icons.Filled.Description
-    Category.ARCHIVE -> Icons.Filled.FolderZip
-    Category.APK -> Icons.Filled.Android
-    Category.OTHER -> Icons.Filled.InsertDriveFile
+    Category.VIDEO -> Icons.Rounded.Movie
+    Category.MUSIC -> Icons.Rounded.MusicNote
+    Category.IMAGE -> Icons.Rounded.Image
+    Category.DOCUMENT -> Icons.Rounded.Description
+    Category.ARCHIVE -> Icons.Rounded.FolderZip
+    Category.APK -> Icons.Rounded.Android
+    Category.OTHER -> Icons.Rounded.InsertDriveFile
 }
 
 @Composable

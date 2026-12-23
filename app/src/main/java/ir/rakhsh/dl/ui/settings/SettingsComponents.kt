@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -182,7 +182,7 @@ fun HourRow(title: String, hour: Int, onChange: (Int) -> Unit) {
         )
         SoftIconButton(
             onClick = { onChange((hour + 23) % 24) },
-            icon = Icons.Filled.KeyboardArrowDown,
+            icon = Icons.Rounded.KeyboardArrowDown,
             contentDescription = stringResource(R.string.hour_less),
             tint = MaterialTheme.colorScheme.primary,
             size = 36.dp,
@@ -197,7 +197,7 @@ fun HourRow(title: String, hour: Int, onChange: (Int) -> Unit) {
         )
         SoftIconButton(
             onClick = { onChange((hour + 1) % 24) },
-            icon = Icons.Filled.KeyboardArrowUp,
+            icon = Icons.Rounded.KeyboardArrowUp,
             contentDescription = stringResource(R.string.hour_more),
             tint = MaterialTheme.colorScheme.primary,
             size = 36.dp,

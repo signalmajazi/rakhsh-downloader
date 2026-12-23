@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Password
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -100,7 +100,7 @@ fun SecuritySettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     )
                     SettingsDivider()
                     LockActionRow(
-                        icon = Icons.Filled.Password,
+                        icon = Icons.Rounded.Password,
                         title = stringResource(
                             if (lock.hasPin) R.string.lock_change_pin else R.string.lock_set_pin,
                         ),
@@ -149,7 +149,7 @@ fun SecuritySettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     )
                     SettingsDivider()
                     LockActionRow(
-                        icon = Icons.Filled.Lock,
+                        icon = Icons.Rounded.Lock,
                         title = stringResource(R.string.lock_clear_browser),
                         summary = if (cleared) {
                             stringResource(R.string.lock_clear_done)
@@ -285,7 +285,7 @@ private fun SecurityBanner(enabled: Boolean) {
             modifier = Modifier.padding(18.dp),
         ) {
             androidx.compose.material3.Icon(
-                Icons.Filled.Fingerprint,
+                Icons.Rounded.Fingerprint,
                 contentDescription = null,
                 tint = if (enabled) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
             )

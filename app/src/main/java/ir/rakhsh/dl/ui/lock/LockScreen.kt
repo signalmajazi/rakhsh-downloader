@@ -20,9 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backspace
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.Backspace
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -150,7 +150,7 @@ fun LockScreen(controller: AppLockController, onUnlocked: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Filled.Lock,
+                    Icons.Rounded.Lock,
                     contentDescription = null,
                     tint = scheme.primary,
                     modifier = Modifier.size(34.dp),
@@ -293,7 +293,7 @@ fun PinPad(
         ) {
             if (onBiometric != null) {
                 KeypadKey(
-                    icon = Icons.Filled.Fingerprint,
+                    icon = Icons.Rounded.Fingerprint,
                     dark = dark,
                     enabled = enabled,
                     modifier = Modifier.weight(1f),
@@ -310,7 +310,7 @@ fun PinPad(
                 onClick = { onDigit("0") },
             )
             KeypadKey(
-                icon = Icons.Filled.Backspace,
+                icon = Icons.Rounded.Backspace,
                 dark = dark,
                 enabled = enabled,
                 modifier = Modifier.weight(1f),

@@ -17,12 +17,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -90,7 +91,7 @@ fun PremiumScreen(
                     Column(Modifier.padding(18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Filled.AutoAwesome,
+                                imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
@@ -113,9 +114,9 @@ fun PremiumScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = if (state.active) {
-                                    Icons.Filled.CheckCircle
+                                    Icons.Rounded.CheckCircle
                                 } else {
-                                    Icons.Filled.AutoAwesome
+                                    Icons.Rounded.AutoAwesome
                                 },
                                 contentDescription = null,
                                 tint = if (state.active) {
@@ -250,17 +251,27 @@ fun PremiumScreen(
             item {
                 SettingsCard(title = stringResource(R.string.premium_features_title)) {
                     FeatureRow(
-                        icon = Icons.Filled.Link,
+                        icon = Icons.Rounded.Link,
                         title = stringResource(R.string.premium_feature_links_title),
                         description = stringResource(R.string.premium_feature_links_desc),
                     )
                     FeatureRow(
-                        icon = Icons.Filled.CloudUpload,
+                        icon = Icons.Rounded.CloudUpload,
                         title = stringResource(R.string.premium_feature_host_title),
                         description = stringResource(R.string.premium_feature_host_desc),
                     )
                     FeatureRow(
-                        icon = Icons.Filled.Favorite,
+                        icon = Icons.Rounded.Download,
+                        title = stringResource(R.string.premium_feature_torrent_title),
+                        description = stringResource(R.string.premium_feature_torrent_desc),
+                    )
+                    FeatureRow(
+                        icon = Icons.Rounded.CloudUpload,
+                        title = stringResource(R.string.premium_feature_backup_title),
+                        description = stringResource(R.string.premium_feature_backup_desc),
+                    )
+                    FeatureRow(
+                        icon = Icons.Rounded.Favorite,
                         title = stringResource(R.string.premium_feature_support_title),
                         description = stringResource(R.string.premium_feature_support_desc),
                     )
@@ -283,7 +294,7 @@ fun PremiumScreen(
                             } else {
                                 stringResource(R.string.premium_cloud_configured)
                             },
-                            icon = Icons.Filled.CloudUpload,
+                            icon = Icons.Rounded.CloudUpload,
                             tint = Color(0xFF0EA5E9),
                             onClick = onOpenCloudSettings,
                         )
@@ -294,7 +305,7 @@ fun PremiumScreen(
             item {
                 SoftSecondaryButton(
                     text = stringResource(R.string.premium_verify),
-                    icon = Icons.Filled.Refresh,
+                    icon = Icons.Rounded.Refresh,
                     enabled = !state.checking,
                     height = 46.dp,
                     modifier = Modifier.fillMaxWidth(),

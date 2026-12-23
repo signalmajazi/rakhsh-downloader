@@ -28,13 +28,13 @@ val LightTertiary = Apricot
 val LightOnTertiary = Color(0xFFFFFFFF)
 val LightTertiaryContainer = Color(0xFFFFEDD6)
 val LightOnTertiaryContainer = Color(0xFF47280A)
-val LightBackground = Color(0xFFF1F4FA)
+val LightBackground = Color(0xFFEEF4FC)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFEDF2F9)
+val LightSurfaceVariant = Color(0xFFECF2FB)
 val LightOnSurface = Color(0xFF101828)
 val LightOnSurfaceVariant = Color(0xFF667488)
 val LightOutline = Color(0xFFB9C4D4)
-val LightOutlineVariant = Color(0xFFE6EBF3)
+val LightOutlineVariant = Color(0xFFDFE8F4)
 val LightError = Color(0xFFD92D20)
 
 // Dark

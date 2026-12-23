@@ -28,22 +28,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -202,6 +201,7 @@ fun DownloadsScreen(
     }
 
     Scaffold(
+                containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -212,7 +212,7 @@ fun DownloadsScreen(
                             selectionMode = false
                             selection.clear()
                         },
-                        icon = Icons.Filled.Close,
+                        icon = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.action_close),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
@@ -235,7 +235,7 @@ fun DownloadsScreen(
                                 selection.addAll(visibleIds)
                             }
                         },
-                        icon = Icons.Filled.SelectAll,
+                        icon = Icons.Rounded.SelectAll,
                         contentDescription = stringResource(R.string.action_select_all),
                     )
                     Spacer(Modifier.width(6.dp))
@@ -247,7 +247,7 @@ fun DownloadsScreen(
                             selectionMode = false
                             selection.clear()
                         },
-                        icon = Icons.Filled.Pause,
+                        icon = Icons.Rounded.Pause,
                         contentDescription = stringResource(R.string.action_pause),
                     )
                     Spacer(Modifier.width(6.dp))
@@ -259,14 +259,14 @@ fun DownloadsScreen(
                             selectionMode = false
                             selection.clear()
                         },
-                        icon = Icons.Filled.PlayArrow,
+                        icon = Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(R.string.action_resume),
                     )
                     Spacer(Modifier.width(6.dp))
                     SoftIconButton(
                         enabled = selection.isNotEmpty(),
                         onClick = { pendingBulkDelete = selection.toList() },
-                        icon = Icons.Filled.DeleteSweep,
+                        icon = Icons.Rounded.DeleteSweep,
                         contentDescription = stringResource(R.string.action_delete),
                         tint = MaterialTheme.colorScheme.error,
                     )
@@ -329,9 +329,9 @@ fun DownloadsScreen(
                                 if (state.pausedAll) viewModel.resumeAll() else viewModel.pauseAll()
                             },
                             icon = if (state.pausedAll) {
-                                Icons.Filled.PlayArrow
+                                Icons.Rounded.PlayArrow
                             } else {
-                                Icons.Filled.Pause
+                                Icons.Rounded.Pause
                             },
                             contentDescription = stringResource(
                                 if (state.pausedAll) R.string.action_resume_all
@@ -344,7 +344,7 @@ fun DownloadsScreen(
                     }
                     SoftIconButton(
                         onClick = { searchActive = true },
-                        icon = Icons.Filled.Search,
+                        icon = Icons.Rounded.Search,
                         contentDescription = stringResource(R.string.action_search),
                         tint = MaterialTheme.colorScheme.primary,
                     )
@@ -352,7 +352,7 @@ fun DownloadsScreen(
                     Box {
                         SoftIconButton(
                             onClick = { sortOpen = true },
-                            icon = Icons.Filled.Sort,
+                            icon = Icons.Rounded.Sort,
                             contentDescription = stringResource(R.string.action_sort),
                         )
                         DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
@@ -361,7 +361,7 @@ fun DownloadsScreen(
                                     text = { Text(stringResource(sortLabel(order))) },
                                     leadingIcon = {
                                         if (state.sortOrder == order) {
-                                            Icon(Icons.Filled.Check, contentDescription = null)
+                                            Icon(Icons.Rounded.Check, contentDescription = null)
                                         }
                                     },
                                     onClick = {
@@ -376,14 +376,14 @@ fun DownloadsScreen(
                     Box {
                         SoftIconButton(
                             onClick = { menuOpen = true },
-                            icon = Icons.Filled.MoreVert,
+                            icon = Icons.Rounded.MoreVert,
                             contentDescription = stringResource(R.string.action_more),
                         )
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_open_download_folder)) },
                                 leadingIcon = {
-                                    Icon(Icons.Filled.FolderOpen, contentDescription = null)
+                                    Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                                 },
                                 onClick = {
                                     menuOpen = false
@@ -436,7 +436,7 @@ fun DownloadsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Add,
+                        imageVector = Icons.Rounded.Add,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(20.dp),
@@ -510,7 +510,7 @@ fun DownloadsScreen(
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.background),
+                            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.72f)),
                     ) {
                         FilterRow(
                             selected = state.filter,
@@ -787,7 +787,7 @@ private fun FinishedToggle(count: Int, shown: Boolean, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
             Icon(
-                imageVector = Icons.Filled.CheckCircle,
+                imageVector = Icons.Rounded.CheckCircle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
@@ -805,7 +805,7 @@ private fun FinishedToggle(count: Int, shown: Boolean, onClick: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                imageVector = if (shown) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                imageVector = if (shown) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
@@ -881,7 +881,7 @@ private fun SearchField(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Filled.Search,
+                imageVector = Icons.Rounded.Search,
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -915,7 +915,7 @@ private fun SearchField(
             if (query.isNotEmpty()) {
                 SoftIconButton(
                     onClick = { onQueryChange("") },
-                    icon = Icons.Filled.Close,
+                    icon = Icons.Rounded.Close,
                     contentDescription = stringResource(R.string.search_clear),
                     size = 34.dp,
                 )
@@ -923,7 +923,7 @@ private fun SearchField(
             }
             SoftIconButton(
                 onClick = onClose,
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.search_close),
                 size = 34.dp,
             )

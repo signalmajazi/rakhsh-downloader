@@ -41,34 +41,34 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DesktopWindows
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.FindInPage
-import androidx.compose.material.icons.filled.FolderZip
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DesktopWindows
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.FindInPage
+import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -507,12 +507,13 @@ fun BrowserScreen(
     val hasPage = currentUrl.isNotBlank() && currentUrl != "about:blank"
 
     Scaffold(
+                containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.72f))
                     .statusBarsPadding()
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
@@ -582,12 +583,12 @@ fun BrowserScreen(
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.browser_menu_home)) },
-                        leadingIcon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.Home, contentDescription = null) },
                         onClick = { menuOpen = false; goHome() },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.browser_menu_download)) },
-                        leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
                         enabled = hasPage,
                         onClick = {
                             menuOpen = false
@@ -610,8 +611,8 @@ fun BrowserScreen(
                         },
                         leadingIcon = {
                             Icon(
-                                if (hasPage && store.isBookmarked(currentUrl)) Icons.Filled.Bookmark
-                                else Icons.Filled.BookmarkBorder,
+                                if (hasPage && store.isBookmarked(currentUrl)) Icons.Rounded.Bookmark
+                                else Icons.Rounded.BookmarkBorder,
                                 contentDescription = null,
                             )
                         },
@@ -624,14 +625,14 @@ fun BrowserScreen(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.browser_menu_find)) },
-                        leadingIcon = { Icon(Icons.Filled.FindInPage, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.FindInPage, contentDescription = null) },
                         enabled = hasPage,
                         onClick = { menuOpen = false; findOpen = true },
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.browser_menu_copy)) },
-                        leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
                         enabled = hasPage,
                         onClick = {
                             menuOpen = false
@@ -640,13 +641,13 @@ fun BrowserScreen(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.browser_menu_share)) },
-                        leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
                         enabled = hasPage,
                         onClick = { menuOpen = false; shareUrl(context, currentUrl) },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.browser_menu_external)) },
-                        leadingIcon = { Icon(Icons.Filled.OpenInNew, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.OpenInNew, contentDescription = null) },
                         enabled = hasPage,
                         onClick = { menuOpen = false; openExternal(currentUrl) },
                     )
@@ -655,7 +656,7 @@ fun BrowserScreen(
                         text = { Text(stringResource(R.string.browser_menu_desktop)) },
                         leadingIcon = {
                             Icon(
-                                Icons.Filled.DesktopWindows,
+                                Icons.Rounded.DesktopWindows,
                                 contentDescription = null,
                                 tint = if (desktopMode) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -667,7 +668,7 @@ fun BrowserScreen(
                         text = { Text(stringResource(R.string.browser_menu_incognito)) },
                         leadingIcon = {
                             Icon(
-                                Icons.Filled.VisibilityOff,
+                                Icons.Rounded.VisibilityOff,
                                 contentDescription = null,
                                 tint = if (incognito) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -683,7 +684,7 @@ fun BrowserScreen(
                         text = { Text(stringResource(R.string.browser_menu_no_images)) },
                         leadingIcon = {
                             Icon(
-                                Icons.Filled.Image,
+                                Icons.Rounded.Image,
                                 contentDescription = null,
                                 tint = if (blockImages) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -693,7 +694,7 @@ fun BrowserScreen(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.browser_menu_text_size, textZoom)) },
-                        leadingIcon = { Icon(Icons.Filled.Language, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.Language, contentDescription = null) },
                         onClick = {
                             menuOpen = false
                             textZoom = when {
@@ -785,7 +786,7 @@ fun BrowserScreen(
                             callback?.onCustomViewHidden()
                             fullscreenCallback = null
                         },
-                        icon = Icons.Filled.Close,
+                        icon = Icons.Rounded.Close,
                         contentDescription = null,
                         size = 38.dp,
                         modifier = Modifier
@@ -836,23 +837,23 @@ fun BrowserScreen(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 )
-                SheetAction(Icons.Filled.Download, stringResource(R.string.browser_sheet_download)) {
+                SheetAction(Icons.Rounded.Download, stringResource(R.string.browser_sheet_download)) {
                     linkMenu = null
                     captureRef.value(CapturedLink(url, webView.settings.userAgentString, null, -1, null))
                 }
-                SheetAction(Icons.Filled.OpenInNew, stringResource(R.string.browser_sheet_open)) {
+                SheetAction(Icons.Rounded.OpenInNew, stringResource(R.string.browser_sheet_open)) {
                     linkMenu = null
                     go(url)
                 }
-                SheetAction(Icons.Filled.ContentCopy, stringResource(R.string.browser_sheet_copy)) {
+                SheetAction(Icons.Rounded.ContentCopy, stringResource(R.string.browser_sheet_copy)) {
                     linkMenu = null
                     clipboard.setText(androidx.compose.ui.text.AnnotatedString(url))
                 }
-                SheetAction(Icons.Filled.Share, stringResource(R.string.browser_sheet_share)) {
+                SheetAction(Icons.Rounded.Share, stringResource(R.string.browser_sheet_share)) {
                     linkMenu = null
                     shareUrl(context, url)
                 }
-                SheetAction(Icons.Filled.DesktopWindows, stringResource(R.string.browser_sheet_external)) {
+                SheetAction(Icons.Rounded.DesktopWindows, stringResource(R.string.browser_sheet_external)) {
                     linkMenu = null
                     openExternal(url)
                 }
@@ -879,7 +880,7 @@ private fun AddressRow(
     Row(verticalAlignment = Alignment.CenterVertically) {
         SoftIconButton(
             onClick = onBack,
-            icon = Icons.Filled.ArrowBack,
+            icon = Icons.Rounded.ArrowBack,
             contentDescription = stringResource(R.string.browser_back),
             enabled = canGoBack,
             size = 38.dp,
@@ -898,9 +899,9 @@ private fun AddressRow(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val icon = when {
-                    !hasPage -> Icons.Filled.Search
-                    address.startsWith("https://") -> Icons.Filled.Lock
-                    else -> Icons.Filled.Language
+                    !hasPage -> Icons.Rounded.Search
+                    address.startsWith("https://") -> Icons.Rounded.Lock
+                    else -> Icons.Rounded.Language
                 }
                 Icon(
                     imageVector = icon,
@@ -946,7 +947,7 @@ private fun AddressRow(
             Spacer(Modifier.width(6.dp))
             SoftIconButton(
                 onClick = onForward,
-                icon = Icons.Filled.ArrowForward,
+                icon = Icons.Rounded.ArrowForward,
                 contentDescription = stringResource(R.string.browser_forward),
                 size = 38.dp,
             )
@@ -955,7 +956,7 @@ private fun AddressRow(
         Spacer(Modifier.width(6.dp))
         SoftIconButton(
             onClick = onReload,
-            icon = if (loading) Icons.Filled.Close else Icons.Filled.Refresh,
+            icon = if (loading) Icons.Rounded.Close else Icons.Rounded.Refresh,
             contentDescription = stringResource(R.string.browser_reload),
             size = 38.dp,
         )
@@ -963,7 +964,7 @@ private fun AddressRow(
         Spacer(Modifier.width(6.dp))
         SoftIconButton(
             onClick = onMenu,
-            icon = Icons.Filled.MoreVert,
+            icon = Icons.Rounded.MoreVert,
             contentDescription = stringResource(R.string.action_more),
             size = 38.dp,
         )
@@ -996,7 +997,7 @@ private fun FindBar(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
         ) {
             Icon(
-                Icons.Filled.FindInPage,
+                Icons.Rounded.FindInPage,
                 contentDescription = null,
                 modifier = Modifier
                     .padding(start = 12.dp)
@@ -1027,14 +1028,14 @@ private fun FindBar(
                 )
                 SoftIconButton(
                     onClick = onPrev,
-                    icon = Icons.Filled.KeyboardArrowUp,
+                    icon = Icons.Rounded.KeyboardArrowUp,
                     contentDescription = null,
                     size = 32.dp,
                     enabled = total > 1,
                 )
                 SoftIconButton(
                     onClick = onNext,
-                    icon = Icons.Filled.KeyboardArrowDown,
+                    icon = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
                     size = 32.dp,
                     enabled = total > 1,
@@ -1042,7 +1043,7 @@ private fun FindBar(
             }
             SoftIconButton(
                 onClick = onClose,
-                icon = Icons.Filled.Close,
+                icon = Icons.Rounded.Close,
                 contentDescription = null,
                 size = 32.dp,
             )
@@ -1072,7 +1073,7 @@ private fun DetectedChip(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Icon(
-                Icons.Filled.Download,
+                Icons.Rounded.Download,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(18.dp),
@@ -1153,7 +1154,7 @@ private fun MediaSheet(
                         )
                     }
                     Icon(
-                        Icons.Filled.Download,
+                        Icons.Rounded.Download,
                         contentDescription = stringResource(R.string.browser_sheet_download),
                         tint = MaterialTheme.colorScheme.primary,
                     )
@@ -1198,7 +1199,7 @@ private fun ErrorPanel(
                 .padding(32.dp),
         ) {
             Icon(
-                Icons.Filled.ErrorOutline,
+                Icons.Rounded.ErrorOutline,
                 contentDescription = null,
                 modifier = Modifier.size(56.dp),
                 tint = MaterialTheme.colorScheme.error,
@@ -1235,13 +1236,13 @@ private fun ErrorPanel(
 
 @Composable
 private fun kindIcon(kind: LinkKind): ImageVector = when (kind) {
-    LinkKind.VIDEO, LinkKind.HLS, LinkKind.DASH -> Icons.Filled.Movie
-    LinkKind.AUDIO -> Icons.Filled.MusicNote
-    LinkKind.IMAGE -> Icons.Filled.Image
-    LinkKind.ARCHIVE -> Icons.Filled.FolderZip
-    LinkKind.APP -> Icons.Filled.Android
-    LinkKind.DOCUMENT -> Icons.Filled.Description
-    LinkKind.OTHER -> Icons.Filled.Star
+    LinkKind.VIDEO, LinkKind.HLS, LinkKind.DASH -> Icons.Rounded.Movie
+    LinkKind.AUDIO -> Icons.Rounded.MusicNote
+    LinkKind.IMAGE -> Icons.Rounded.Image
+    LinkKind.ARCHIVE -> Icons.Rounded.FolderZip
+    LinkKind.APP -> Icons.Rounded.Android
+    LinkKind.DOCUMENT -> Icons.Rounded.Description
+    LinkKind.OTHER -> Icons.Rounded.Star
 }
 
 @Composable

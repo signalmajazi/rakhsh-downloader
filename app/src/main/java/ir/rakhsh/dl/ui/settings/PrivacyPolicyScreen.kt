@@ -15,15 +15,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Policy
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Policy
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,22 +54,23 @@ import ir.rakhsh.dl.ui.components.SoftTopBar
 fun PrivacyPolicyScreen(onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val sections = listOf(
-        Triple(Icons.Filled.Shield, R.string.privacy_s1_title, R.string.privacy_s1_body),
-        Triple(Icons.Filled.Lock, R.string.privacy_s2_title, R.string.privacy_s2_body),
-        Triple(Icons.Filled.Dns, R.string.privacy_s3_title, R.string.privacy_s3_body),
-        Triple(Icons.Filled.CheckCircle, R.string.privacy_s4_title, R.string.privacy_s4_body),
-        Triple(Icons.Filled.Policy, R.string.privacy_s5_title, R.string.privacy_s5_body),
-        Triple(Icons.Filled.DeleteForever, R.string.privacy_s6_title, R.string.privacy_s6_body),
-        Triple(Icons.Filled.Update, R.string.privacy_s7_title, R.string.privacy_s7_body),
+        Triple(Icons.Rounded.Shield, R.string.privacy_s1_title, R.string.privacy_s1_body),
+        Triple(Icons.Rounded.Lock, R.string.privacy_s2_title, R.string.privacy_s2_body),
+        Triple(Icons.Rounded.Dns, R.string.privacy_s3_title, R.string.privacy_s3_body),
+        Triple(Icons.Rounded.CheckCircle, R.string.privacy_s4_title, R.string.privacy_s4_body),
+        Triple(Icons.Rounded.Policy, R.string.privacy_s5_title, R.string.privacy_s5_body),
+        Triple(Icons.Rounded.DeleteForever, R.string.privacy_s6_title, R.string.privacy_s6_body),
+        Triple(Icons.Rounded.Update, R.string.privacy_s7_title, R.string.privacy_s7_body),
     )
 
     Scaffold(
+                containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             SoftTopBar {
                 SoftIconButton(
                     onClick = onBack,
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.action_back),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
@@ -94,7 +96,7 @@ fun PrivacyPolicyScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconTile(
-                                icon = Icons.Filled.Shield,
+                                icon = Icons.Rounded.Shield,
                                 tint = MaterialTheme.colorScheme.primary,
                                 size = 44.dp,
                             )
@@ -168,7 +170,7 @@ fun PrivacyPolicyScreen(onBack: () -> Unit) {
                         Spacer(Modifier.height(8.dp))
                         SoftSecondaryButton(
                             text = stringResource(R.string.support_bale_title),
-                            icon = Icons.Filled.Chat,
+                            icon = Icons.Rounded.Chat,
                             onClick = { openUrl(context, "https://ble.ir/majaziwc") },
                             modifier = Modifier.fillMaxWidth(),
                             height = 46.dp,
