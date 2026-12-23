@@ -61,6 +61,11 @@ jobs:
           RAKHSH_STORE_PASSWORD: ${{ secrets.RAKHSH_STORE_PASSWORD }}
           RAKHSH_KEY_PASSWORD: ${{ secrets.RAKHSH_KEY_PASSWORD }}
           RAKHSH_KEY_ALIAS: ${{ secrets.RAKHSH_KEY_ALIAS }}
+          # Bazaar subscription billing (optional; empty keeps the Plus screen in "not configured" mode).
+          RAKHSH_BAZAAR_RSA_KEY: ${{ secrets.RAKHSH_BAZAAR_RSA_KEY }}
+          RAKHSH_SUB_MONTHLY: ${{ secrets.RAKHSH_SUB_MONTHLY }}
+          RAKHSH_SUB_YEARLY: ${{ secrets.RAKHSH_SUB_YEARLY }}
+          RAKHSH_CLOUD_BASE_URL: ${{ secrets.RAKHSH_CLOUD_BASE_URL }}
         run: |
           set -o pipefail
           ./gradlew assembleRelease --stacktrace --console=plain 2>&1 | tee -a gradle.log
