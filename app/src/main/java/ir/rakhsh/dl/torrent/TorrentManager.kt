@@ -697,7 +697,7 @@ class TorrentManager(
         var interval = 900
         results.filterNotNull().forEach { result ->
             result.peers.forEach { peer -> peers.putIfAbsent(peer.key, peer) }
-            interval = minOf(interval, result.interval)
+            interval = minOf(interval, result.intervalSeconds)
         }
         return peers.values.toList() to interval.coerceIn(15, 1800)
     }
