@@ -40,6 +40,16 @@ class PartPlannerTest {
     }
 
     @Test
+    fun `exactly one megabyte stays a single complete part`() {
+        val total = 1024L * 1024
+        val ranges = PartPlanner.plan(total, connections = 16, smartSplit = true, rangesSupported = true)
+        assertEquals(1, ranges.size)
+        assertEquals(0L, ranges.single().first)
+        assertEquals(total - 1, ranges.single().last)
+        assertEquals(total, ranges.single().last - ranges.single().first + 1)
+    }
+
+    @Test
     fun `servers without range support get a single stream`() {
         val total = 200L * 1024 * 1024
         val ranges = PartPlanner.plan(total, connections = 16, smartSplit = true, rangesSupported = false)

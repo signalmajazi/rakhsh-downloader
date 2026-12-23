@@ -15,6 +15,8 @@ import ir.rakhsh.dl.engine.dash.DashDownloader
 import ir.rakhsh.dl.security.AppLockController
 import ir.rakhsh.dl.engine.hls.HlsDownloader
 import ir.rakhsh.dl.storage.StorageManager
+import ir.rakhsh.dl.update.UpdateCenter
+import ir.rakhsh.dl.update.UpdateChecker
 import ir.rakhsh.dl.util.ForegroundState
 import ir.rakhsh.dl.util.NetworkMonitor
 import ir.rakhsh.dl.util.NetworkState
@@ -91,6 +93,11 @@ class AppContainer(context: Context) {
 
     val webDav: WebDavBackup by lazy { WebDavBackup(clients) }
 
+    /** In-app update check against the app's Cafe Bazaar page. */
+    val updateChecker: UpdateChecker by lazy { UpdateChecker(clients) }
+
+    val updater: UpdateCenter by lazy { UpdateCenter(updateChecker, settings, scope) }
+
     val backup: BackupManager by lazy {
         BackupManager(appContext, settings, dao, manager, webDav)
     }
@@ -130,5 +137,9 @@ class AppContainer(context: Context) {
         scope.launch {
             settings.settings.drop(1).collect { manager.pump() }
         }
+        // Ask Cafe Bazaar for the latest published version in the background at start-up,
+        // then keep checking while the process is alive.
+        updater.checkOnStartup()
+        updater.startPeriodicChecks()
     }
 }

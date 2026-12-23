@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import ir.rakhsh.dl.engine.ClientHolder
+import ir.rakhsh.dl.engine.executeCancellable
 import okhttp3.Request
 
 data class DashProgress(
@@ -82,19 +83,19 @@ class DashDownloader(
         }
     }
 
-    private fun fetchText(url: String, userAgent: String?): String =
-        clients.get().newCall(build(url, userAgent).build()).execute().use { response ->
+    private suspend fun fetchText(url: String, userAgent: String?): String =
+        executeCancellable(clients, build(url, userAgent).build()) { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             response.body?.string() ?: throw IOException("Empty manifest")
         }
 
-    private fun fetchSegment(segment: DashSegment, userAgent: String?): ByteArray {
+    private suspend fun fetchSegment(segment: DashSegment, userAgent: String?): ByteArray {
         val builder = build(segment.url, userAgent)
         if (segment.rangeStart >= 0) {
             val end = if (segment.rangeEnd >= 0) segment.rangeEnd.toString() else ""
             builder.header("Range", "bytes=${segment.rangeStart}-$end")
         }
-        return clients.get().newCall(builder.build()).execute().use { response ->
+        return executeCancellable(clients, builder.build()) { response ->
             if (!response.isSuccessful && response.code != 206) {
                 throw IOException("HTTP ${response.code} for segment ${segment.index}")
             }

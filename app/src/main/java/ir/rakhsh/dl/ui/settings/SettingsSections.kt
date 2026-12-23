@@ -84,6 +84,8 @@ import ir.rakhsh.dl.ui.components.SoftPrimaryButton
 import ir.rakhsh.dl.ui.components.SoftSecondaryButton
 import ir.rakhsh.dl.ui.notificationsAllowed
 import ir.rakhsh.dl.ui.openNotificationSettings
+import ir.rakhsh.dl.update.UpdateChecker
+import ir.rakhsh.dl.update.UpdateState
 import ir.rakhsh.dl.util.formatBytes
 import ir.rakhsh.dl.util.ltr
 import kotlin.math.roundToInt
@@ -1188,6 +1190,7 @@ fun PasswordField(
 fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val viewModel = rememberSettingsViewModel(container)
     val context = LocalContext.current
+    val updateState by container.updater.state.collectAsStateWithLifecycle()
     var showReset by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
 
@@ -1342,6 +1345,61 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         label = stringResource(R.string.about_license),
                         value = stringResource(R.string.about_license_value),
                     )
+                }
+            }
+
+            // Checks the app's Cafe Bazaar page for a newer published version.
+            item {
+                SettingsCard(title = stringResource(R.string.update_check_title)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        val state = updateState
+                        val summary = when (state) {
+                            UpdateState.Idle -> stringResource(R.string.update_check_hint)
+                            UpdateState.Checking -> stringResource(R.string.update_checking)
+                            is UpdateState.UpToDate ->
+                                stringResource(R.string.update_up_to_date, state.current)
+                            is UpdateState.Available ->
+                                stringResource(R.string.update_available, state.latest)
+                            is UpdateState.Failed -> stringResource(R.string.update_failed)
+                        }
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val available = state is UpdateState.Available
+                            val checking = state == UpdateState.Checking
+                            SoftPrimaryButton(
+                                text = stringResource(
+                                    if (available) {
+                                        R.string.update_open_bazaar
+                                    } else {
+                                        R.string.update_check_action
+                                    },
+                                ),
+                                onClick = {
+                                    if (available) {
+                                        openUrl(context, UpdateChecker.UPDATE_PAGE_URL)
+                                    } else {
+                                        container.updater.checkNow()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                enabled = !checking,
+                                height = 46.dp,
+                            )
+                            if (available) {
+                                SoftSecondaryButton(
+                                    text = stringResource(R.string.update_check_action),
+                                    onClick = { container.updater.checkNow() },
+                                    modifier = Modifier.weight(1f),
+                                    height = 46.dp,
+                                )
+                            }
+                        }
+                    }
                 }
             }
 

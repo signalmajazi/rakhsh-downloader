@@ -25,6 +25,7 @@ import ir.rakhsh.dl.util.fileNameFromUrl
 import java.io.File
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -183,19 +184,24 @@ class DownloadManager(
 
     suspend fun pause(id: Long) {
         // Mark first so the queue never restarts it while the job unwinds.
-        dao.updateStatus(id, DownloadStatus.PAUSED)
+        dbMutex.withLock { dao.updateStatus(id, DownloadStatus.PAUSED) }
         jobs[id]?.cancelAndJoin()
         jobs.remove(id)
         val parts = latestParts[id]
         withContext(NonCancellable) {
-            if (parts != null) {
-                dbMutex.withLock { dao.insertParts(parts) }
+            dbMutex.withLock {
+                if (parts != null) runCatching { dao.insertParts(parts) }
+                // A job that reached completion just as the pause arrived stays completed.
+                val current = runCatching { dao.getById(id) }.getOrNull()
+                if (current?.status != DownloadStatus.COMPLETED) {
+                    runCatching { dao.updateStatus(id, DownloadStatus.PAUSED) }
+                }
             }
-            dao.updateStatus(id, DownloadStatus.PAUSED)
         }
         _live.update { it - id }
         _parts.update { it - id }
         latestParts.remove(id)
+        lastPersist.remove(id)
     }
 
     suspend fun pauseAll() {
@@ -282,10 +288,16 @@ class DownloadManager(
     suspend fun retry(id: Long) {
         jobs[id]?.cancelAndJoin()
         jobs.remove(id)
-        dao.clearParts(id)
         latestParts.remove(id)
         _parts.update { it - id }
-        dao.updateStatus(id, DownloadStatus.QUEUED, null)
+        withContext(NonCancellable) {
+            dbMutex.withLock {
+                runCatching {
+                    dao.clearParts(id)
+                    dao.updateStatus(id, DownloadStatus.QUEUED, null)
+                }
+            }
+        }
         pump()
     }
 
@@ -385,7 +397,12 @@ class DownloadManager(
         val job = jobs.remove(id) ?: return
         job.cancelAndJoin()
         withContext(NonCancellable) {
-            runCatching { dao.updateStatus(id, DownloadStatus.QUEUED) }
+            dbMutex.withLock {
+                val current = runCatching { dao.getById(id) }.getOrNull()
+                if (current?.status != DownloadStatus.COMPLETED) {
+                    runCatching { dao.updateStatus(id, DownloadStatus.QUEUED) }
+                }
+            }
         }
         _live.update { it - id }
         _parts.update { it - id }
@@ -438,7 +455,8 @@ class DownloadManager(
         val job = scope.launch(start = CoroutineStart.LAZY) { execute(entity, config) }
         jobs[entity.id] = job
         job.invokeOnCompletion {
-            jobs.remove(entity.id)
+            // Only remove our own job; a newer one may already have taken this slot.
+            jobs.remove(entity.id, job)
             scope.launch { pump() }
         }
         job.start()
@@ -448,20 +466,19 @@ class DownloadManager(
 
     private suspend fun execute(entity: DownloadEntity, config: AppSettings) {
         val saved = dao.parts(entity.id)
-        var settled = false
+        val settled = AtomicBoolean(false)
 
         val callbacks = object : EngineCallbacks {
-            override fun onStatus(status: DownloadStatus) {
-                if (settled) return
-                scope.launch {
-                    // A cancelled or parked job must not overwrite the status someone just set.
-                    if (jobs[entity.id]?.isActive != true) return@launch
+            override suspend fun onStatus(status: DownloadStatus) {
+                if (settled.get()) return
+                dbMutex.withLock {
+                    if (settled.get()) return@withLock
                     runCatching { dao.updateStatus(entity.id, status) }
                 }
             }
 
-            override fun onMetadata(metadata: EngineMetadata) {
-                scope.launch {
+            override suspend fun onMetadata(metadata: EngineMetadata) {
+                dbMutex.withLock {
                     runCatching {
                         dao.updateMetadata(
                             id = entity.id,
@@ -477,28 +494,26 @@ class DownloadManager(
                 }
             }
 
-            override fun onPlan(parts: List<DownloadPartEntity>) {
+            override suspend fun onPlan(parts: List<DownloadPartEntity>) {
                 latestParts[entity.id] = parts
                 _parts.update { it + (entity.id to parts) }
-                scope.launch {
+                withContext(NonCancellable) {
                     dbMutex.withLock {
                         runCatching {
-                            withContext(NonCancellable) {
-                                dao.clearParts(entity.id)
-                                dao.insertParts(parts)
-                            }
+                            dao.clearParts(entity.id)
+                            dao.insertParts(parts)
                         }
                     }
                 }
             }
 
-            override fun onProgress(progress: LiveProgress) {
+            override suspend fun onProgress(progress: LiveProgress) {
                 _live.update { it + (entity.id to progress) }
             }
 
-            override fun onParts(parts: List<DownloadPartEntity>) {
+            override suspend fun onParts(parts: List<DownloadPartEntity>) {
                 latestParts[entity.id] = parts
-                if (settled) return
+                if (settled.get()) return
                 _parts.update { it + (entity.id to parts) }
 
                 // The UI reads the in-memory slices; the database only needs a checkpoint now and then.
@@ -507,7 +522,7 @@ class DownloadManager(
                 if (now - last < PERSIST_INTERVAL_MS) return
                 lastPersist[entity.id] = now
 
-                scope.launch {
+                withContext(NonCancellable) {
                     dbMutex.withLock {
                         runCatching {
                             dao.insertParts(parts)
@@ -525,14 +540,16 @@ class DownloadManager(
         try {
             when {
                 HlsManifest.isHls(entity.url) -> {
-                    downloadStreaming(entity, config, callbacks, isDash = false)
-                    settled = true
+                    val stream = downloadStreaming(entity, config, isDash = false)
+                    completeStreaming(entity, config, stream)
+                    settled.set(true)
                     return
                 }
 
                 DashManifest.isDash(entity.url) -> {
-                    downloadStreaming(entity, config, callbacks, isDash = true)
-                    settled = true
+                    val stream = downloadStreaming(entity, config, isDash = true)
+                    completeStreaming(entity, config, stream)
+                    settled.set(true)
                     return
                 }
             }
@@ -556,50 +573,71 @@ class DownloadManager(
             )
 
             withContext(NonCancellable) {
-                runCatching {
-                    dao.markCompleted(entity.id, result.location, System.currentTimeMillis())
-                    dao.insertParts(result.parts)
+                dbMutex.withLock {
+                    runCatching { dao.insertParts(result.parts) }
+                    val marked = runCatching {
+                        dao.markCompleted(entity.id, result.location, System.currentTimeMillis())
+                    }.isSuccess
+                    if (marked) settled.set(true)
                 }
             }
-            settled = true
-            notifier.notifyCompleted(
-                fileName = entity.fileName,
-                size = result.totalBytes,
-                sound = config.sound,
-                vibrate = config.vibrate,
-                location = result.location,
-                mimeType = entity.mimeType,
-                openFile = config.openAfterComplete,
-                downloadId = entity.id,
-            )
+            // A notification problem must never turn a finished file back into "failed".
+            runCatching {
+                notifier.notifyCompleted(
+                    fileName = entity.fileName,
+                    size = result.totalBytes,
+                    sound = config.sound,
+                    vibrate = config.vibrate,
+                    location = result.location,
+                    mimeType = entity.mimeType,
+                    openFile = config.openAfterComplete,
+                    downloadId = entity.id,
+                )
+            }
             _completed.tryEmit(FinishedDownload(entity.id, entity.fileName, result.totalBytes))
         } catch (cancelled: CancellationException) {
             val parts = latestParts[entity.id]
             withContext(NonCancellable) {
-                runCatching {
-                    if (parts != null) dbMutex.withLock {
-                        dao.insertParts(parts)
-                        // Keep the row's progress in step with the saved slices, so a paused
-                        // or waiting download shows where it really stopped.
-                        dao.updateProgressOnly(
-                            id = entity.id,
-                            downloaded = parts.sumOf { it.downloaded },
-                            total = parts.maxOfOrNull { it.end + 1 } ?: entity.totalBytes,
-                        )
+                dbMutex.withLock {
+                    runCatching {
+                        if (parts != null) {
+                            dao.insertParts(parts)
+                            // Keep the row's progress in step with the saved slices, so a paused
+                            // or waiting download shows where it really stopped.
+                            dao.updateProgressOnly(
+                                id = entity.id,
+                                downloaded = parts.sumOf { it.downloaded },
+                                total = parts.maxOfOrNull { it.end + 1 } ?: entity.totalBytes,
+                            )
+                        }
                     }
                 }
             }
             throw cancelled
         } catch (error: Exception) {
+            if (settled.get()) return
             val parts = latestParts[entity.id]
             withContext(NonCancellable) {
-                runCatching {
-                    if (parts != null) dbMutex.withLock { dao.insertParts(parts) }
-                    dao.updateStatus(
-                        entity.id,
-                        DownloadStatus.FAILED,
-                        ErrorCodes.from(error),
-                    )
+                dbMutex.withLock {
+                    if (settled.get()) return@withLock
+                    if (parts != null) {
+                        runCatching {
+                            dao.insertParts(parts)
+                            dao.updateProgressOnly(
+                                id = entity.id,
+                                downloaded = parts.sumOf { it.downloaded },
+                                total = parts.maxOfOrNull { it.end + 1 } ?: entity.totalBytes,
+                            )
+                        }
+                    }
+                    // Always record the failure, even if saving the slices above had a problem.
+                    runCatching {
+                        dao.updateStatus(
+                            entity.id,
+                            DownloadStatus.FAILED,
+                            ErrorCodes.from(error),
+                        )
+                    }
                 }
             }
         } finally {
@@ -610,6 +648,51 @@ class DownloadManager(
         }
     }
 
+    /** Finishes a streaming download with the same completion path as a plain file. */
+    private suspend fun completeStreaming(
+        entity: DownloadEntity,
+        config: AppSettings,
+        stream: StreamResult,
+    ) {
+        withContext(NonCancellable) {
+            dbMutex.withLock {
+                runCatching {
+                    dao.updateMetadata(
+                        id = entity.id,
+                        name = stream.fileName,
+                        mime = stream.mimeType,
+                        total = stream.size,
+                        etag = entity.etag,
+                        lastModified = entity.lastModified,
+                        ranges = entity.supportsRanges,
+                        path = stream.location,
+                    )
+                    dao.markCompleted(entity.id, stream.location, System.currentTimeMillis())
+                }
+            }
+        }
+        runCatching {
+            notifier.notifyCompleted(
+                fileName = stream.fileName,
+                size = stream.size,
+                sound = config.sound,
+                vibrate = config.vibrate,
+                location = stream.location,
+                mimeType = stream.mimeType,
+                openFile = config.openAfterComplete,
+                downloadId = entity.id,
+            )
+        }
+        _completed.tryEmit(FinishedDownload(entity.id, stream.fileName, stream.size))
+    }
+
+    private data class StreamResult(
+        val fileName: String,
+        val location: String,
+        val size: Long,
+        val mimeType: String,
+    )
+
     /**
      * Streaming formats are a list of small files rather than one range-capable URL, so they
      * get their own path. The merged result is copied into the normal destination, which keeps
@@ -618,10 +701,9 @@ class DownloadManager(
     private suspend fun downloadStreaming(
         entity: DownloadEntity,
         config: AppSettings,
-        callbacks: EngineCallbacks,
         isDash: Boolean,
-    ) {
-        callbacks.onStatus(DownloadStatus.DOWNLOADING)
+    ): StreamResult {
+        updateStreamingStatus(entity.id, DownloadStatus.DOWNLOADING)
 
         val connections = config.connectionsPerDownload.coerceAtMost(6)
         val merged: File
@@ -634,14 +716,11 @@ class DownloadManager(
                 userAgent = config.userAgent,
                 connections = connections,
             ) { progress ->
-                callbacks.onProgress(
-                    LiveProgress(
-                        downloaded = progress.bytes,
-                        total = progress.bytes,
-                        speedBps = 0,
-                        partsDone = progress.segmentsDone,
-                        partsTotal = progress.segmentsTotal,
-                    ),
+                updateStreamingProgress(
+                    entity.id,
+                    progress.bytes,
+                    progress.segmentsDone,
+                    progress.segmentsTotal,
                 )
             }
             merged = file
@@ -653,14 +732,11 @@ class DownloadManager(
                 userAgent = config.userAgent,
                 connections = connections,
             ) { progress ->
-                callbacks.onProgress(
-                    LiveProgress(
-                        downloaded = progress.bytes,
-                        total = progress.bytes,
-                        speedBps = 0,
-                        partsDone = progress.segmentsDone,
-                        partsTotal = progress.segmentsTotal,
-                    ),
+                updateStreamingProgress(
+                    entity.id,
+                    progress.bytes,
+                    progress.segmentsDone,
+                    progress.segmentsTotal,
                 )
             }
             extension = "ts"
@@ -680,38 +756,59 @@ class DownloadManager(
                 entity.treeUri,
                 host = runCatching { java.net.URI(entity.url).host }.getOrNull(),
             )
-            merged.inputStream().use { input ->
-                var position = 0L
-                val buffer = ByteArray(256 * 1024)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read <= 0) break
-                    handle.target.writeAt(position, buffer, 0, read)
-                    position += read
+            val total: Long
+            try {
+                total = withContext(Dispatchers.IO) {
+                    merged.inputStream().use { input ->
+                        var position = 0L
+                        val buffer = ByteArray(256 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            handle.target.writeAt(position, buffer, 0, read)
+                            position += read
+                        }
+                    }
+                    // Read the size before the file is closed; the target also remembers it.
+                    val size = handle.target.size()
+                    if (size <= 0L) throw java.io.IOException("The merged file is empty")
+                    handle.target.finish()
+                    size
                 }
-            }
-            handle.target.finish()
-
-            withContext(NonCancellable) {
-                runCatching {
-                    dao.markCompleted(entity.id, handle.location, System.currentTimeMillis())
+            } catch (error: Throwable) {
+                // A partial stream cannot be resumed; never leave a hidden half file behind.
+                if (error is CancellationException) {
+                    withContext(NonCancellable) { runCatching { handle.target.discard() } }
+                } else {
+                    runCatching { handle.target.discard() }
                 }
+                throw error
             }
-
-            notifier.notifyCompleted(
+            return StreamResult(
                 fileName = handle.fileName,
-                size = handle.target.size(),
-                sound = config.sound,
-                vibrate = config.vibrate,
                 location = handle.location,
+                size = total,
                 mimeType = mime,
-                openFile = config.openAfterComplete,
-                downloadId = entity.id,
             )
-            _completed.tryEmit(FinishedDownload(entity.id, handle.fileName, handle.target.size()))
         } finally {
             // The merged copy lives in cache; leaving it behind would grow the cache forever.
             merged.parentFile?.deleteRecursively()
+        }
+    }
+
+    private suspend fun updateStreamingStatus(id: Long, status: DownloadStatus) {
+        dbMutex.withLock { runCatching { dao.updateStatus(id, status) } }
+    }
+
+    private fun updateStreamingProgress(id: Long, bytes: Long, done: Int, total: Int) {
+        _live.update {
+            it + (id to LiveProgress(
+                downloaded = bytes,
+                total = bytes,
+                speedBps = 0,
+                partsDone = done,
+                partsTotal = total,
+            ))
         }
     }
 

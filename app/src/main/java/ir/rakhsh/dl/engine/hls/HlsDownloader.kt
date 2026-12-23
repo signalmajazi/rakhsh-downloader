@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import ir.rakhsh.dl.engine.ClientHolder
+import ir.rakhsh.dl.engine.executeCancellable
 import okhttp3.Request
 
 data class HlsProgress(
@@ -84,14 +85,14 @@ class HlsDownloader(
     }
 
     /** Master playlists point at a media playlist; follow one level. */
-    private fun resolveMaster(url: String, userAgent: String?): String {
+    private suspend fun resolveMaster(url: String, userAgent: String?): String {
         val text = fetchText(url, userAgent)
         val playlist = HlsManifest.parse(text, url)
         return playlist.variantUrl ?: url
     }
 
-    private fun fetchText(url: String, userAgent: String?): String =
-        clients.get().newCall(build(url, userAgent).build()).execute().use { response ->
+    private suspend fun fetchText(url: String, userAgent: String?): String =
+        executeCancellable(clients, build(url, userAgent).build()) { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             response.body?.string() ?: throw IOException("Empty playlist")
         }
@@ -103,7 +104,7 @@ class HlsDownloader(
         keyMutex: Mutex,
     ): ByteArray {
         val raw = withContext(Dispatchers.IO) {
-            clients.get().newCall(build(segment.url, userAgent).build()).execute().use { response ->
+            executeCancellable(clients, build(segment.url, userAgent).build()) { response ->
                 if (!response.isSuccessful) {
                     throw IOException("HTTP ${response.code} for segment ${segment.sequence}")
                 }
@@ -116,7 +117,7 @@ class HlsDownloader(
 
         // Keys are shared across segments; fetch each once.
         val keyBytes = keyMutex.withLock { keys[key.uri] } ?: withContext(Dispatchers.IO) {
-            clients.get().newCall(build(key.uri, userAgent).build()).execute().use { response ->
+            executeCancellable(clients, build(key.uri, userAgent).build()) { response ->
                 if (!response.isSuccessful) throw IOException("Could not fetch the segment key")
                 response.body?.bytes() ?: ByteArray(0)
             }

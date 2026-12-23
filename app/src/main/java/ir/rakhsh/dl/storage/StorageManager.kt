@@ -30,6 +30,14 @@ interface DownloadTarget {
     /** Reserve the space up front so offset writes never leave a hole and disk-full fails early. */
     fun preallocate(total: Long)
 
+    /**
+     * Throw away old bytes from a failed or restarted attempt before a fresh plan writes
+     * from zero, then reserve the full size again.
+     */
+    fun reset(total: Long) {
+        preallocate(total)
+    }
+
     fun size(): Long
 
     /** Flush, close and publish the finished file. */
@@ -118,10 +126,19 @@ class StorageManager(
             val pfd = context.contentResolver.openFileDescriptor(uri, "rw") ?: return null
             val out = FileOutputStream(pfd.fileDescriptor)
             val name = queryDisplayName(uri) ?: "download"
+            val base = ChannelTarget(out.channel) {
+                runCatching { pfd.close() }
+            }
             TargetHandle(
-                target = ChannelTarget(out.channel) {
-                    runCatching { pfd.close() }
-                },
+                // A MediaStore row stays hidden (IS_PENDING) between pause and resume. The
+                // resumed file must be published on finish too, otherwise the download looks
+                // complete while the file never appears in Downloads.
+                target = PublishOnFinishTarget(
+                    base = base,
+                    location = location,
+                    onFinish = { publish(uri) },
+                    onDiscard = { runCatching { context.contentResolver.delete(uri, null, null) } },
+                ),
                 fileName = name,
                 location = location,
                 isPublic = true,
@@ -247,8 +264,12 @@ class StorageManager(
         val uri = resolver.insert(collection, values)
             ?: throw IOException("Could not create the file in Downloads")
 
-        val pfd = resolver.openFileDescriptor(uri, "rw")
-            ?: throw IOException("Could not open the new file")
+        val pfd = runCatching { resolver.openFileDescriptor(uri, "rw") }.getOrNull()
+        if (pfd == null) {
+            // Do not leave an invisible half-created row behind if the file could not open.
+            runCatching { resolver.delete(uri, null, null) }
+            throw IOException("Could not open the new file")
+        }
 
         val out = FileOutputStream(pfd.fileDescriptor)
         val target = ChannelTarget(out.channel) {
@@ -257,8 +278,7 @@ class StorageManager(
         val pending = object : DownloadTarget by target {
             override fun finish() {
                 target.finish()
-                val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
-                runCatching { resolver.update(uri, done, null, null) }
+                publish(uri)
             }
 
             override fun discard() {
@@ -267,6 +287,16 @@ class StorageManager(
             }
         }
         return TargetHandle(pending, fileName, uri.toString(), isPublic = true)
+    }
+
+    /** Flips a pending MediaStore entry to visible once every byte is on disk. */
+    private fun publish(uri: Uri) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        if (uri.authority != MediaStore.AUTHORITY) return
+        runCatching {
+            val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            context.contentResolver.update(uri, done, null, null)
+        }
     }
 
     private fun openLegacyFile(fileName: String, folderPath: String): TargetHandle {
@@ -315,6 +345,32 @@ class StorageManager(
     }
 }
 
+/**
+ * Wraps a destination opened for a resumed download and publishes the MediaStore row on
+ * finish, so a file that was paused and continued appears in Downloads like a fresh one.
+ */
+private class PublishOnFinishTarget(
+    private val base: DownloadTarget,
+    private val targetLocation: String,
+    private val onFinish: () -> Unit,
+    private val onDiscard: () -> Unit,
+) : DownloadTarget by base {
+
+    override val location: String get() = targetLocation
+
+    override fun reset(total: Long) = base.reset(total)
+
+    override fun finish() {
+        base.finish()
+        onFinish()
+    }
+
+    override fun discard() {
+        base.close()
+        onDiscard()
+    }
+}
+
 private class ChannelTarget(
     private val channel: FileChannel,
     private val onClose: () -> Unit,
@@ -323,29 +379,44 @@ private class ChannelTarget(
     @Volatile
     private var closed = false
 
+    /** Kept in memory so a caller may still ask for the final size after the file is closed. */
+    @Volatile
+    private var cachedSize: Long = runCatching { channel.size() }.getOrDefault(0L)
+
     override val location: String get() = ""
 
     override fun writeAt(position: Long, data: ByteArray, offset: Int, length: Int) {
+        if (closed) throw IOException("The destination file is closed")
         val buffer = ByteBuffer.wrap(data, offset, length)
         var cursor = position
         while (buffer.hasRemaining()) {
             val written = channel.write(buffer, cursor)
-            if (written <= 0) continue
+            if (written <= 0) throw IOException("Could not write to the destination file")
             cursor += written
         }
+        cachedSize = maxOf(cachedSize, cursor)
     }
 
     override fun preallocate(total: Long) {
-        if (total <= 0) return
+        if (closed || total <= 0) return
         if (channel.size() > total) {
             runCatching { channel.truncate(total) }
         }
         if (channel.size() < total) {
             channel.write(ByteBuffer.wrap(ByteArray(1)), total - 1)
         }
+        cachedSize = total
     }
 
-    override fun size(): Long = channel.size()
+    override fun reset(total: Long) {
+        if (closed) return
+        // Throw away every byte from the failed attempt: a new plan writes the file from zero.
+        runCatching { channel.truncate(0) }
+        cachedSize = 0
+        preallocate(total)
+    }
+
+    override fun size(): Long = cachedSize
 
     override fun finish() {
         if (closed) return

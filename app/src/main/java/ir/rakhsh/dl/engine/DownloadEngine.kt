@@ -13,12 +13,21 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.min
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.DisposableHandle
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.Request
+import okhttp3.Response
 
 data class EngineConfig(
     val connections: Int,
@@ -57,11 +66,11 @@ data class EngineMetadata(
 )
 
 interface EngineCallbacks {
-    fun onStatus(status: DownloadStatus)
-    fun onMetadata(metadata: EngineMetadata)
-    fun onPlan(parts: List<DownloadPartEntity>)
-    fun onProgress(progress: LiveProgress)
-    fun onParts(parts: List<DownloadPartEntity>)
+    suspend fun onStatus(status: DownloadStatus)
+    suspend fun onMetadata(metadata: EngineMetadata)
+    suspend fun onPlan(parts: List<DownloadPartEntity>)
+    suspend fun onProgress(progress: LiveProgress)
+    suspend fun onParts(parts: List<DownloadPartEntity>)
 }
 
 data class EngineResult(
@@ -112,14 +121,17 @@ class DownloadEngine(
         val name = probed.fileName ?: entity.fileName
         val mime = probed.mimeType ?: entity.mimeType ?: storage.suggestedMime(name)
 
-        val handle = entity.localPath?.let { storage.openExisting(it, mime) }
-            ?: storage.openNew(
-                name,
-                mime,
-                entity.category,
-                entity.treeUri,
-                host = runCatching { java.net.URI(entity.url).host }.getOrNull(),
-            )
+        // Only a file that was really reopened may resume its old offsets. When opening the
+        // saved path fails, a new file is created and the download must start from zero;
+        // keeping saved progress against a new empty file would leave zero-filled holes.
+        val existing = entity.localPath?.let { storage.openExisting(it, mime) }
+        val handle = existing ?: storage.openNew(
+            name,
+            mime,
+            entity.category,
+            entity.treeUri,
+            host = runCatching { java.net.URI(entity.url).host }.getOrNull(),
+        )
 
         callbacks.onMetadata(
             EngineMetadata(
@@ -133,21 +145,33 @@ class DownloadEngine(
             ),
         )
 
-        val canResume = canResume(savedParts, total, probed.ranges, entity, probed)
-        val parts = if (canResume) {
+        val canResume = existing != null &&
+            canResume(savedParts, total, probed.ranges, entity, probed, existing.target)
+        var activeParts = if (canResume) {
             savedParts.map { MutablePart(entity.id, it.idx, it.start, it.end, it.downloaded, it.done) }
         } else {
             planParts(total, probed.ranges, config, entity.id)
         }
+        var activeRanges = probed.ranges
 
-        if (!canResume) {
-            callbacks.onPlan(parts.map { it.snapshot() })
+        try {
+            if (canResume) {
+                handle.target.preallocate(total)
+            } else {
+                // A fresh plan writes every byte again; clear stale bytes from an earlier attempt
+                // before the first write so nothing old can survive in the final file.
+                handle.target.reset(total)
+                callbacks.onPlan(activeParts.map { it.snapshot() })
+            }
+        } catch (error: Throwable) {
+            // Disk-full or a revoked destination must not leak the open file.
+            runCatching { handle.target.close() }
+            throw error
         }
 
-        handle.target.preallocate(total)
         callbacks.onStatus(DownloadStatus.DOWNLOADING)
 
-        val moved = AtomicLong(parts.sumOf { it.downloaded })
+        val moved = AtomicLong(activeParts.sumOf { it.downloaded })
         val limiter = RateLimiter {
             effectiveSpeedLimit(
                 foregroundBps = config.speedLimitBps,
@@ -155,71 +179,57 @@ class DownloadEngine(
                 foreground = config.isForeground(),
             )
         }
-        val cursor = AtomicInteger(0)
-        val inFlight = ConcurrentHashMap.newKeySet<Int>()
         var finished = false
 
         try {
-            coroutineScope {
-                val workers = min(config.connections.coerceAtLeast(1), parts.size)
-                val jobs = (0 until workers).map {
-                    launch(Dispatchers.IO) {
-                        while (isActive) {
-                            val index = cursor.getAndIncrement()
-                            if (index >= parts.size) break
-                            val part = parts[index]
-                            if (part.done) continue
-                            inFlight.add(index)
-                            try {
-                                downloadPart(
-                                    entity = entity,
-                                    target = handle.target,
-                                    part = part,
-                                    ranges = probed.ranges,
-                                    limiter = limiter,
-                                    config = config,
-                                ) { bytes ->
-                                    moved.addAndGet(bytes)
-                                }
-                            } finally {
-                                inFlight.remove(index)
-                            }
-                            part.done = part.downloaded >= part.size
-                        }
-                    }
+            try {
+                runTransfer(
+                    entity = entity,
+                    target = handle.target,
+                    parts = activeParts,
+                    ranges = activeRanges,
+                    total = total,
+                    config = config,
+                    moved = moved,
+                    limiter = limiter,
+                    callbacks = callbacks,
+                )
+            } catch (rejected: RangeRejectedException) {
+                if (!activeRanges) throw IOException("HTTP 416")
+                // The server advertised byte ranges but refuses to honour them. Fall back to
+                // one plain stream from zero instead of trusting a partial or 416 answer.
+                activeRanges = false
+                val single = listOf(MutablePart(entity.id, 0, 0L, total - 1, 0L, false))
+                activeParts = single
+                moved.set(0)
+                handle.target.reset(total)
+                callbacks.onPlan(single.map { it.snapshot() })
+                try {
+                    runTransfer(
+                        entity = entity,
+                        target = handle.target,
+                        parts = single,
+                        ranges = false,
+                        total = total,
+                        config = config,
+                        moved = moved,
+                        limiter = limiter,
+                        callbacks = callbacks,
+                    )
+                } catch (second: RangeRejectedException) {
+                    throw IOException("HTTP 416")
                 }
-
-                val ticker = launch(Dispatchers.Default) {
-                    var lastBytes = moved.get()
-                    var lastAt = System.currentTimeMillis()
-                    while (isActive) {
-                        delay(PROGRESS_INTERVAL_MS)
-                        val now = moved.get()
-                        val at = System.currentTimeMillis()
-                        val elapsed = (at - lastAt).coerceAtLeast(1)
-                        callbacks.onProgress(
-                            LiveProgress(
-                                downloaded = now,
-                                total = total,
-                                speedBps = ((now - lastBytes) * 1000 / elapsed).coerceAtLeast(0),
-                                partsDone = parts.count { it.done },
-                                partsTotal = parts.size,
-                            ),
-                        )
-                        // Cheap in-memory snapshot: the row draws one cell per connection.
-                        callbacks.onParts(parts.map { it.snapshot() })
-                        lastBytes = now
-                        lastAt = at
-                    }
-                }
-
-                jobs.forEach { it.join() }
-                ticker.cancel()
             }
 
-            val unfinished = parts.count { !it.done }
+            val unfinished = activeParts.count { !it.done || it.downloaded != it.size }
             if (unfinished > 0) {
                 throw IOException("The connection dropped before the file was complete")
+            }
+            if (activeParts.sumOf { it.size } != total) {
+                throw IOException("The download plan was not the expected file size")
+            }
+            if (moved.get() != total) {
+                throw IOException("The download did not finish complete")
             }
             if (handle.target.size() < total) {
                 throw IOException("The file is shorter than expected")
@@ -227,16 +237,95 @@ class DownloadEngine(
 
             handle.target.finish()
             finished = true
-            callbacks.onParts(parts.map { it.snapshot() })
-            callbacks.onProgress(LiveProgress(total, total, 0, parts.size, parts.size))
+            val finalParts = activeParts.map { it.snapshot() }
+            callbacks.onParts(finalParts)
+            callbacks.onProgress(LiveProgress(total, total, 0, activeParts.size, activeParts.size))
 
-            return EngineResult(total, handle.location, parts.map { it.snapshot() })
+            return EngineResult(total, handle.location, finalParts)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } finally {
             if (!finished) {
                 runCatching { handle.target.close() }
-                callbacks.onParts(parts.map { it.snapshot() })
+                // Save the exact point every part reached even when the coroutine was cancelled.
+                withContext(NonCancellable) {
+                    runCatching { callbacks.onParts(activeParts.map { it.snapshot() }) }
+                }
+            }
+        }
+    }
+
+    private suspend fun runTransfer(
+        entity: DownloadEntity,
+        target: DownloadTarget,
+        parts: List<MutablePart>,
+        ranges: Boolean,
+        total: Long,
+        config: EngineConfig,
+        moved: AtomicLong,
+        limiter: RateLimiter,
+        callbacks: EngineCallbacks,
+    ) {
+        coroutineScope {
+            val cursor = AtomicInteger(0)
+            val inFlight = ConcurrentHashMap.newKeySet<Int>()
+            val workers = min(config.connections.coerceAtLeast(1), parts.size)
+            val jobs = (0 until workers).map {
+                launch(Dispatchers.IO) {
+                    while (isActive) {
+                        val index = cursor.getAndIncrement()
+                        if (index >= parts.size) break
+                        val part = parts[index]
+                        if (part.done) continue
+                        inFlight.add(index)
+                        try {
+                            downloadPart(
+                                entity = entity,
+                                target = target,
+                                part = part,
+                                ranges = ranges,
+                                total = total,
+                                limiter = limiter,
+                                config = config,
+                            ) { bytes ->
+                                moved.addAndGet(bytes)
+                            }
+                        } finally {
+                            inFlight.remove(index)
+                        }
+                        part.done = part.downloaded >= part.size
+                    }
+                }
+            }
+
+            val ticker = launch(Dispatchers.Default) {
+                var lastBytes = moved.get()
+                var lastAt = System.currentTimeMillis()
+                while (isActive) {
+                    delay(PROGRESS_INTERVAL_MS)
+                    val now = moved.get()
+                    val at = System.currentTimeMillis()
+                    val elapsed = (at - lastAt).coerceAtLeast(1)
+                    callbacks.onProgress(
+                        LiveProgress(
+                            downloaded = now,
+                            total = total,
+                            speedBps = ((now - lastBytes) * 1000 / elapsed).coerceAtLeast(0),
+                            partsDone = parts.count { it.done },
+                            partsTotal = parts.size,
+                        ),
+                    )
+                    // Cheap in-memory snapshot: the row draws one cell per connection.
+                    callbacks.onParts(parts.map { it.snapshot() })
+                    lastBytes = now
+                    lastAt = at
+                }
+            }
+
+            try {
+                jobs.forEach { it.join() }
+            } finally {
+                ticker.cancelAndJoin()
             }
         }
     }
@@ -247,20 +336,29 @@ class DownloadEngine(
         ranges: Boolean,
         entity: DownloadEntity,
         probed: ProbeResult,
+        target: DownloadTarget,
     ): Boolean {
         if (saved.isEmpty()) return false
         if (!ranges) return false
         // Without a known destination we cannot trust the saved offsets.
         if (entity.localPath == null) return false
         if (saved.first().start != 0L || saved.last().end != total - 1) return false
-        if (saved.any { it.downloaded > it.size || it.end < it.start }) return false
+        if (saved.any { it.downloaded !in 0..it.size || it.end < it.start }) return false
         if (saved.zipWithNext().any { (a, b) -> a.end + 1 != b.start }) return false
+        // A file that is shorter than the plan is missing bytes the saved parts count as done.
+        if (target.size() < total) return false
 
         val etagChanged = entity.etag != null && probed.etag != null && entity.etag != probed.etag
         val modifiedChanged = entity.lastModified != null &&
             probed.lastModified != null &&
             entity.lastModified != probed.lastModified
-        return !etagChanged && !modifiedChanged
+        if (etagChanged || modifiedChanged) return false
+        // If the first attempt had a validator and the server no longer sends one, the file
+        // cannot be verified; starting clean is safer than appending to something else.
+        val hadValidator = entity.etag != null || entity.lastModified != null
+        val hasValidator = probed.etag != null || probed.lastModified != null
+        if (hadValidator && !hasValidator) return false
+        return true
     }
 
     private fun planParts(
@@ -284,6 +382,7 @@ class DownloadEngine(
         target: DownloadTarget,
         part: MutablePart,
         ranges: Boolean,
+        total: Long,
         limiter: RateLimiter,
         config: EngineConfig,
         onBytes: (Long) -> Unit,
@@ -294,7 +393,10 @@ class DownloadEngine(
         val maxAttempts = config.retryAttempts.coerceAtLeast(0)
 
         while (position <= part.end) {
-            if (!currentCoroutineContext().isActive) return
+            // A failed attempt may have saved some bytes; always continue from what is on disk.
+            position = part.start + part.downloaded
+            if (position > part.end) break
+            currentCoroutineContext().ensureActive()
 
             val builder = Request.Builder().url(entity.url)
             // A per-download profile wins over the global one; that is what lets a link from a
@@ -307,67 +409,174 @@ class DownloadEngine(
             builder.header("Accept-Encoding", "identity")
             if (ranges) {
                 builder.header("Range", "bytes=$position-${part.end}")
-                val validator = entity.etag ?: entity.lastModified
-                if (validator != null) builder.header("If-Range", validator)
+                ifRangeValidator(entity)?.let { builder.header("If-Range", it) }
             }
 
-            val response = try {
-                clients.get().newCall(builder.build()).execute()
+            try {
+                val next = fetchRange(
+                    request = builder.build(),
+                    target = target,
+                    part = part,
+                    startPosition = position,
+                    expectedTotal = total,
+                    ranged = ranges,
+                    buffer = buffer,
+                    limiter = limiter,
+                    onBytes = onBytes,
+                )
+                position = next
+                attempt = 0
+            } catch (write: TargetWriteException) {
+                throw write.cause ?: IOException(write.message)
+            } catch (rejected: RangeRejectedException) {
+                throw rejected
             } catch (io: IOException) {
+                if (!currentCoroutineContext().isActive) throw CancellationException("Download cancelled")
                 if (++attempt > maxAttempts) throw io
                 delay(backoffMs(attempt))
-                continue
-            }
-
-            var dropped = false
-            try {
-                response.use { res ->
-                    if (res.code == 416) {
-                        position = part.end + 1
-                        return
-                    }
-                    if (!res.isSuccessful) throw IOException("HTTP ${res.code}")
-                    if (ranges && res.code != 206) {
-                        throw IOException("The server ignored the range request")
-                    }
-                    val body = res.body ?: throw IOException("Empty response")
-                    val source = body.source()
-
-                    while (position <= part.end) {
-                        if (!currentCoroutineContext().isActive) {
-                            part.downloaded = position - part.start
-                            return
-                        }
-                        val want = min(buffer.size.toLong(), part.end - position + 1).toInt()
-                        val read = try {
-                            source.read(buffer, 0, want)
-                        } catch (io: IOException) {
-                            dropped = true
-                            break
-                        }
-                        if (read <= 0) {
-                            dropped = true
-                            break
-                        }
-                        limiter.acquire(read)
-                        target.writeAt(position, buffer, 0, read)
-                        position += read
-                        part.downloaded = position - part.start
-                        onBytes(read.toLong())
-                    }
-                }
-            } finally {
-                if (dropped) {
-                    if (++attempt > maxAttempts) {
-                        throw IOException("The connection kept dropping")
-                    }
-                    delay(backoffMs(attempt))
-                } else {
-                    attempt = 0
-                }
             }
         }
     }
+
+    /**
+     * If-Range only accepts a strong validator. A weak ETag (W/"...") makes servers send the
+     * whole file instead of the requested slice, so fall back to Last-Modified.
+     */
+    private fun ifRangeValidator(entity: DownloadEntity): String? {
+        val etag = entity.etag?.trim().orEmpty()
+        if (etag.isNotEmpty() && !etag.startsWith("W/", ignoreCase = true)) return etag
+        return entity.lastModified?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    private suspend fun fetchRange(
+        request: Request,
+        target: DownloadTarget,
+        part: MutablePart,
+        startPosition: Long,
+        expectedTotal: Long,
+        ranged: Boolean,
+        buffer: ByteArray,
+        limiter: RateLimiter,
+        onBytes: (Long) -> Unit,
+    ): Long {
+        val call = clients.get().newCall(request)
+        val job = currentCoroutineContext()[Job]
+        // Cancelling the coroutine must close the socket too, otherwise a paused download
+        // keeps a connection open until its read timeout. The handler has to fire as soon as
+        // cancellation starts, not after the blocking read finally returns.
+        val handle = attachCancellation(job, call)
+        try {
+            call.execute().use { res ->
+                return readResponse(
+                    res = res,
+                    target = target,
+                    part = part,
+                    startPosition = startPosition,
+                    expectedTotal = expectedTotal,
+                    ranged = ranged,
+                    buffer = buffer,
+                    limiter = limiter,
+                    onBytes = onBytes,
+                )
+            }
+        } catch (io: IOException) {
+            if (job?.isActive == false) throw CancellationException("Download cancelled")
+            throw io
+        } finally {
+            handle?.dispose()
+        }
+    }
+
+    private suspend fun readResponse(
+        res: Response,
+        target: DownloadTarget,
+        part: MutablePart,
+        startPosition: Long,
+        expectedTotal: Long,
+        ranged: Boolean,
+        buffer: ByteArray,
+        limiter: RateLimiter,
+        onBytes: (Long) -> Unit,
+    ): Long {
+        if (res.code == 416) {
+            if (ranged) throw RangeRejectedException("HTTP 416")
+            throw IOException("HTTP 416")
+        }
+        if (!res.isSuccessful) throw IOException("HTTP ${res.code}")
+
+        if (ranged) {
+            if (res.code != 206) throw RangeRejectedException("The server ignored the range request")
+            val header = res.header("Content-Range")
+                ?: throw RangeRejectedException("The server did not say which byte range it sent")
+            val parsed = parseContentRange(header)
+                ?: throw IOException("The server sent an unreadable Content-Range")
+            if (parsed.first != startPosition) {
+                throw IOException("The server sent bytes from ${parsed.first} instead of $startPosition")
+            }
+            if (parsed.third != null && parsed.third != expectedTotal) {
+                throw IOException("The remote file size changed")
+            }
+        } else {
+            if (res.code != 200) throw IOException("HTTP ${res.code}")
+            val declared = res.header("Content-Length")?.toLongOrNull()
+            if (declared != null && declared != expectedTotal) {
+                throw IOException("The remote file size changed")
+            }
+        }
+
+        val body = res.body ?: throw IOException("Empty response")
+        val source = body.source()
+        var position = startPosition
+        while (position <= part.end) {
+            // The socket is closed on cancellation; stop before writing a partial read.
+            if (!currentCoroutineContext().isActive) {
+                part.downloaded = position - part.start
+                throw CancellationException("Download cancelled")
+            }
+            val want = min(buffer.size.toLong(), part.end - position + 1).toInt()
+            val read = try {
+                source.read(buffer, 0, want)
+            } catch (io: IOException) {
+                part.downloaded = position - part.start
+                if (!currentCoroutineContext().isActive) throw CancellationException("Download cancelled")
+                throw io
+            }
+            if (read <= 0) {
+                part.downloaded = position - part.start
+                throw IOException("The connection dropped before the part was complete")
+            }
+            limiter.acquire(read)
+            try {
+                target.writeAt(position, buffer, 0, read)
+            } catch (io: IOException) {
+                throw TargetWriteException(io)
+            }
+            position += read
+            part.downloaded = position - part.start
+            onBytes(read.toLong())
+        }
+        return position
+    }
+
+    /** Parses "bytes 0-99/1000" into (start, end, total-or-null). */
+    private fun parseContentRange(header: String): Triple<Long, Long, Long?>? {
+        val value = header.trim()
+        if (!value.startsWith("bytes ", ignoreCase = true)) return null
+        val spec = value.substringAfter(' ', "").trim()
+        val range = spec.substringBefore('/').trim()
+        val totalPart = spec.substringAfter('/', "").trim()
+        val start = range.substringBefore('-').trim().toLongOrNull() ?: return null
+        val end = range.substringAfter('-', "").trim().toLongOrNull() ?: return null
+        if (start < 0 || end < start) return null
+        val total = if (totalPart == "*") null else totalPart.toLongOrNull()
+        return Triple(start, end, total)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun attachCancellation(job: Job?, call: Call): DisposableHandle? =
+        job?.invokeOnCompletion(onCancelling = true, invokeImmediately = true) { cause ->
+            if (cause != null) call.cancel()
+        }
 
     private fun backoffMs(attempt: Int): Long = (1000L shl (attempt - 1).coerceIn(0, 4)).coerceAtMost(15_000)
 
@@ -397,3 +606,9 @@ class DownloadEngine(
         const val PROGRESS_INTERVAL_MS = 300L
     }
 }
+
+/** The server advertised byte ranges but refused or ignored a ranged request. */
+private class RangeRejectedException(message: String) : IOException(message)
+
+/** Wraps a disk write failure so it is never retried as a dropped connection. */
+private class TargetWriteException(cause: IOException) : IOException(cause.message, cause)

@@ -540,4 +540,15 @@
     <string name="tag_wifi_only">Wi-Fi only</string>
     <string name="tag_charge_only">Charging only</string>
     <string name="detail_finished">Finished at</string>
+    <string name="update_check_title">App update</string>
+    <string name="update_check_hint">Check the version published on Cafe Bazaar.</string>
+    <string name="update_check_action">Check for update</string>
+    <string name="update_checking">Checking Cafe Bazaar…</string>
+    <string name="update_up_to_date">Version %1$s is the latest</string>
+    <string name="update_available">Version %1$s is available on Cafe Bazaar</string>
+    <string name="update_open_bazaar">Open Cafe Bazaar</string>
+    <string name="update_failed">Could not check. Check your connection and try again.</string>
+    <string name="update_dialog_title">New version available</string>
+    <string name="update_dialog_body">Version %1$s of Rakhsh is on Cafe Bazaar. Update from there to get the latest fixes.</string>
+    <string name="update_later">Later</string>
 </resources>

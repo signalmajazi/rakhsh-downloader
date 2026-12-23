@@ -6,11 +6,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -36,6 +38,13 @@ data class ProxyConfig(
     /** Changes whenever something that affects the socket setup changes. */
     val key: String get() = "$type|$host|$port|$user|$password"
 }
+
+/** Small bookkeeping record for the in-app update check. */
+data class UpdateCheckMeta(
+    val lastCheckedAt: Long = 0L,
+    val notifiedVersion: String = "",
+    val latestVersion: String = "",
+)
 
 /**
  * Ready-made tuning shown at the top of settings. Each one only touches the knobs that
@@ -163,6 +172,10 @@ class SettingsRepository(private val context: Context) {
         val WEBDAV_URL = stringPreferencesKey("webdav_url")
         val WEBDAV_USER = stringPreferencesKey("webdav_user")
         val WEBDAV_PASS = stringPreferencesKey("webdav_pass")
+        // Not user settings: they just remember when we last checked and what was announced.
+        val UPDATE_LAST_CHECK = longPreferencesKey("update_last_check")
+        val UPDATE_NOTIFIED = stringPreferencesKey("update_notified")
+        val UPDATE_LATEST = stringPreferencesKey("update_latest")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data
@@ -317,6 +330,27 @@ class SettingsRepository(private val context: Context) {
         it[Keys.WEBDAV_URL] = url.trim()
         it[Keys.WEBDAV_USER] = user.trim()
         it[Keys.WEBDAV_PASS] = password
+    }
+
+    /** Reads the stored update-check record without touching the settings snapshot. */
+    suspend fun updateCheckMeta(): UpdateCheckMeta {
+        val prefs = context.dataStore.data
+            .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+            .first()
+        return UpdateCheckMeta(
+            lastCheckedAt = prefs[Keys.UPDATE_LAST_CHECK] ?: 0L,
+            notifiedVersion = prefs[Keys.UPDATE_NOTIFIED] ?: "",
+            latestVersion = prefs[Keys.UPDATE_LATEST] ?: "",
+        )
+    }
+
+    suspend fun setUpdateChecked(at: Long, latestVersion: String) = edit {
+        it[Keys.UPDATE_LAST_CHECK] = at
+        if (latestVersion.isNotBlank()) it[Keys.UPDATE_LATEST] = latestVersion
+    }
+
+    suspend fun setUpdateNotified(version: String) = edit {
+        it[Keys.UPDATE_NOTIFIED] = version
     }
 
     /** Puts every preference back to its default, keeping the user's downloads untouched. */

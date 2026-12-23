@@ -540,4 +540,15 @@
     <string name="tag_wifi_only">فقط وای‌فای</string>
     <string name="tag_charge_only">فقط شارژر</string>
     <string name="detail_finished">زمان پایان</string>
+    <string name="update_check_title">بروزرسانی برنامه</string>
+    <string name="update_check_hint">نسخهٔ منتشرشده در کافه‌بازار را بررسی کنید.</string>
+    <string name="update_check_action">بررسی بروزرسانی</string>
+    <string name="update_checking">در حال بررسی کافه‌بازار…</string>
+    <string name="update_up_to_date">نسخهٔ %1$s آخرین نسخه است</string>
+    <string name="update_available">نسخهٔ %1$s در کافه‌بازار موجود است</string>
+    <string name="update_open_bazaar">مشاهده در کافه‌بازار</string>
+    <string name="update_failed">بررسی انجام نشد؛ اتصال را بررسی و دوباره تلاش کنید.</string>
+    <string name="update_dialog_title">نسخهٔ جدید موجود است</string>
+    <string name="update_dialog_body">نسخهٔ %1$s رخش در کافه‌بازار منتشر شده. برای دریافت آخرین تغییرات از همان‌جا بروزرسانی کنید.</string>
+    <string name="update_later">بعداً</string>
 </resources>

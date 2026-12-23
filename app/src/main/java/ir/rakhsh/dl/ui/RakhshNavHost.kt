@@ -71,6 +71,8 @@ import ir.rakhsh.dl.ui.settings.SecuritySettingsScreen
 import ir.rakhsh.dl.ui.settings.SettingsHomeScreen
 import ir.rakhsh.dl.ui.settings.SettingsRoutes
 import ir.rakhsh.dl.ui.settings.StorageSettingsScreen
+import ir.rakhsh.dl.ui.settings.openUrl
+import ir.rakhsh.dl.update.UpdateChecker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -92,6 +94,7 @@ fun RakhshNavHost(container: AppContainer) {
     val currentRoute = backStackEntry?.destination?.route
 
     val inbox by container.shareInbox.collectAsStateWithLifecycle()
+    val updatePrompt by container.updater.prompt.collectAsStateWithLifecycle()
     var showAddSheet by remember { mutableStateOf(false) }
     var pendingUrl by remember { mutableStateOf("") }
 
@@ -338,6 +341,22 @@ fun RakhshNavHost(container: AppContainer) {
                 context.openNotificationSettings()
             },
             dismissText = stringResource(R.string.permission_notif_later),
+        )
+    }
+
+    // A newer version on Cafe Bazaar: shown once per published version, with a direct link.
+    val pendingUpdate = updatePrompt
+    if (pendingUpdate != null) {
+        SoftDialog(
+            onDismiss = { container.updater.dismissPrompt() },
+            title = stringResource(R.string.update_dialog_title),
+            body = stringResource(R.string.update_dialog_body, pendingUpdate.latest),
+            confirmText = stringResource(R.string.update_open_bazaar),
+            onConfirm = {
+                container.updater.dismissPrompt()
+                openUrl(context, UpdateChecker.UPDATE_PAGE_URL)
+            },
+            dismissText = stringResource(R.string.update_later),
         )
     }
 }
