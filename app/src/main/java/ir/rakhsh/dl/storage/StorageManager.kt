@@ -135,7 +135,7 @@ class StorageManager(
                 // complete while the file never appears in Downloads.
                 target = PublishOnFinishTarget(
                     base = base,
-                    location = location,
+                    targetLocation = location,
                     onFinish = { publish(uri) },
                     onDiscard = { runCatching { context.contentResolver.delete(uri, null, null) } },
                 ),
