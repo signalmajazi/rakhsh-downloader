@@ -1,10 +1,12 @@
 package ir.rakhsh.dl.engine
 
 import java.io.IOException
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import okhttp3.Call
 import okhttp3.Request
 import okhttp3.Response
 
@@ -15,25 +17,40 @@ import okhttp3.Response
  * read to run out its timeout, and the cancelled call surfaces as a proper cancellation so
  * callers never mistake it for a network failure to retry.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 internal suspend fun <T> executeCancellable(
     clients: ClientHolder,
     request: Request,
     read: suspend (Response) -> T,
 ): T {
     val call = clients.get().newCall(request)
-    val job = currentCoroutineContext()[Job]
-    val handle = job?.invokeOnCompletion(onCancelling = true, invokeImmediately = true) { cause ->
-        if (cause != null) call.cancel()
+    return runCancellable(call) {
+        call.execute().use { response -> read(response) }
+    }
+}
+
+/**
+ * Runs blocking [block] with [call] cancelled as soon as the calling coroutine is cancelled.
+ *
+ * A watcher child is cancelled together with the parent, and its finally block closes the
+ * socket. This uses only stable coroutines APIs.
+ */
+internal suspend fun <T> runCancellable(call: Call, block: suspend () -> T): T = coroutineScope {
+    currentCoroutineContext().ensureActive()
+    val watcher = launch {
+        try {
+            awaitCancellation()
+        } finally {
+            call.cancel()
+        }
     }
     try {
         try {
-            return call.execute().use { response -> read(response) }
+            block()
         } catch (io: IOException) {
-            if (job?.isActive == false) throw CancellationException("Download cancelled")
+            currentCoroutineContext().ensureActive()
             throw io
         }
     } finally {
-        handle?.dispose()
+        watcher.cancel()
     }
 }

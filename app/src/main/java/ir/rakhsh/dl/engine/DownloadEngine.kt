@@ -13,9 +13,6 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.min
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.DisposableHandle
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -25,7 +22,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.Call
 import okhttp3.Request
 import okhttp3.Response
 
@@ -460,14 +456,11 @@ class DownloadEngine(
         onBytes: (Long) -> Unit,
     ): Long {
         val call = clients.get().newCall(request)
-        val job = currentCoroutineContext()[Job]
         // Cancelling the coroutine must close the socket too, otherwise a paused download
-        // keeps a connection open until its read timeout. The handler has to fire as soon as
-        // cancellation starts, not after the blocking read finally returns.
-        val handle = attachCancellation(job, call)
-        try {
+        // keeps a connection open until its read timeout.
+        return runCancellable(call) {
             call.execute().use { res ->
-                return readResponse(
+                readResponse(
                     res = res,
                     target = target,
                     part = part,
@@ -479,11 +472,6 @@ class DownloadEngine(
                     onBytes = onBytes,
                 )
             }
-        } catch (io: IOException) {
-            if (job?.isActive == false) throw CancellationException("Download cancelled")
-            throw io
-        } finally {
-            handle?.dispose()
         }
     }
 
@@ -571,12 +559,6 @@ class DownloadEngine(
         val total = if (totalPart == "*") null else totalPart.toLongOrNull()
         return Triple(start, end, total)
     }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun attachCancellation(job: Job?, call: Call): DisposableHandle? =
-        job?.invokeOnCompletion(onCancelling = true, invokeImmediately = true) { cause ->
-            if (cause != null) call.cancel()
-        }
 
     private fun backoffMs(attempt: Int): Long = (1000L shl (attempt - 1).coerceIn(0, 4)).coerceAtMost(15_000)
 
