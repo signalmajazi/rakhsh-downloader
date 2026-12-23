@@ -76,6 +76,18 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Job summaries need a GitHub login even on a public repo; keep a readable copy
+      # of the failing log on the public release so the build can be diagnosed.
+      - name: Publish failure log
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-log
+          name: Build log
+          prerelease: true
+          files: gradle.log
+          fail_on_unmatched_files: false
+
       - name: Collect APK
         run: |
           mkdir -p dist
