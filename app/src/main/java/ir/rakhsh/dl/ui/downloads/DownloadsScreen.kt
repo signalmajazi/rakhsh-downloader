@@ -4,7 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,25 +44,16 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sort
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -82,7 +76,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -102,14 +95,21 @@ import ir.rakhsh.dl.ui.components.CategoryColors
 import ir.rakhsh.dl.ui.components.DeleteDownloadDialog
 import ir.rakhsh.dl.ui.components.DownloadRow
 import ir.rakhsh.dl.ui.components.HeroHeader
-import ir.rakhsh.dl.ui.components.IconTile
 import ir.rakhsh.dl.ui.components.EmptyState
+import ir.rakhsh.dl.ui.components.SoftActionDialog
+import ir.rakhsh.dl.ui.components.SoftActionStyle
+import ir.rakhsh.dl.ui.components.SoftChoicePill
+import ir.rakhsh.dl.ui.components.SoftDialogAction
+import ir.rakhsh.dl.ui.components.SoftIconButton
+import ir.rakhsh.dl.ui.components.SoftRowCard
+import ir.rakhsh.dl.ui.components.SoftTopBar
+import ir.rakhsh.dl.ui.components.primaryGradientBrush
 import ir.rakhsh.dl.storage.DownloadsFolder
 import ir.rakhsh.dl.util.extractFirstUrl
 import ir.rakhsh.dl.util.formatSpeed
 import ir.rakhsh.dl.util.ltr
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DownloadsScreen(
     container: AppContainer,
@@ -206,227 +206,220 @@ fun DownloadsScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             if (selectionMode) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(R.string.selected_count, selection.size),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = {
+                SoftTopBar {
+                    SoftIconButton(
+                        onClick = {
                             selectionMode = false
                             selection.clear()
-                        }) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_close))
-                        }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = {
-                                val visibleIds = state.items.map { it.id }
-                                if (selection.size == visibleIds.size) {
-                                    selection.clear()
-                                } else {
-                                    selection.clear()
-                                    selection.addAll(visibleIds)
-                                }
-                            },
-                        ) {
-                            Icon(Icons.Filled.SelectAll, contentDescription = stringResource(R.string.action_select_all))
-                        }
-                        IconButton(
-                            enabled = selection.isNotEmpty(),
-                            onClick = {
-                                val ids = selection.toList()
-                                ids.forEach { viewModel.pause(it) }
-                                selectionMode = false
+                        },
+                        icon = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.action_close),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.selected_count, selection.size),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SoftIconButton(
+                        onClick = {
+                            val visibleIds = state.items.map { it.id }
+                            if (selection.size == visibleIds.size) {
                                 selection.clear()
-                            },
-                        ) {
-                            Icon(Icons.Filled.Pause, contentDescription = stringResource(R.string.action_pause))
-                        }
-                        IconButton(
-                            enabled = selection.isNotEmpty(),
-                            onClick = {
-                                val ids = selection.toList()
-                                ids.forEach { viewModel.resume(it) }
-                                selectionMode = false
+                            } else {
                                 selection.clear()
-                            },
-                        ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.action_resume))
-                        }
-                        IconButton(
-                            enabled = selection.isNotEmpty(),
-                            onClick = {
-                                pendingBulkDelete = selection.toList()
-                            },
-                        ) {
-                            Icon(
-                                Icons.Filled.DeleteSweep,
-                                contentDescription = stringResource(R.string.action_delete),
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
+                                selection.addAll(visibleIds)
+                            }
+                        },
+                        icon = Icons.Filled.SelectAll,
+                        contentDescription = stringResource(R.string.action_select_all),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    SoftIconButton(
+                        enabled = selection.isNotEmpty(),
+                        onClick = {
+                            val ids = selection.toList()
+                            ids.forEach { viewModel.pause(it) }
+                            selectionMode = false
+                            selection.clear()
+                        },
+                        icon = Icons.Filled.Pause,
+                        contentDescription = stringResource(R.string.action_pause),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    SoftIconButton(
+                        enabled = selection.isNotEmpty(),
+                        onClick = {
+                            val ids = selection.toList()
+                            ids.forEach { viewModel.resume(it) }
+                            selectionMode = false
+                            selection.clear()
+                        },
+                        icon = Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.action_resume),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    SoftIconButton(
+                        enabled = selection.isNotEmpty(),
+                        onClick = { pendingBulkDelete = selection.toList() },
+                        icon = Icons.Filled.DeleteSweep,
+                        contentDescription = stringResource(R.string.action_delete),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                }
             } else if (searchActive) {
-                TopAppBar(
-                    title = {
-                        SearchField(
-                            query = state.query,
-                            onQueryChange = viewModel::setQuery,
-                            onClose = {
-                                viewModel.setQuery("")
-                                searchActive = false
-                                focusManager.clearFocus()
-                            },
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
+                SoftTopBar {
+                    SearchField(
+                        query = state.query,
+                        onQueryChange = viewModel::setQuery,
+                        onClose = {
+                            viewModel.setQuery("")
+                            searchActive = false
+                            focusManager.clearFocus()
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             } else {
-                TopAppBar(
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_launcher_store),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(11.dp)),
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Text(
-                                    text = if (state.activeCount > 0) {
-                                        buildString {
-                                            append(
-                                                stringResource(
-                                                    R.string.notif_summary_title,
-                                                    state.activeCount,
-                                                ),
-                                            )
-                                            if (state.totalSpeed > 0) {
-                                                append(" · ")
-                                                append(ltr(formatSpeed(state.totalSpeed)))
-                                            }
-                                        }
-                                    } else {
-                                        stringResource(R.string.tab_downloads)
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        if (state.activeCount > 0) {
-                            IconButton(
-                                onClick = {
-                                    if (state.pausedAll) viewModel.resumeAll() else viewModel.pauseAll()
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = if (state.pausedAll) {
-                                        Icons.Filled.PlayArrow
-                                    } else {
-                                        Icons.Filled.Pause
-                                    },
-                                    contentDescription = stringResource(
-                                        if (state.pausedAll) R.string.action_resume_all
-                                        else R.string.action_pause_all,
-                                    ),
-                                )
-                            }
-                        }
-                        IconButton(onClick = { searchActive = true }) {
-                            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.action_search))
-                        }
-                        Box {
-                            IconButton(onClick = { sortOpen = true }) {
-                                Icon(Icons.Filled.Sort, contentDescription = stringResource(R.string.action_sort))
-                            }
-                            DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
-                                SortOrder.entries.forEach { order ->
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(sortLabel(order))) },
-                                        leadingIcon = {
-                                            if (state.sortOrder == order) {
-                                                Icon(Icons.Filled.Check, contentDescription = null)
-                                            }
-                                        },
-                                        onClick = {
-                                            sortOpen = false
-                                            viewModel.setSortOrder(order)
-                                        },
+                SoftTopBar {
+                    Image(
+                        painter = painterResource(R.drawable.ic_launcher_store),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(11.dp)),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = if (state.activeCount > 0) {
+                                buildString {
+                                    append(
+                                        stringResource(
+                                            R.string.notif_summary_title,
+                                            state.activeCount,
+                                        ),
                                     )
+                                    if (state.totalSpeed > 0) {
+                                        append(" · ")
+                                        append(ltr(formatSpeed(state.totalSpeed)))
+                                    }
                                 }
-                            }
-                        }
-                        Box {
-                            IconButton(onClick = { menuOpen = true }) {
-                                Icon(
-                                    Icons.Filled.MoreVert,
-                                    contentDescription = stringResource(R.string.action_more),
-                                )
-                            }
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            } else {
+                                stringResource(R.string.tab_downloads)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (state.activeCount > 0) {
+                        SoftIconButton(
+                            onClick = {
+                                if (state.pausedAll) viewModel.resumeAll() else viewModel.pauseAll()
+                            },
+                            icon = if (state.pausedAll) {
+                                Icons.Filled.PlayArrow
+                            } else {
+                                Icons.Filled.Pause
+                            },
+                            contentDescription = stringResource(
+                                if (state.pausedAll) R.string.action_resume_all
+                                else R.string.action_pause_all,
+                            ),
+                            highlighted = !state.pausedAll,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    SoftIconButton(
+                        onClick = { searchActive = true },
+                        icon = Icons.Filled.Search,
+                        contentDescription = stringResource(R.string.action_search),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Box {
+                        SoftIconButton(
+                            onClick = { sortOpen = true },
+                            icon = Icons.Filled.Sort,
+                            contentDescription = stringResource(R.string.action_sort),
+                        )
+                        DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                            SortOrder.entries.forEach { order ->
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_open_download_folder)) },
+                                    text = { Text(stringResource(sortLabel(order))) },
                                     leadingIcon = {
-                                        Icon(Icons.Filled.FolderOpen, contentDescription = null)
+                                        if (state.sortOrder == order) {
+                                            Icon(Icons.Filled.Check, contentDescription = null)
+                                        }
                                     },
                                     onClick = {
-                                        menuOpen = false
-                                        scope.launch { openDownloadsFolder(context, container, snackbar) }
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_clear_completed)) },
-                                    onClick = {
-                                        menuOpen = false
-                                        confirmClear = true
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_delete_all)) },
-                                    onClick = {
-                                        menuOpen = false
-                                        confirmDeleteAll = true
+                                        sortOpen = false
+                                        viewModel.setSortOrder(order)
                                     },
                                 )
                             }
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Box {
+                        SoftIconButton(
+                            onClick = { menuOpen = true },
+                            icon = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.action_more),
+                        )
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_open_download_folder)) },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.FolderOpen, contentDescription = null)
+                                },
+                                onClick = {
+                                    menuOpen = false
+                                    scope.launch { openDownloadsFolder(context, container, snackbar) }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_clear_completed)) },
+                                onClick = {
+                                    menuOpen = false
+                                    confirmClear = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_delete_all)) },
+                                onClick = {
+                                    menuOpen = false
+                                    confirmDeleteAll = true
+                                },
+                            )
+                        }
+                    }
+                }
             }
         },
         floatingActionButton = {
             if (!selectionMode) {
-                Column(horizontalAlignment = Alignment.End) {
-                    // Long-press skips the form entirely: the clipboard link is queued at once.
-                    ExtendedFloatingActionButton(
-                        onClick = onAddClick,
-                        modifier = Modifier.combinedClickable(
+                val shape = RoundedCornerShape(18.dp)
+                Row(
+                    modifier = Modifier
+                        .height(54.dp)
+                        .clip(shape)
+                        .background(primaryGradientBrush())
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), shape)
+                        // Long-press skips the form entirely: the clipboard link is queued at once.
+                        .combinedClickable(
                             onClick = onAddClick,
                             onLongClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -438,17 +431,23 @@ fun DownloadsScreen(
                                     onAddClick()
                                 }
                             },
-                        ),
-                        shape = RoundedCornerShape(20.dp),
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                        text = {
-                            Text(
-                                text = stringResource(R.string.action_add),
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        },
+                        )
+                        .padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_add),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
                     )
                 }
             }
@@ -625,32 +624,36 @@ fun DownloadsScreen(
     }
 
     pendingBulkDelete?.let { ids ->
-        AlertDialog(
-            onDismissRequest = { pendingBulkDelete = null },
-            shape = RoundedCornerShape(26.dp),
-            title = { Text(stringResource(R.string.delete_title)) },
-            text = { Text(stringResource(R.string.delete_bulk_body, ids.size)) },
-            confirmButton = {
-                TextButton(onClick = {
+        SoftActionDialog(
+            onDismiss = { pendingBulkDelete = null },
+            title = stringResource(R.string.delete_title),
+            body = stringResource(R.string.delete_bulk_body, ids.size),
+            actions = listOf(
+                SoftDialogAction(
+                    text = stringResource(R.string.delete_row_only),
+                    style = SoftActionStyle.PRIMARY,
+                ) {
                     ids.forEach { viewModel.delete(it) }
                     pendingBulkDelete = null
                     selectionMode = false
                     selection.clear()
-                }) { Text(stringResource(R.string.delete_row_only)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
+                },
+                SoftDialogAction(
+                    text = stringResource(R.string.delete_with_file),
+                    style = SoftActionStyle.DANGER,
+                ) {
                     ids.forEach { viewModel.deleteWithFile(it) }
                     pendingBulkDelete = null
                     selectionMode = false
                     selection.clear()
-                }) {
-                    Text(
-                        text = stringResource(R.string.delete_with_file),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
+                },
+                SoftDialogAction(
+                    text = stringResource(R.string.action_cancel),
+                    style = SoftActionStyle.SECONDARY,
+                ) {
+                    pendingBulkDelete = null
+                },
+            ),
         )
     }
 
@@ -671,42 +674,62 @@ fun DownloadsScreen(
     }
 
     if (confirmDeleteAll) {
-        AlertDialog(
-            onDismissRequest = { confirmDeleteAll = false },
-            title = { Text(stringResource(R.string.delete_all_title)) },
-            text = { Text(stringResource(R.string.delete_all_body)) },
-            confirmButton = {
-                TextButton(onClick = {
+        SoftActionDialog(
+            onDismiss = { confirmDeleteAll = false },
+            title = stringResource(R.string.delete_all_title),
+            body = stringResource(R.string.delete_all_body),
+            actions = listOf(
+                SoftDialogAction(
+                    text = stringResource(R.string.clear_completed_rows),
+                    style = SoftActionStyle.PRIMARY,
+                ) {
                     confirmDeleteAll = false
                     viewModel.deleteAll(deleteFiles = false)
-                }) { Text(stringResource(R.string.clear_completed_rows)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
+                },
+                SoftDialogAction(
+                    text = stringResource(R.string.clear_completed_files),
+                    style = SoftActionStyle.DANGER,
+                ) {
                     confirmDeleteAll = false
                     viewModel.deleteAll(deleteFiles = true)
-                }) { Text(stringResource(R.string.clear_completed_files)) }
-            },
+                },
+                SoftDialogAction(
+                    text = stringResource(R.string.action_cancel),
+                    style = SoftActionStyle.SECONDARY,
+                ) {
+                    confirmDeleteAll = false
+                },
+            ),
         )
     }
 
     if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text(stringResource(R.string.clear_completed_title)) },
-            text = { Text(stringResource(R.string.clear_completed_body)) },
-            confirmButton = {
-                TextButton(onClick = {
+        SoftActionDialog(
+            onDismiss = { confirmClear = false },
+            title = stringResource(R.string.clear_completed_title),
+            body = stringResource(R.string.clear_completed_body),
+            actions = listOf(
+                SoftDialogAction(
+                    text = stringResource(R.string.clear_completed_rows),
+                    style = SoftActionStyle.PRIMARY,
+                ) {
                     confirmClear = false
                     viewModel.clearCompleted(deleteFiles = false)
-                }) { Text(stringResource(R.string.clear_completed_rows)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
+                },
+                SoftDialogAction(
+                    text = stringResource(R.string.clear_completed_files),
+                    style = SoftActionStyle.DANGER,
+                ) {
                     confirmClear = false
                     viewModel.clearCompleted(deleteFiles = true)
-                }) { Text(stringResource(R.string.clear_completed_files)) }
-            },
+                },
+                SoftDialogAction(
+                    text = stringResource(R.string.action_cancel),
+                    style = SoftActionStyle.SECONDARY,
+                ) {
+                    confirmClear = false
+                },
+            ),
         )
     }
 }
@@ -742,56 +765,31 @@ private fun FilterRow(
     ) {
         options.forEach { (filter, label) ->
             val count = counts[filter] ?: 0
-            FilterChip(
+            SoftChoicePill(
+                text = if (count > 0) {
+                    stringResource(R.string.filter_with_count, stringResource(label), count)
+                } else {
+                    stringResource(label)
+                },
                 selected = selected == filter,
                 onClick = { onSelect(filter) },
-                shape = CircleShape,
-                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-                border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = selected == filter,
-                    borderColor = MaterialTheme.colorScheme.outlineVariant,
-                    selectedBorderColor = MaterialTheme.colorScheme.primaryContainer,
-                ),
-                label = {
-                    Text(
-                        text = if (count > 0) {
-                            stringResource(R.string.filter_with_count, stringResource(label), count)
-                        } else {
-                            stringResource(label)
-                        },
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                },
             )
         }
     }
 }
 
 /** One quiet row that unfolds the archive instead of giving it a tab of its own. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FinishedToggle(count: Int, shown: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    SoftRowCard(onClick = onClick, shape = 18.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(10.dp))
@@ -810,6 +808,7 @@ private fun FinishedToggle(count: Int, shown: Boolean, onClick: () -> Unit) {
                 imageVector = if (shown) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -834,18 +833,11 @@ private fun CategoryRow(
             .sortedByDescending { it.value }
             .forEach { (category, count) ->
                 val color = CategoryColors.of(category)
-                FilterChip(
+                SoftChoicePill(
+                    text = "${categoryLabel(category)} · $count",
                     selected = selected == category,
                     onClick = { onSelect(category) },
-                    leadingIcon = {
-                        Box(
-                            Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(color),
-                        )
-                    },
-                    label = { Text("${categoryLabel(category)} · $count") },
+                    dotColor = color,
                 )
             }
     }
@@ -868,6 +860,7 @@ private fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
@@ -876,11 +869,10 @@ private fun SearchField(
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     Surface(
-        shape = RoundedCornerShape(50),
-        color = scheme.surfaceVariant.copy(alpha = 0.6f),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(end = 6.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = scheme.surface,
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.3f)),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
@@ -921,26 +913,20 @@ private fun SearchField(
                 },
             )
             if (query.isNotEmpty()) {
-                IconButton(
+                SoftIconButton(
                     onClick = { onQueryChange("") },
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.search_clear),
-                        tint = scheme.onSurfaceVariant,
-                        modifier = Modifier.size(17.dp),
-                    )
-                }
-            }
-            IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.search_close),
-                    tint = scheme.onSurfaceVariant,
-                    modifier = Modifier.size(19.dp),
+                    icon = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.search_clear),
+                    size = 34.dp,
                 )
+                Spacer(Modifier.width(4.dp))
             }
+            SoftIconButton(
+                onClick = onClose,
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.search_close),
+                size = 34.dp,
+            )
         }
     }
 }

@@ -38,7 +38,6 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -77,6 +76,7 @@ import ir.rakhsh.dl.AppContainer
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.data.model.Category
 import ir.rakhsh.dl.ui.components.CategoryColors
+import ir.rakhsh.dl.ui.components.SoftPrimaryButton
 import ir.rakhsh.dl.ui.components.errorLabel
 import ir.rakhsh.dl.util.ClipboardLink
 import ir.rakhsh.dl.util.extractLinks
@@ -520,41 +520,33 @@ fun AddDownloadSheet(
 
             Spacer(Modifier.height(20.dp))
 
-            Button(
+            SoftPrimaryButton(
+                text = if (linkCount > 1) {
+                    stringResource(R.string.add_start_many, linkCount)
+                } else {
+                    stringResource(R.string.add_start)
+                },
+                icon = Icons.Filled.Download,
+                enabled = linkCount > 0,
+                height = 54.dp,
+                modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     if (linkCount == 0) {
                         invalid = true
-                        return@Button
-                    }
-                    viewModel.submit(
-                        raw = url,
-                        name = name,
-                        category = category,
-                        priority = startNow,
-                        speedLimitKbps = (limitMb * 1024).toInt(),
-                        wifiOnly = wifiOnly,
-                        chargeOnly = chargeOnly,
-                    )
-                    onDismiss()
-                },
-                enabled = linkCount > 0,
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp),
-            ) {
-                Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (linkCount > 1) {
-                        stringResource(R.string.add_start_many, linkCount)
                     } else {
-                        stringResource(R.string.add_start)
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+                        viewModel.submit(
+                            raw = url,
+                            name = name,
+                            category = category,
+                            priority = startNow,
+                            speedLimitKbps = (limitMb * 1024).toInt(),
+                            wifiOnly = wifiOnly,
+                            chargeOnly = chargeOnly,
+                        )
+                        onDismiss()
+                    }
+                },
+            )
         }
     }
 }

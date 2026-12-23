@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -24,7 +24,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -37,23 +41,14 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -79,9 +75,19 @@ import ir.rakhsh.dl.data.prefs.SortOrder
 import ir.rakhsh.dl.data.prefs.ThemeMode
 import ir.rakhsh.dl.data.prefs.UserAgentMode
 import ir.rakhsh.dl.ui.canAskNotificationPermission
+import ir.rakhsh.dl.ui.components.SoftActionDialog
+import ir.rakhsh.dl.ui.components.SoftActionStyle
+import ir.rakhsh.dl.ui.components.SoftChoicePill
+import ir.rakhsh.dl.ui.components.SoftDangerButton
+import ir.rakhsh.dl.ui.components.SoftDialogAction
+import ir.rakhsh.dl.ui.components.SoftDivider
+import ir.rakhsh.dl.ui.components.SoftIconButton
+import ir.rakhsh.dl.ui.components.SoftInputDialog
 import ir.rakhsh.dl.ui.components.SoftPill
 import ir.rakhsh.dl.ui.components.SoftPrimaryButton
 import ir.rakhsh.dl.ui.components.SoftSecondaryButton
+import ir.rakhsh.dl.ui.components.SoftSmallButton
+import ir.rakhsh.dl.ui.components.SoftTopBar
 import ir.rakhsh.dl.ui.notificationsAllowed
 import ir.rakhsh.dl.ui.openNotificationSettings
 import ir.rakhsh.dl.update.UpdateChecker
@@ -122,7 +128,7 @@ fun DownloadSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         valueLabel = settings.maxConcurrent.toString(),
                         onChange = { viewModel.setMaxConcurrent(it.roundToInt()) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SliderRow(
                         title = stringResource(R.string.pref_connections),
                         description = stringResource(R.string.pref_connections_desc),
@@ -132,7 +138,7 @@ fun DownloadSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         valueLabel = settings.connectionsPerDownload.toString(),
                         onChange = { viewModel.setConnections(it.roundToInt()) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SliderRow(
                         title = stringResource(R.string.pref_retry),
                         description = stringResource(R.string.pref_retry_desc),
@@ -142,7 +148,7 @@ fun DownloadSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         valueLabel = settings.retryAttempts.toString(),
                         onChange = { viewModel.setRetryAttempts(it.roundToInt()) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SliderRow(
                         title = stringResource(R.string.pref_buffer),
                         description = stringResource(R.string.pref_buffer_desc),
@@ -152,7 +158,7 @@ fun DownloadSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         valueLabel = "${settings.bufferSizeKb} KB",
                         onChange = { viewModel.setBufferSizeKb((it / 16).roundToInt() * 16) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SliderRow(
                         title = stringResource(R.string.pref_speed_limit),
                         description = stringResource(R.string.pref_speed_limit_desc),
@@ -166,7 +172,7 @@ fun DownloadSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         },
                         onChange = { viewModel.setSpeedLimit((it * 1024).roundToInt()) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SliderRow(
                         title = stringResource(R.string.pref_bg_speed_limit),
                         description = stringResource(R.string.pref_bg_speed_limit_desc),
@@ -180,7 +186,7 @@ fun DownloadSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         },
                         onChange = { viewModel.setBackgroundSpeedLimit((it * 1024).roundToInt()) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     ChoiceRow(
                         title = stringResource(R.string.pref_part_size),
                         options = listOf(
@@ -211,14 +217,14 @@ fun DownloadSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         checked = settings.smartSplit,
                         onChange = { viewModel.setSmartSplit(it) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SwitchRow(
                         title = stringResource(R.string.pref_auto_resume),
                         description = stringResource(R.string.pref_auto_resume_desc),
                         checked = settings.autoResume,
                         onChange = { viewModel.setAutoResume(it) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SwitchRow(
                         title = stringResource(R.string.pref_wifi_only),
                         description = stringResource(R.string.pref_wifi_only_desc),
@@ -236,14 +242,14 @@ fun DownloadSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         selected = settings.sortOrder,
                         onSelect = { viewModel.setSortOrder(it) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SwitchRow(
                         title = stringResource(R.string.pref_compact),
                         description = stringResource(R.string.pref_compact_desc),
                         checked = settings.compactList,
                         onChange = { viewModel.setCompactList(it) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SwitchRow(
                         title = stringResource(R.string.pref_confirm_delete),
                         description = stringResource(R.string.pref_confirm_delete_desc),
@@ -269,30 +275,51 @@ fun AppearanceSettingsScreen(container: AppContainer, onBack: () -> Unit) {
         ) {
             item {
                 SettingsCard(title = null) {
-                    ChoiceRow(
-                        title = stringResource(R.string.pref_theme),
-                        options = listOf(
-                            ThemeMode.SYSTEM to R.string.pref_theme_system,
-                            ThemeMode.LIGHT to R.string.pref_theme_light,
-                            ThemeMode.DARK to R.string.pref_theme_dark,
-                        ),
-                        selected = settings.themeMode,
-                        onSelect = { viewModel.setTheme(it) },
-                    )
-                    HorizontalDivider()
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Text(
+                            text = stringResource(R.string.pref_theme),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        SoftSegmentedChoice(
+                            options = listOf(
+                                SegmentOption(
+                                    value = ThemeMode.SYSTEM,
+                                    label = stringResource(R.string.pref_theme_system),
+                                    icon = Icons.Filled.BrightnessAuto,
+                                ),
+                                SegmentOption(
+                                    value = ThemeMode.LIGHT,
+                                    label = stringResource(R.string.pref_theme_light),
+                                    icon = Icons.Filled.LightMode,
+                                    iconTint = Color(0xFFF59E0B),
+                                ),
+                                SegmentOption(
+                                    value = ThemeMode.DARK,
+                                    label = stringResource(R.string.pref_theme_dark),
+                                    icon = Icons.Filled.DarkMode,
+                                    iconTint = Color(0xFF6366F1),
+                                ),
+                            ),
+                            selected = settings.themeMode,
+                            onSelect = { viewModel.setTheme(it) },
+                        )
+                    }
+                    SoftDivider()
                     AccentRow(
                         selected = settings.accent,
                         enabled = !settings.dynamicColor,
                         onSelect = { viewModel.setAccent(it) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SwitchRow(
                         title = stringResource(R.string.pref_dynamic_color),
                         description = stringResource(R.string.pref_dynamic_color_desc),
                         checked = settings.dynamicColor,
                         onChange = { viewModel.setDynamicColor(it) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SwitchRow(
                         title = stringResource(R.string.pref_amoled),
                         description = stringResource(R.string.pref_amoled_desc),
@@ -408,21 +435,21 @@ fun NotificationsSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         checked = settings.notifyProgress,
                         onChange = { viewModel.setNotify(it) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SwitchRow(
                         title = stringResource(R.string.pref_vibrate),
                         description = null,
                         checked = settings.vibrate,
                         onChange = { viewModel.setVibrate(it) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SwitchRow(
                         title = stringResource(R.string.pref_sound),
                         description = null,
                         checked = settings.sound,
                         onChange = { viewModel.setSound(it) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SwitchRow(
                         title = stringResource(R.string.pref_open_after),
                         description = stringResource(R.string.pref_open_after_desc),
@@ -470,16 +497,10 @@ private fun DayPicker(days: Set<Int>, onToggle: (Int) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             labels.forEach { (day, label) ->
-                androidx.compose.material3.FilterChip(
+                SoftChoicePill(
+                    text = stringResource(label),
                     selected = day in days,
                     onClick = { onToggle(day) },
-                    label = {
-                        Text(
-                            text = stringResource(label),
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
                 )
             }
         }
@@ -512,19 +533,19 @@ fun ScheduleSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         onChange = { viewModel.setScheduleEnabled(it) },
                     )
                     if (settings.scheduleEnabled) {
-                        HorizontalDivider()
+                        SoftDivider()
                         HourRow(
                             title = stringResource(R.string.pref_schedule_start),
                             hour = settings.scheduleStartHour,
                             onChange = { viewModel.setScheduleStart(it) },
                         )
-                        HorizontalDivider()
+                        SoftDivider()
                         HourRow(
                             title = stringResource(R.string.pref_schedule_end),
                             hour = settings.scheduleEndHour,
                             onChange = { viewModel.setScheduleEnd(it) },
                         )
-                        HorizontalDivider()
+                        SoftDivider()
                         DayPicker(
                             days = settings.scheduleDays,
                             onToggle = { day ->
@@ -536,7 +557,7 @@ fun ScheduleSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                                 viewModel.setScheduleDays(next)
                             },
                         )
-                        HorizontalDivider()
+                        SoftDivider()
                         SwitchRow(
                             title = stringResource(R.string.pref_charge_only),
                             description = stringResource(R.string.pref_charge_only_desc),
@@ -597,7 +618,7 @@ fun NetworkSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                         )
                     }
-                    HorizontalDivider()
+                    SoftDivider()
                     Text(
                         text = stringResource(R.string.ua_hint),
                         style = MaterialTheme.typography.bodySmall,
@@ -687,7 +708,7 @@ fun StorageSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         label = stringResource(R.string.pref_storage),
                         value = viewModel.storageLabel,
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     InfoRow(
                         label = stringResource(R.string.pref_free_space),
                         value = ltr(formatBytes(viewModel.freeSpaceBytes)),
@@ -724,16 +745,18 @@ fun StorageSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                             .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        OutlinedButton(
+                        SoftSmallButton(
+                            text = stringResource(R.string.saf_pick),
                             onClick = { pickFolder = true },
                             modifier = Modifier.weight(1f),
-                        ) {
-                            Text(stringResource(R.string.saf_pick))
-                        }
+                            height = 44.dp,
+                        )
                         if (settings.downloadTreeUri.isNotBlank()) {
-                            TextButton(onClick = { viewModel.setDownloadTree("") }) {
-                                Text(stringResource(R.string.saf_clear))
-                            }
+                            SoftSmallButton(
+                                text = stringResource(R.string.saf_clear),
+                                onClick = { viewModel.setDownloadTree("") },
+                                height = 44.dp,
+                            )
                         }
                     }
                     if (settings.downloadTreeUri.isNotBlank()) {
@@ -802,7 +825,7 @@ private fun SiteRulesCard(json: String, onChange: (String) -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(
+                SoftIconButton(
                     onClick = {
                         onChange(
                             ir.rakhsh.dl.storage.SiteFolders.encode(
@@ -810,18 +833,16 @@ private fun SiteRulesCard(json: String, onChange: (String) -> Unit) {
                             ),
                         )
                     },
-                ) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.action_delete),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                    icon = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.action_delete),
+                    size = 36.dp,
+                )
             }
         }
 
         if (adding) {
             OutlinedTextField(
+                shape = RoundedCornerShape(16.dp),
                 value = host,
                 onValueChange = { host = it.trim() },
                 label = { Text(stringResource(R.string.site_rule_host)) },
@@ -832,6 +853,7 @@ private fun SiteRulesCard(json: String, onChange: (String) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 6.dp),
             )
             OutlinedTextField(
+                shape = RoundedCornerShape(16.dp),
                 value = folder,
                 onValueChange = {
                     folder = ir.rakhsh.dl.storage.SiteFolders.sanitizeFolder(it)
@@ -848,12 +870,17 @@ private fun SiteRulesCard(json: String, onChange: (String) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TextButton(onClick = {
-                    adding = false
-                    host = ""
-                    folder = ""
-                }) { Text(stringResource(R.string.action_cancel)) }
-                Button(
+                SoftSmallButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = {
+                        adding = false
+                        host = ""
+                        folder = ""
+                    },
+                    height = 44.dp,
+                )
+                SoftPrimaryButton(
+                    text = stringResource(R.string.action_add),
                     onClick = {
                         val cleanHost = host.trim().lowercase().removePrefix("www.")
                         val cleanFolder = ir.rakhsh.dl.storage.SiteFolders.sanitizeFolder(folder)
@@ -867,13 +894,16 @@ private fun SiteRulesCard(json: String, onChange: (String) -> Unit) {
                         }
                     },
                     modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.action_add)) }
+                    height = 44.dp,
+                )
             }
         } else {
-            TextButton(
+            SoftSmallButton(
+                text = stringResource(R.string.site_rule_new),
                 onClick = { adding = true },
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            ) { Text(stringResource(R.string.site_rule_new)) }
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
+                height = 44.dp,
+            )
         }
     }
 }
@@ -890,6 +920,7 @@ private fun FolderNameRow(value: String, onChange: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OutlinedTextField(
+            shape = RoundedCornerShape(16.dp),
             value = draft,
             onValueChange = { input ->
                 draft = input.filter { ch -> ch.isLetterOrDigit() || ch == '-' || ch == '_' }.take(40)
@@ -898,16 +929,15 @@ private fun FolderNameRow(value: String, onChange: (String) -> Unit) {
             label = { Text(stringResource(R.string.folder_name)) },
             modifier = Modifier.weight(1f),
         )
-        TextButton(
+        SoftSmallButton(
+            text = stringResource(R.string.action_save),
             onClick = { onChange(draft.ifBlank { "Rakhsh" }) },
             enabled = draft != value,
-        ) {
-            Text(stringResource(R.string.action_save))
-        }
+            height = 44.dp,
+        )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -985,17 +1015,23 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.section_backup), fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
+            SoftTopBar {
+                SoftIconButton(
+                    onClick = onBack,
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.section_backup),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         },
     ) { inner ->
         LazyColumn(
@@ -1031,17 +1067,21 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                             .padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        OutlinedButton(
+                        SoftSmallButton(
+                            text = stringResource(R.string.backup_export),
                             onClick = { exportLauncher.launch("rakhsh-backup.json") },
                             enabled = !busy,
                             modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.backup_export)) }
+                            height = 44.dp,
+                        )
 
-                        OutlinedButton(
+                        SoftSmallButton(
+                            text = stringResource(R.string.backup_import),
                             onClick = { importLauncher.launch(arrayOf("application/json")) },
                             enabled = !busy,
                             modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.backup_import)) }
+                            height = 44.dp,
+                        )
                     }
                     Text(
                         text = stringResource(R.string.backup_hint),
@@ -1101,49 +1141,43 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
 
     askPasswordFor?.let { ask ->
         var typed by remember(ask) { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { askPasswordFor = null },
-            title = { Text(stringResource(R.string.backup_password_title)) },
-            text = {
-                PasswordField(
-                    value = typed,
-                    label = stringResource(R.string.backup_password_hint),
-                    onValueChange = { typed = it },
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        askPasswordFor = null
-                        when (ask) {
-                            is AskPassword.Local -> runImport(ask.text, typed)
-                            is AskPassword.Remote -> scope.launch {
-                                busy = true
-                                val message = runCatching {
-                                    container.backup.restoreFromWebDav(typed)
-                                }.fold(
-                                    onSuccess = { summary ->
-                                        context.getString(
-                                            R.string.backup_import_done,
-                                            summary.queued,
-                                            summary.skipped,
-                                        )
-                                    },
-                                    onFailure = { context.getString(R.string.backup_failed) },
+        SoftInputDialog(
+            onDismiss = { askPasswordFor = null },
+            title = stringResource(R.string.backup_password_title),
+            confirmText = stringResource(R.string.action_open),
+            dismissText = stringResource(R.string.action_cancel),
+            confirmEnabled = typed.isNotBlank(),
+            onConfirm = {
+                askPasswordFor = null
+                when (ask) {
+                    is AskPassword.Local -> runImport(ask.text, typed)
+                    is AskPassword.Remote -> scope.launch {
+                        busy = true
+                        val message = runCatching {
+                            container.backup.restoreFromWebDav(typed)
+                        }.fold(
+                            onSuccess = { summary ->
+                                context.getString(
+                                    R.string.backup_import_done,
+                                    summary.queued,
+                                    summary.skipped,
                                 )
-                                busy = false
-                                snackbar.showSnackbar(message)
-                            }
-                        }
-                    },
-                ) { Text(stringResource(R.string.action_open)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { askPasswordFor = null }) {
-                    Text(stringResource(R.string.action_cancel))
+                            },
+                            onFailure = { context.getString(R.string.backup_failed) },
+                        )
+                        busy = false
+                        snackbar.showSnackbar(message)
+                    }
                 }
             },
-        )
+        ) {
+            PasswordField(
+                value = typed,
+                label = stringResource(R.string.backup_password_hint),
+                onValueChange = { typed = it },
+                outerPadding = false,
+            )
+        }
     }
 }
 
@@ -1160,6 +1194,7 @@ fun PasswordField(
     label: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    outerPadding: Boolean = true,
 ) {
     var visible by remember { mutableStateOf(false) }
     OutlinedTextField(
@@ -1167,22 +1202,29 @@ fun PasswordField(
         onValueChange = onValueChange,
         label = { Text(label) },
         singleLine = true,
+        shape = RoundedCornerShape(16.dp),
         visualTransformation = if (visible) {
             androidx.compose.ui.text.input.VisualTransformation.None
         } else {
             androidx.compose.ui.text.input.PasswordVisualTransformation()
         },
         trailingIcon = {
-            IconButton(onClick = { visible = !visible }) {
-                Icon(
-                    imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                    contentDescription = null,
-                )
-            }
+            SoftIconButton(
+                onClick = { visible = !visible },
+                icon = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                contentDescription = null,
+                size = 34.dp,
+            )
         },
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .then(
+                if (outerPadding) {
+                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                } else {
+                    Modifier
+                },
+            ),
     )
 }
 
@@ -1309,7 +1351,7 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         tint = Color(0xFF0E9F94),
                         onClick = { openUrl(context, SUPPORT_BALE_URL) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SupportRow(
                         icon = Icons.Filled.Email,
                         title = stringResource(R.string.support_email_title),
@@ -1317,7 +1359,7 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         tint = Color(0xFF2563EB),
                         onClick = { composeEmail(context, SUPPORT_EMAIL) },
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     SupportRow(
                         icon = Icons.Filled.ContentCopy,
                         title = stringResource(R.string.support_copy_email),
@@ -1340,7 +1382,7 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         label = stringResource(R.string.about_version_label),
                         value = version,
                     )
-                    HorizontalDivider()
+                    SoftDivider()
                     InfoRow(
                         label = stringResource(R.string.about_license),
                         value = stringResource(R.string.about_license_value),
@@ -1406,33 +1448,39 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
             // Right after the facts, before anything the eye has to scroll for.
             item {
                 SettingsCard(title = stringResource(R.string.section_danger)) {
-                    TextButton(onClick = { showReset = true }) {
-                        Text(
-                            text = stringResource(R.string.reset_settings),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
+                    SoftDangerButton(
+                        text = stringResource(R.string.reset_settings),
+                        onClick = { showReset = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        height = 46.dp,
+                    )
                 }
             }
         }
     }
 
     if (showReset) {
-        AlertDialog(
-            onDismissRequest = { showReset = false },
-            title = { Text(stringResource(R.string.reset_settings_title)) },
-            text = { Text(stringResource(R.string.reset_settings_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showReset = false
-                    viewModel.resetToDefaults()
-                }) { Text(stringResource(R.string.reset_settings_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showReset = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        SoftActionDialog(
+            onDismiss = { showReset = false },
+            title = stringResource(R.string.reset_settings_title),
+            body = stringResource(R.string.reset_settings_body),
+            actions = listOf(
+                SoftDialogAction(
+                    text = stringResource(R.string.reset_settings_confirm),
+                    style = SoftActionStyle.DANGER,
+                    onClick = {
+                        showReset = false
+                        viewModel.resetToDefaults()
+                    },
+                ),
+                SoftDialogAction(
+                    text = stringResource(R.string.action_cancel),
+                    style = SoftActionStyle.SECONDARY,
+                    onClick = { showReset = false },
+                ),
+            ),
         )
     }
 }
@@ -1503,45 +1551,58 @@ private fun AccentRow(
     enabled: Boolean,
     onSelect: (AccentColor) -> Unit,
 ) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Text(stringResource(R.string.pref_accent), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Text(
+            text = stringResource(R.string.pref_accent),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AccentColor.entries.forEach { accent ->
                 val color = accentPreview(accent)
+                val active = selected == accent
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
-                        .background(color.copy(alpha = if (enabled) 1f else 0.35f))
+                        .background(
+                            if (active) color else color.copy(alpha = if (enabled) 0.16f else 0.08f),
+                        )
+                        .border(
+                            width = if (active) 2.dp else 1.dp,
+                            color = if (active) color else color.copy(alpha = if (enabled) 0.45f else 0.22f),
+                            shape = CircleShape,
+                        )
                         .clickable(enabled = enabled) { onSelect(accent) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (selected == accent) {
-                        Box(
-                            Modifier
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.9f)),
+                    if (active) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
             }
         }
         if (!enabled) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.pref_accent_disabled),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = scheme.onSurfaceVariant,
             )
         }
     }
 }
 
 private fun accentPreview(accent: AccentColor): Color = when (accent) {
-    AccentColor.BRAND -> Color(0xFF5B3DF5)
-    AccentColor.OCEAN -> Color(0xFF0E7490)
+    AccentColor.BRAND -> Color(0xFF0E9F94)
+    AccentColor.OCEAN -> Color(0xFF2563EB)
     AccentColor.AMBER -> Color(0xFFB45309)
     AccentColor.FOREST -> Color(0xFF15803D)
 }
@@ -1554,34 +1615,22 @@ private fun UserAgentDialog(
 ) {
     var value by remember { mutableStateOf(initial) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ua_dialog_title)) },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(R.string.ua_dialog_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = { value = it },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(value.trim()) }) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+    SoftInputDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.ua_dialog_title),
+        body = stringResource(R.string.ua_dialog_body),
+        confirmText = stringResource(R.string.action_save),
+        dismissText = stringResource(R.string.action_cancel),
+        onConfirm = { onSave(value.trim()) },
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { value = it },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
@@ -1656,8 +1705,9 @@ private fun ProxyCard(
         )
 
         if (type != ir.rakhsh.dl.data.prefs.ProxyType.OFF) {
-            HorizontalDivider()
+            SoftDivider()
             OutlinedTextField(
+                shape = RoundedCornerShape(16.dp),
                 value = host,
                 onValueChange = { host = it.trim() },
                 label = { Text(stringResource(R.string.proxy_host)) },
@@ -1671,6 +1721,7 @@ private fun ProxyCard(
                     .padding(horizontal = 16.dp, vertical = 6.dp),
             )
             OutlinedTextField(
+                shape = RoundedCornerShape(16.dp),
                 value = port,
                 onValueChange = { text -> port = text.filter { it.isDigit() }.take(5) },
                 label = { Text(stringResource(R.string.proxy_port)) },
@@ -1685,6 +1736,7 @@ private fun ProxyCard(
 
             if (type == ir.rakhsh.dl.data.prefs.ProxyType.HTTP) {
                 OutlinedTextField(
+                    shape = RoundedCornerShape(16.dp),
                     value = user,
                     onValueChange = { user = it.take(120) },
                     label = { Text(stringResource(R.string.proxy_user_optional)) },
@@ -1716,7 +1768,8 @@ private fun ProxyCard(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.End,
         ) {
-            OutlinedButton(
+            SoftSmallButton(
+                text = stringResource(R.string.action_save),
                 onClick = {
                     onSave(
                         ir.rakhsh.dl.data.prefs.ProxyConfig(
@@ -1728,7 +1781,8 @@ private fun ProxyCard(
                         ),
                     )
                 },
-            ) { Text(stringResource(R.string.action_save)) }
+                height = 44.dp,
+            )
         }
     }
 }
@@ -1748,6 +1802,7 @@ private fun WebDavCard(
     SettingsCard(title = stringResource(R.string.section_webdav)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             OutlinedTextField(
+                shape = RoundedCornerShape(16.dp),
                 value = url,
                 onValueChange = { url = it },
                 singleLine = true,
@@ -1757,6 +1812,7 @@ private fun WebDavCard(
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
+                shape = RoundedCornerShape(16.dp),
                 value = user,
                 onValueChange = { user = it },
                 singleLine = true,
@@ -1765,6 +1821,7 @@ private fun WebDavCard(
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
+                shape = RoundedCornerShape(16.dp),
                 value = password,
                 onValueChange = { password = it },
                 singleLine = true,
@@ -1774,29 +1831,35 @@ private fun WebDavCard(
             )
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
+                SoftSmallButton(
+                    text = stringResource(R.string.action_save),
                     onClick = { onSave(url, user, password) },
                     enabled = !busy && url.isNotBlank(),
                     modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.action_save)) }
+                    height = 44.dp,
+                )
 
-                OutlinedButton(
+                SoftSmallButton(
+                    text = stringResource(R.string.webdav_upload),
                     onClick = {
                         onSave(url, user, password)
                         onUpload()
                     },
                     enabled = !busy && url.isNotBlank(),
                     modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.webdav_upload)) }
+                    height = 44.dp,
+                )
             }
             Spacer(Modifier.height(8.dp))
-            TextButton(
+            SoftSmallButton(
+                text = stringResource(R.string.webdav_restore),
                 onClick = {
                     onSave(url, user, password)
                     onRestore()
                 },
                 enabled = !busy && url.isNotBlank(),
-            ) { Text(stringResource(R.string.webdav_restore)) }
+                height = 44.dp,
+            )
             Text(
                 text = stringResource(R.string.webdav_hint),
                 style = MaterialTheme.typography.bodySmall,

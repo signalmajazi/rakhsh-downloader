@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Pause
@@ -28,7 +27,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -214,13 +212,12 @@ fun DownloadRow(
                 QuickAction(item, onPause, onResume, onRetry, onOpenFile)
 
                 Box {
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(
-                            imageVector = Icons.Filled.MoreVert,
-                            contentDescription = stringResource(R.string.action_more),
-                            tint = scheme.onSurfaceVariant,
-                        )
-                    }
+                    SoftIconButton(
+                        onClick = { menuOpen = true },
+                        icon = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.action_more),
+                        size = 36.dp,
+                    )
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         when (item.status) {
                             DownloadStatus.CONNECTING, DownloadStatus.DOWNLOADING -> {
@@ -322,13 +319,14 @@ private fun QuickAction(
         else -> return
     }
 
-    IconButton(onClick = action) {
-        Icon(
-            imageVector = icon,
-            contentDescription = stringResource(label),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-    }
+    SoftIconButton(
+        onClick = action,
+        icon = icon,
+        contentDescription = stringResource(label),
+        tint = MaterialTheme.colorScheme.primary,
+        size = 36.dp,
+        highlighted = true,
+    )
 }
 
 @Composable

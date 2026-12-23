@@ -1,6 +1,5 @@
 package ir.rakhsh.dl.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,9 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -41,15 +37,22 @@ import ir.rakhsh.dl.ui.components.IconTile
 import ir.rakhsh.dl.ui.components.RowChevron
 import ir.rakhsh.dl.ui.components.SectionHeader
 import ir.rakhsh.dl.ui.components.SoftCard
+import ir.rakhsh.dl.ui.components.SoftChoicePill
+import ir.rakhsh.dl.ui.components.SoftIconButton
+import ir.rakhsh.dl.ui.components.SoftRowCard
 import ir.rakhsh.dl.data.prefs.SortOrder
 
 /** Shared building blocks for every settings screen, so all pages look and behave alike. */
 
 @Composable
-fun SettingsCard(title: String?, content: @Composable () -> Unit) {
+fun SettingsCard(
+    title: String?,
+    icon: ImageVector? = null,
+    content: @Composable () -> Unit,
+) {
     Column {
         if (title != null) {
-            SectionHeader(title)
+            SectionHeader(title, icon = icon)
             Spacer(Modifier.height(8.dp))
         }
         SoftCard {
@@ -150,19 +153,13 @@ fun <T> ChoiceRow(
         // Wrapping instead of squeezing: long Persian labels used to collapse into a column.
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             options.forEach { (value, label) ->
-                FilterChip(
+                SoftChoicePill(
+                    text = stringResource(label),
                     selected = selected == value,
                     onClick = { onSelect(value) },
-                    label = {
-                        Text(
-                            text = stringResource(label),
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
                 )
             }
         }
@@ -183,9 +180,13 @@ fun HourRow(title: String, hour: Int, onChange: (Int) -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = { onChange((hour + 23) % 24) }) {
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.hour_less))
-        }
+        SoftIconButton(
+            onClick = { onChange((hour + 23) % 24) },
+            icon = Icons.Filled.KeyboardArrowDown,
+            contentDescription = stringResource(R.string.hour_less),
+            tint = MaterialTheme.colorScheme.primary,
+            size = 36.dp,
+        )
         Text(
             text = formatHour(hour),
             style = MaterialTheme.typography.titleMedium,
@@ -194,9 +195,13 @@ fun HourRow(title: String, hour: Int, onChange: (Int) -> Unit) {
             modifier = Modifier.width(64.dp),
             textAlign = TextAlign.Center,
         )
-        IconButton(onClick = { onChange((hour + 1) % 24) }) {
-            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.hour_more))
-        }
+        SoftIconButton(
+            onClick = { onChange((hour + 1) % 24) },
+            icon = Icons.Filled.KeyboardArrowUp,
+            contentDescription = stringResource(R.string.hour_more),
+            tint = MaterialTheme.colorScheme.primary,
+            size = 36.dp,
+        )
     }
 }
 
@@ -243,33 +248,34 @@ private fun MenuRowContent(
     icon: ImageVector?,
     tint: Color,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            IconTile(icon = icon, tint = tint, size = 40.dp)
-            Spacer(Modifier.width(12.dp))
+    SoftRowCard(onClick = onClick, shape = 18.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                IconTile(icon = icon, tint = tint, size = 46.dp)
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            RowChevron()
         }
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        RowChevron()
     }
 }
 

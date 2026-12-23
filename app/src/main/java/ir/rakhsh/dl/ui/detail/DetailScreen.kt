@@ -1,10 +1,10 @@
 package ir.rakhsh.dl.ui.detail
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.OpenInNew
@@ -31,26 +31,16 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,27 +54,31 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ir.rakhsh.dl.AppContainer
 import ir.rakhsh.dl.R
-import ir.rakhsh.dl.data.db.DownloadEntity
 import ir.rakhsh.dl.data.model.PartSlice
 import ir.rakhsh.dl.storage.FileAction
 import ir.rakhsh.dl.storage.FileActions
 import ir.rakhsh.dl.storage.FileActionResult
 import ir.rakhsh.dl.data.model.DownloadStatus
-import ir.rakhsh.dl.ui.components.CategoryBadge
 import ir.rakhsh.dl.ui.components.CategoryColors
 import ir.rakhsh.dl.ui.components.categoryVisual
 import ir.rakhsh.dl.ui.components.SegmentedProgress
 import ir.rakhsh.dl.ui.components.SoftCard
+import ir.rakhsh.dl.ui.components.SoftDivider
+import ir.rakhsh.dl.ui.components.SoftIconButton
+import ir.rakhsh.dl.ui.components.SoftPrimaryButton
+import ir.rakhsh.dl.ui.components.SoftSecondaryButton
+import ir.rakhsh.dl.ui.components.SoftSmallButton
+import ir.rakhsh.dl.ui.components.SoftTopBar
 import ir.rakhsh.dl.ui.components.SpeedChart
 import ir.rakhsh.dl.ui.components.DeleteDownloadDialog
 import ir.rakhsh.dl.ui.components.FileActionsSheet
@@ -99,7 +93,6 @@ import ir.rakhsh.dl.util.ltr
 import ir.rakhsh.dl.ui.settings.SwitchRow
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(
     container: AppContainer,
@@ -152,28 +145,36 @@ fun DetailScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.detail_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showProfile = true }) {
-                        Icon(
-                            Icons.Filled.Tune,
-                            contentDescription = stringResource(R.string.action_server_profile),
-                        )
-                    }
-                    IconButton(onClick = { confirmDelete = true }) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
+            SoftTopBar {
+                SoftIconButton(
+                    onClick = onBack,
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.detail_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                SoftIconButton(
+                    onClick = { showProfile = true },
+                    icon = Icons.Filled.Tune,
+                    contentDescription = stringResource(R.string.action_server_profile),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(6.dp))
+                SoftIconButton(
+                    onClick = { confirmDelete = true },
+                    icon = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.action_delete),
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
         },
     ) { padding ->
         if (entity == null) return@Scaffold
@@ -368,7 +369,7 @@ fun DetailScreen(
                             checked = entity!!.wifiOnly,
                             onChange = { viewModel.setWaitFlags(wifiOnly = it, chargeOnly = entity!!.chargeOnly) },
                         )
-                        HorizontalDivider()
+                        SoftDivider()
                         SwitchRow(
                             title = stringResource(R.string.item_charge_only),
                             description = stringResource(R.string.item_charge_only_desc),
@@ -389,46 +390,50 @@ fun DetailScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 when (status) {
                     DownloadStatus.CONNECTING, DownloadStatus.DOWNLOADING, DownloadStatus.QUEUED -> {
-                        Button(onClick = { viewModel.pause() }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_pause))
-                        }
+                        SoftPrimaryButton(
+                            text = stringResource(R.string.action_pause),
+                            icon = Icons.Filled.Pause,
+                            height = 48.dp,
+                            modifier = Modifier.weight(1f),
+                            onClick = { viewModel.pause() },
+                        )
                     }
 
                     DownloadStatus.PAUSED -> {
-                        Button(onClick = { viewModel.resume() }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_resume))
-                        }
+                        SoftPrimaryButton(
+                            text = stringResource(R.string.action_resume),
+                            icon = Icons.Filled.PlayArrow,
+                            height = 48.dp,
+                            modifier = Modifier.weight(1f),
+                            onClick = { viewModel.resume() },
+                        )
                     }
 
                     DownloadStatus.FAILED, DownloadStatus.CANCELED -> {
-                        Button(onClick = { viewModel.retry() }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_retry))
-                        }
+                        SoftPrimaryButton(
+                            text = stringResource(R.string.action_retry),
+                            icon = Icons.Filled.Refresh,
+                            height = 48.dp,
+                            modifier = Modifier.weight(1f),
+                            onClick = { viewModel.retry() },
+                        )
                     }
 
                     DownloadStatus.COMPLETED -> {
-                        Button(
+                        SoftPrimaryButton(
+                            text = stringResource(R.string.action_open),
+                            icon = Icons.Filled.OpenInNew,
+                            height = 48.dp,
+                            modifier = Modifier.weight(1f),
                             onClick = { runFileAction(FileAction.OPEN) },
+                        )
+                        SoftSecondaryButton(
+                            text = stringResource(R.string.action_show_in_folder),
+                            icon = Icons.Filled.FolderOpen,
+                            height = 48.dp,
                             modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_open))
-                        }
-                        FilledTonalButton(
                             onClick = { runFileAction(FileAction.SHOW_IN_FOLDER) },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Filled.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_show_in_folder))
-                        }
+                        )
                     }
                 }
             }
@@ -439,24 +444,20 @@ fun DetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    OutlinedButton(
+                    SoftSecondaryButton(
+                        text = stringResource(R.string.action_share_file),
+                        icon = Icons.Filled.Share,
+                        height = 46.dp,
+                        modifier = Modifier.weight(1f),
                         onClick = { runFileAction(FileAction.SHARE) },
+                    )
+                    SoftSecondaryButton(
+                        text = stringResource(R.string.action_more_file),
+                        icon = Icons.Filled.MoreVert,
+                        height = 46.dp,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp),
-                    ) {
-                        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_share_file))
-                    }
-                    OutlinedButton(
                         onClick = { showFileActions = true },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp),
-                    ) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_more_file))
-                    }
+                    )
                 }
             }
 
@@ -590,18 +591,22 @@ private fun ChecksumSection(state: ChecksumState, onCompute: () -> Unit) {
                     modifier = Modifier.weight(1f),
                 )
                 when (state) {
-                    ChecksumState.Idle -> TextButton(onClick = onCompute) {
-                        Text(stringResource(R.string.checksum_compute))
-                    }
+                    ChecksumState.Idle -> SoftSmallButton(
+                        text = stringResource(R.string.checksum_compute),
+                        onClick = onCompute,
+                        height = 34.dp,
+                    )
 
                     ChecksumState.Running -> CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
                     )
 
-                    is ChecksumState.Done -> TextButton(onClick = onCompute) {
-                        Text(stringResource(R.string.checksum_again))
-                    }
+                    is ChecksumState.Done -> SoftSmallButton(
+                        text = stringResource(R.string.checksum_again),
+                        onClick = onCompute,
+                        height = 34.dp,
+                    )
                 }
             }
 
@@ -708,49 +713,71 @@ private fun ServerProfileDialog(
     var referer by remember { mutableStateOf(initialReferer) }
     var cookies by remember { mutableStateOf(initialCookies) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.server_profile_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(22.dp)) {
+                Text(
+                    text = stringResource(R.string.server_profile_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.server_profile_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedTextField(
-                    value = ua,
-                    onValueChange = { ua = it },
-                    label = { Text(stringResource(R.string.server_profile_ua)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = referer,
-                    onValueChange = { referer = it },
-                    label = { Text(stringResource(R.string.server_profile_referer)) },
-                    placeholder = { Text("https://example.com/") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = cookies,
-                    onValueChange = { cookies = it },
-                    label = { Text(stringResource(R.string.server_profile_cookies)) },
-                    maxLines = 3,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Spacer(Modifier.height(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = ua,
+                        onValueChange = { ua = it },
+                        label = { Text(stringResource(R.string.server_profile_ua)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = referer,
+                        onValueChange = { referer = it },
+                        label = { Text(stringResource(R.string.server_profile_referer)) },
+                        placeholder = { Text("https://example.com/") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = cookies,
+                        onValueChange = { cookies = it },
+                        label = { Text(stringResource(R.string.server_profile_cookies)) },
+                        maxLines = 3,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Spacer(Modifier.height(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SoftPrimaryButton(
+                        text = stringResource(R.string.action_save),
+                        height = 48.dp,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSave(ua.trim(), referer.trim(), cookies.trim()) },
+                    )
+                    SoftSecondaryButton(
+                        text = stringResource(R.string.action_cancel),
+                        height = 48.dp,
+                        modifier = Modifier.weight(1f),
+                        onClick = onDismiss,
+                    )
+                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(ua.trim(), referer.trim(), cookies.trim()) }) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-    )
+        }
+    }
 }

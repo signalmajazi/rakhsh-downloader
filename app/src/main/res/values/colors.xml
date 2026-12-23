@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <color name="window_bg">#FBF8FF</color>
-    <color name="window_bg_dark">#121016</color>
+    <!-- Cool mist behind the white cards, matching LightBackground in the Compose palette. -->
+    <color name="window_bg">#F1F4FA</color>
+    <color name="window_bg_dark">#0A0E13</color>
 </resources>

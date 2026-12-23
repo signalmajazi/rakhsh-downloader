@@ -29,13 +29,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -46,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +51,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.ui.components.IconTile
+import ir.rakhsh.dl.ui.components.SectionHeader
 import ir.rakhsh.dl.ui.components.SoftCard
+import ir.rakhsh.dl.ui.components.SoftChoicePill
+import ir.rakhsh.dl.ui.components.SoftDivider
+import ir.rakhsh.dl.ui.components.SoftIconButton
+import ir.rakhsh.dl.ui.components.SoftSmallButton
 
 /**
  * The start page. A browser tab that opens blank is dead weight in a download manager, so
@@ -101,16 +101,10 @@ fun BrowserHome(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             SearchEngine.entries.forEach { candidate ->
-                FilterChip(
+                SoftChoicePill(
+                    text = stringResource(candidate.labelRes),
                     selected = candidate == engine,
                     onClick = { onEngineChange(candidate) },
-                    label = {
-                        Text(
-                            text = stringResource(candidate.labelRes),
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
                 )
             }
         }
@@ -118,41 +112,39 @@ fun BrowserHome(
         if (bookmarks.isNotEmpty()) {
             Spacer(Modifier.height(18.dp))
             SectionTitle(Icons.Filled.Bookmark, stringResource(R.string.browser_home_bookmarks))
-            Spacer(Modifier.height(6.dp))
-            bookmarks.take(8).forEach { entry ->
-                SiteRow(
-                    title = entry.title,
-                    url = entry.url,
-                    primary = true,
-                    onClick = { onNavigate(entry.url) },
-                )
+            Spacer(Modifier.height(8.dp))
+            SoftCard {
+                Column {
+                    bookmarks.take(8).forEachIndexed { index, entry ->
+                        if (index > 0) SoftDivider()
+                        SiteRow(
+                            title = entry.title,
+                            url = entry.url,
+                            primary = true,
+                            onClick = { onNavigate(entry.url) },
+                        )
+                    }
+                }
             }
         }
 
         Spacer(Modifier.height(18.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(
-                Icons.Filled.History,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.browser_home_recent),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            if (history.isNotEmpty()) {
-                TextButton(onClick = onClearHistory) {
-                    Text(stringResource(R.string.browser_home_clear))
+        SectionHeader(
+            title = stringResource(R.string.browser_home_recent),
+            icon = Icons.Filled.History,
+            trailing = if (history.isNotEmpty()) {
+                {
+                    SoftSmallButton(
+                        text = stringResource(R.string.browser_home_clear),
+                        onClick = onClearHistory,
+                        height = 34.dp,
+                    )
                 }
-            }
-        }
+            } else {
+                null
+            },
+        )
+        Spacer(Modifier.height(8.dp))
 
         if (history.isEmpty()) {
             Text(
@@ -162,31 +154,32 @@ fun BrowserHome(
                 modifier = Modifier.padding(vertical = 10.dp),
             )
         } else {
-            history.take(10).forEach { entry ->
-                SiteRow(
-                    title = entry.title,
-                    url = entry.url,
-                    primary = false,
-                    onClick = { onNavigate(entry.url) },
-                    onRemove = { onRemove(entry.url) },
-                )
+            SoftCard {
+                Column {
+                    history.take(10).forEachIndexed { index, entry ->
+                        if (index > 0) SoftDivider()
+                        SiteRow(
+                            title = entry.title,
+                            url = entry.url,
+                            primary = false,
+                            onClick = { onNavigate(entry.url) },
+                            onRemove = { onRemove(entry.url) },
+                        )
+                    }
+                }
             }
         }
 
         Spacer(Modifier.height(18.dp))
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+        SoftCard(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(16.dp),
             ) {
-                Icon(
-                    Icons.Filled.Bolt,
-                    contentDescription = null,
+                IconTile(
+                    icon = Icons.Filled.Bolt,
                     tint = MaterialTheme.colorScheme.primary,
+                    size = 36.dp,
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
@@ -266,20 +259,23 @@ private fun SearchHero(
                         ),
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = onPaste) {
-                        Icon(
-                            Icons.Filled.ContentPaste,
-                            contentDescription = stringResource(R.string.browser_home_paste),
-                            tint = scheme.onSurfaceVariant,
-                        )
-                    }
-                    IconButton(onClick = onSearch) {
-                        Icon(
-                            Icons.Filled.Search,
-                            contentDescription = stringResource(R.string.action_search),
-                            tint = scheme.primary,
-                        )
-                    }
+                    Spacer(Modifier.width(4.dp))
+                    SoftIconButton(
+                        onClick = onPaste,
+                        icon = Icons.Filled.ContentPaste,
+                        contentDescription = stringResource(R.string.browser_home_paste),
+                        size = 36.dp,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    SoftIconButton(
+                        onClick = onSearch,
+                        icon = Icons.Filled.Search,
+                        contentDescription = stringResource(R.string.action_search),
+                        tint = scheme.primary,
+                        size = 36.dp,
+                        highlighted = true,
+                    )
+                    Spacer(Modifier.width(6.dp))
                 }
             }
         }
@@ -288,20 +284,7 @@ private fun SearchHero(
 
 @Composable
 private fun SectionTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            icon,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
+    SectionHeader(title = title, icon = icon)
 }
 
 @Composable
@@ -316,9 +299,8 @@ private fun SiteRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Box(
             modifier = Modifier
@@ -355,14 +337,12 @@ private fun SiteRow(
             )
         }
         if (onRemove != null) {
-            IconButton(onClick = onRemove) {
-                Icon(
-                    Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.browser_home_forget),
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            SoftIconButton(
+                onClick = onRemove,
+                icon = Icons.Filled.Close,
+                contentDescription = stringResource(R.string.browser_home_forget),
+                size = 32.dp,
+            )
         }
     }
 }

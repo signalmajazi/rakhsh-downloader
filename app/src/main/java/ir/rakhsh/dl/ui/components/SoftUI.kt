@@ -99,11 +99,16 @@ fun SoftRowCard(
     }
 }
 
-/** Section title with the small vertical accent bar the reference design uses. */
+/**
+ * Section title with the small vertical accent bar and teal icon the reference design uses.
+ * In right-to-left layouts the bar sits at the far right of the row, followed by the icon
+ * and the title, exactly like the screenshots.
+ */
 @Composable
 fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -114,11 +119,20 @@ fun SectionHeader(
     ) {
         Box(
             Modifier
-                .size(width = 3.dp, height = 16.dp)
+                .size(width = 4.dp, height = 18.dp)
                 .clip(RoundedCornerShape(2.dp))
                 .background(MaterialTheme.colorScheme.primary),
         )
-        Spacer(Modifier.width(8.dp))
+        if (icon != null) {
+            Spacer(Modifier.width(7.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Spacer(Modifier.width(7.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
@@ -202,7 +216,10 @@ fun SoftTopBar(
     }
 }
 
-/** A 42dp rounded-square icon button with a hairline border, used in top bars. */
+/**
+ * A 40dp rounded-square icon button with a hairline border, used in top bars and toolbars.
+ * Pass [highlighted] for an active state (mint fill, teal border) like the reference app.
+ */
 @Composable
 fun SoftIconButton(
     onClick: () -> Unit,
@@ -211,23 +228,36 @@ fun SoftIconButton(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     size: Dp = 40.dp,
+    highlighted: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(13.dp)
+    val shape = RoundedCornerShape(size * 0.32f)
     Box(
         modifier = modifier
             .size(size)
+            .alpha(if (enabled) 1f else 0.4f)
             .clip(shape)
-            .background(scheme.surface.copy(alpha = 0.92f))
-            .border(1.dp, scheme.outlineVariant, shape)
-            .clickable(onClick = onClick),
+            .background(
+                if (highlighted) {
+                    scheme.primaryContainer
+                } else {
+                    scheme.surfaceVariant.copy(alpha = 0.65f)
+                },
+            )
+            .border(
+                width = if (highlighted) 1.5.dp else 1.dp,
+                color = if (highlighted) scheme.primary.copy(alpha = 0.5f) else scheme.outline.copy(alpha = 0.3f),
+                shape = shape,
+            )
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(size * 0.5f),
+            tint = if (highlighted) scheme.primary else tint,
+            modifier = Modifier.size(size * 0.48f),
         )
     }
 }
@@ -404,6 +434,361 @@ fun SoftDialog(
                         SoftSecondaryButton(
                             text = dismissText,
                             onClick = { onDismissClick?.invoke() ?: onDismiss() },
+                            modifier = Modifier.weight(1f),
+                            height = 48.dp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A compact outlined pill button, the size of the small controls in the reference screens:
+ * white fill, hairline border, a small teal icon and semibold dark text.
+ */
+@Composable
+fun SoftSmallButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    height: Dp = 40.dp,
+    tint: Color = MaterialTheme.colorScheme.primary,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(13.dp)
+    Box(
+        modifier = modifier
+            .height(height)
+            .alpha(if (enabled) 1f else 0.45f)
+            .clip(shape)
+            .background(scheme.surface)
+            .border(1.dp, scheme.outline.copy(alpha = 0.3f), shape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Rounded choice chip: mint fill and teal border when selected, white and outlined otherwise. */
+@Composable
+fun SoftChoicePill(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    dotColor: Color? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(13.dp)
+    val content = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant
+    Row(
+        modifier = modifier
+            .height(38.dp)
+            .clip(shape)
+            .background(if (selected) scheme.primaryContainer else scheme.surface)
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) scheme.primary.copy(alpha = 0.5f) else scheme.outline.copy(alpha = 0.28f),
+                shape = shape,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (dotColor != null) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(dotColor),
+            )
+            Spacer(Modifier.width(6.dp))
+        } else if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) scheme.primary else content,
+                modifier = Modifier.size(15.dp),
+            )
+            Spacer(Modifier.width(5.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** One option of a [SoftSegmentedChoice]; an optional [iconTint] colours the icon when active. */
+data class SegmentOption<T>(
+    val value: T,
+    val label: String,
+    val icon: ImageVector? = null,
+    val iconTint: Color? = null,
+)
+
+/**
+ * The three-way segmented control from the reference settings screen: equal-width outlined
+ * boxes, the selected one filled mint with a teal border. [selected] may be null when none
+ * of the presets currently matches the stored settings.
+ */
+@Composable
+fun <T> SoftSegmentedChoice(
+    options: List<SegmentOption<T>>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { option ->
+            val active = option.value == selected
+            val shape = RoundedCornerShape(14.dp)
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(shape)
+                    .background(if (active) scheme.primaryContainer else scheme.surface)
+                    .border(
+                        width = if (active) 1.5.dp else 1.dp,
+                        color = if (active) scheme.primary.copy(alpha = 0.55f) else scheme.outline.copy(alpha = 0.26f),
+                        shape = shape,
+                    )
+                    .clickable { onSelect(option.value) }
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                if (option.icon != null) {
+                    Icon(
+                        imageVector = option.icon,
+                        contentDescription = null,
+                        tint = when {
+                            active && option.iconTint != null -> option.iconTint
+                            active -> scheme.primary
+                            else -> scheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    text = option.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                    color = if (active) scheme.onPrimaryContainer else scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** Visual weight of an action inside [SoftActionDialog]. */
+enum class SoftActionStyle { PRIMARY, SECONDARY, DANGER }
+
+/** One button of a [SoftActionDialog]. */
+data class SoftDialogAction(
+    val text: String,
+    val style: SoftActionStyle = SoftActionStyle.SECONDARY,
+    val onClick: () -> Unit,
+)
+
+/** The destructive partner of the two soft buttons: pale red fill, red border and text. */
+@Composable
+fun SoftDangerButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    height: Dp = 52.dp,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        modifier = modifier
+            .height(height)
+            .alpha(if (enabled) 1f else 0.45f)
+            .clip(shape)
+            .background(scheme.error.copy(alpha = 0.10f))
+            .border(1.dp, scheme.error.copy(alpha = 0.35f), shape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = scheme.error,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 14.dp),
+        )
+    }
+}
+
+/**
+ * A rounded dialog with any number of full-width actions stacked vertically, so destructive
+ * or multi-way choices keep the same soft look as the rest of the app.
+ */
+@Composable
+fun SoftActionDialog(
+    onDismiss: () -> Unit,
+    title: String,
+    body: String,
+    actions: List<SoftDialogAction>,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = scheme.surface,
+            border = BorderStroke(1.dp, scheme.outlineVariant),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(22.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Start,
+                )
+                Spacer(Modifier.height(20.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    actions.forEach { action ->
+                        when (action.style) {
+                            SoftActionStyle.PRIMARY -> SoftPrimaryButton(
+                                text = action.text,
+                                onClick = action.onClick,
+                                modifier = Modifier.fillMaxWidth(),
+                                height = 48.dp,
+                            )
+                            SoftActionStyle.SECONDARY -> SoftSecondaryButton(
+                                text = action.text,
+                                onClick = action.onClick,
+                                modifier = Modifier.fillMaxWidth(),
+                                height = 48.dp,
+                            )
+                            SoftActionStyle.DANGER -> SoftDangerButton(
+                                text = action.text,
+                                onClick = action.onClick,
+                                modifier = Modifier.fillMaxWidth(),
+                                height = 48.dp,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The soft dialog frame with custom content (e.g. a text field) between the body and the two
+ * actions: the quiet partner sits on the reading side, the gradient confirm on the other.
+ */
+@Composable
+fun SoftInputDialog(
+    onDismiss: () -> Unit,
+    title: String,
+    body: String? = null,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    dismissText: String? = null,
+    confirmEnabled: Boolean = true,
+    content: @Composable () -> Unit = {},
+) {
+    val scheme = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = scheme.surface,
+            border = BorderStroke(1.dp, scheme.outlineVariant),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(22.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                )
+                if (body != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.Start,
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                content()
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    SoftPrimaryButton(
+                        text = confirmText,
+                        onClick = onConfirm,
+                        enabled = confirmEnabled,
+                        modifier = Modifier.weight(1f),
+                        height = 48.dp,
+                    )
+                    if (dismissText != null) {
+                        SoftSecondaryButton(
+                            text = dismissText,
+                            onClick = onDismiss,
                             modifier = Modifier.weight(1f),
                             height = 48.dp,
                         )

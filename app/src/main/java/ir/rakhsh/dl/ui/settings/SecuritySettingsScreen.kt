@@ -1,5 +1,6 @@
 package ir.rakhsh.dl.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,12 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Password
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,12 +32,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.rakhsh.dl.AppContainer
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.security.PinCheck
 import ir.rakhsh.dl.security.canUseBiometric
 import ir.rakhsh.dl.ui.browser.BrowserStore
+import ir.rakhsh.dl.ui.components.SoftPrimaryButton
+import ir.rakhsh.dl.ui.components.SoftSecondaryButton
+import ir.rakhsh.dl.ui.components.SoftSmallButton
 import ir.rakhsh.dl.ui.lock.Dots
 import ir.rakhsh.dl.ui.lock.PIN_LENGTH
 import ir.rakhsh.dl.ui.lock.PinPad
@@ -178,19 +180,16 @@ fun SecuritySettingsScreen(container: AppContainer, onBack: () -> Unit) {
             }
 
             item {
-                Button(
+                SoftPrimaryButton(
+                    text = stringResource(R.string.lock_now),
+                    enabled = lock.hasPin,
+                    height = 52.dp,
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         container.lock.store.setLockEnabled(true)
                         container.lock.lock()
                     },
-                    enabled = lock.hasPin,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(18.dp),
-                ) {
-                    Text(stringResource(R.string.lock_now))
-                }
+                )
             }
 
             item {
@@ -265,9 +264,11 @@ private fun LockActionRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        TextButton(onClick = onClick) {
-            Text(stringResource(actionLabel))
-        }
+        SoftSmallButton(
+            text = stringResource(actionLabel),
+            onClick = onClick,
+            height = 36.dp,
+        )
     }
 }
 
@@ -369,29 +370,33 @@ private fun PinSetupDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
-        title = {
-            Text(
-                text = stringResource(
-                    when (step) {
-                        Step.VERIFY -> R.string.lock_enter_current
-                        Step.NEW -> R.string.lock_choose_pin
-                        Step.CONFIRM -> R.string.lock_repeat_pin
-                    },
-                ),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        text = {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.padding(22.dp),
             ) {
+                Text(
+                    text = stringResource(
+                        when (step) {
+                            Step.VERIFY -> R.string.lock_enter_current
+                            Step.NEW -> R.string.lock_choose_pin
+                            Step.CONFIRM -> R.string.lock_repeat_pin
+                        },
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
                 Dots(entered = pin.length, wrong = shake, dark = false)
                 if (message != null) {
                     Spacer(Modifier.height(8.dp))
@@ -419,13 +424,16 @@ private fun PinSetupDialog(
                     onBackspace = { pin = pin.dropLast(1) },
                     onBiometric = null,
                 )
+                Spacer(Modifier.height(12.dp))
+                SoftSecondaryButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 46.dp,
+                )
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+        }
+    }
 }
 
 /** Asks for the current PIN before the lock can be turned off. */
@@ -450,23 +458,27 @@ private fun PinVerifyDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
-        title = {
-            Text(
-                text = stringResource(R.string.lock_confirm_off),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        text = {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.padding(22.dp),
             ) {
+                Text(
+                    text = stringResource(R.string.lock_confirm_off),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
                 Dots(entered = pin.length, wrong = shake, dark = false)
                 if (message != null) {
                     Spacer(Modifier.height(8.dp))
@@ -506,13 +518,16 @@ private fun PinVerifyDialog(
                     onBackspace = { pin = pin.dropLast(1) },
                     onBiometric = null,
                 )
+                Spacer(Modifier.height(12.dp))
+                SoftSecondaryButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 46.dp,
+                )
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+        }
+    }
 }
 
 private enum class Step { VERIFY, NEW, CONFIRM }
