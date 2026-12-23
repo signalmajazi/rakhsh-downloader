@@ -78,6 +78,7 @@ import ir.rakhsh.dl.ui.canAskNotificationPermission
 import ir.rakhsh.dl.ui.components.SoftActionDialog
 import ir.rakhsh.dl.ui.components.SoftActionStyle
 import ir.rakhsh.dl.ui.components.SoftChoicePill
+import ir.rakhsh.dl.ui.components.SegmentOption
 import ir.rakhsh.dl.ui.components.SoftDangerButton
 import ir.rakhsh.dl.ui.components.SoftDialogAction
 import ir.rakhsh.dl.ui.components.SoftDivider
@@ -86,6 +87,7 @@ import ir.rakhsh.dl.ui.components.SoftInputDialog
 import ir.rakhsh.dl.ui.components.SoftPill
 import ir.rakhsh.dl.ui.components.SoftPrimaryButton
 import ir.rakhsh.dl.ui.components.SoftSecondaryButton
+import ir.rakhsh.dl.ui.components.SoftSegmentedChoice
 import ir.rakhsh.dl.ui.components.SoftSmallButton
 import ir.rakhsh.dl.ui.components.SoftTopBar
 import ir.rakhsh.dl.ui.notificationsAllowed
