@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,7 @@ import ir.rakhsh.dl.AppContainer
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.billing.PremiumNotice
 import ir.rakhsh.dl.billing.PremiumPlan
+import ir.rakhsh.dl.data.prefs.AppSettings
 import ir.rakhsh.dl.ui.components.SoftCard
 import ir.rakhsh.dl.ui.components.SoftPrimaryButton
 import ir.rakhsh.dl.ui.components.SoftSecondaryButton
@@ -66,7 +68,7 @@ fun PremiumScreen(
 ) {
     val state by container.subscription.state.collectAsStateWithLifecycle()
     val registryOwner = LocalActivityResultRegistryOwner.current
-    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val settings by container.settings.settings.collectAsState(initial = AppSettings())
     var selected by remember { mutableStateOf(PremiumPlan.YEARLY) }
 
     LaunchedEffect(Unit) {
