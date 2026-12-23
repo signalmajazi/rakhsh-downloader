@@ -71,6 +71,14 @@
                 <data android:scheme="https" />
             </intent-filter>
 
+            <!-- magnet links from browsers and torrent sites -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="magnet" />
+            </intent-filter>
+
             <!-- rakhsh://add from the launcher shortcut -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -79,6 +87,16 @@
                 <data
                     android:host="add"
                     android:scheme="rakhsh" />
+            </intent-filter>
+
+            <!-- Google Drive OAuth redirect; scheme comes from the configured client id -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="oauth2redirect"
+                    android:scheme="${driveRedirectScheme}" />
             </intent-filter>
         </activity>
 

@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,9 +80,10 @@ class MainActivity : FragmentActivity() {
                 accent = settings.accent,
             ) {
                 Box(Modifier.fillMaxSize()) {
+                    ir.rakhsh.dl.ui.components.GlassBackground(Modifier.matchParentSize())
                     if (locked) {
                         // Only the gate is composed while locked; nothing behind it can leak.
-                        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
                             LockScreen(controller = container.lock, onUnlocked = {})
                         }
                     } else {
@@ -143,10 +145,24 @@ class MainActivity : FragmentActivity() {
 
             Intent.ACTION_VIEW -> {
                 val data = intent.dataString ?: return
-                if (data.startsWith("rakhsh://add")) {
-                    container.shareInbox.value = ""
-                } else {
-                    extractFirstUrl(data)?.let { container.shareInbox.value = it }
+                when {
+                    data.startsWith("rakhsh://add") -> container.shareInbox.value = ""
+                    data.startsWith("magnet:", ignoreCase = true) -> container.shareInbox.value = data
+                    data.contains(":/oauth2redirect") -> {
+                        // Google Drive sign-in came back: finish the PKCE exchange off the main thread.
+                        lifecycleScope.launch {
+                            val result = container.driveBackup.completeAuthorization(data)
+                            container.driveMessage.value = result.fold(
+                                onSuccess = { email ->
+                                    email.ifBlank {
+                                        ir.rakhsh.dl.data.backup.DriveBackup.CONNECTED_MARK
+                                    }
+                                },
+                                onFailure = { "" },
+                            )
+                        }
+                    }
+                    else -> extractFirstUrl(data)?.let { container.shareInbox.value = it }
                 }
             }
 

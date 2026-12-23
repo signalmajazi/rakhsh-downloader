@@ -111,6 +111,13 @@ data class AppSettings(
     val webDavUrl: String = "",
     val webDavUser: String = "",
     val webDavPassword: String = "",
+    /** Daily automatic backup to the configured cloud (WebDAV and/or Google Drive). */
+    val autoBackupEnabled: Boolean = false,
+    val autoBackupAt: Long = 0L,
+    /** Google Drive: the user's own OAuth client id and the saved refresh token. */
+    val driveClientId: String = "",
+    val driveRefreshToken: String = "",
+    val driveEmail: String = "",
     /** Base URL of the self-hosted upload/link server; empty means "not configured". */
     val cloudBaseUrl: String = "",
     /** Bearer token for that server; stored on the device only. */
@@ -180,6 +187,11 @@ class SettingsRepository(private val context: Context) {
         val WEBDAV_URL = stringPreferencesKey("webdav_url")
         val WEBDAV_USER = stringPreferencesKey("webdav_user")
         val WEBDAV_PASS = stringPreferencesKey("webdav_pass")
+        val AUTO_BACKUP = booleanPreferencesKey("auto_backup")
+        val AUTO_BACKUP_AT = longPreferencesKey("auto_backup_at")
+        val DRIVE_CLIENT_ID = stringPreferencesKey("drive_client_id")
+        val DRIVE_REFRESH = stringPreferencesKey("drive_refresh_token")
+        val DRIVE_EMAIL = stringPreferencesKey("drive_email")
         val CLOUD_URL = stringPreferencesKey("cloud_base_url")
         val CLOUD_TOKEN = stringPreferencesKey("cloud_token")
         val SUB_ACTIVE = booleanPreferencesKey("subscription_active")
@@ -245,6 +257,11 @@ class SettingsRepository(private val context: Context) {
                 webDavUrl = p[Keys.WEBDAV_URL] ?: "",
                 webDavUser = p[Keys.WEBDAV_USER] ?: "",
                 webDavPassword = p[Keys.WEBDAV_PASS] ?: "",
+                autoBackupEnabled = p[Keys.AUTO_BACKUP] ?: false,
+                autoBackupAt = p[Keys.AUTO_BACKUP_AT] ?: 0L,
+                driveClientId = p[Keys.DRIVE_CLIENT_ID] ?: "",
+                driveRefreshToken = p[Keys.DRIVE_REFRESH] ?: "",
+                driveEmail = p[Keys.DRIVE_EMAIL] ?: "",
                 cloudBaseUrl = p[Keys.CLOUD_URL] ?: "",
                 cloudToken = p[Keys.CLOUD_TOKEN] ?: "",
                 subscriptionActive = p[Keys.SUB_ACTIVE] ?: false,
@@ -350,6 +367,24 @@ class SettingsRepository(private val context: Context) {
         it[Keys.WEBDAV_PASS] = password
     }
 
+    suspend fun setAutoBackup(enabled: Boolean) = edit { it[Keys.AUTO_BACKUP] = enabled }
+
+    suspend fun setAutoBackupAt(at: Long) = edit { it[Keys.AUTO_BACKUP_AT] = at }
+
+    suspend fun setDriveClientId(clientId: String) = edit {
+        it[Keys.DRIVE_CLIENT_ID] = clientId.trim().take(200)
+    }
+
+    suspend fun setDriveToken(refreshToken: String, email: String) = edit {
+        it[Keys.DRIVE_REFRESH] = refreshToken
+        it[Keys.DRIVE_EMAIL] = email.take(200)
+    }
+
+    suspend fun clearDriveToken() = edit {
+        it.remove(Keys.DRIVE_REFRESH)
+        it.remove(Keys.DRIVE_EMAIL)
+    }
+
     suspend fun setCloud(baseUrl: String, token: String) = edit {
         it[Keys.CLOUD_URL] = baseUrl.trim().trimEnd('/')
         it[Keys.CLOUD_TOKEN] = token.trim()
@@ -431,6 +466,9 @@ class SettingsRepository(private val context: Context) {
         p[Keys.WEBDAV_URL] = value.webDavUrl
         p[Keys.WEBDAV_USER] = value.webDavUser
         p[Keys.WEBDAV_PASS] = value.webDavPassword
+        p[Keys.AUTO_BACKUP] = value.autoBackupEnabled
+        p[Keys.AUTO_BACKUP_AT] = value.autoBackupAt
+        p[Keys.DRIVE_CLIENT_ID] = value.driveClientId
         p[Keys.CLOUD_URL] = value.cloudBaseUrl
         p[Keys.CLOUD_TOKEN] = value.cloudToken
         p[Keys.SUB_ACTIVE] = value.subscriptionActive

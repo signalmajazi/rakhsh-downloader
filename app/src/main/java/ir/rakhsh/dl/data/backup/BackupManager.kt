@@ -34,6 +34,7 @@ class BackupManager(
     private val dao: DownloadDao,
     private val manager: DownloadManager,
     private val webDav: WebDavBackup? = null,
+    private val drive: DriveBackup? = null,
 ) {
 
     /** Uploads the same JSON the file export writes, to the configured WebDAV folder. */
@@ -55,6 +56,63 @@ class BackupManager(
         val client = webDav ?: throw IllegalStateException("WebDAV is not available")
         val current = settings.settings.first()
         return importJson(client.download(webDavTarget(current)), password)
+    }
+
+    /** Uploads the encrypted JSON to the hidden Google Drive app folder. */
+    suspend fun uploadToDrive(password: String? = null): Int {
+        val client = drive ?: throw IllegalStateException("Google Drive is not available")
+        val (plain, count) = buildJson()
+        val json = password?.takeIf { it.isNotBlank() }
+            ?.let { BackupCipher.encrypt(plain, it) }
+            ?: plain
+        client.upload(json)
+        return count
+    }
+
+    /** Pulls the backup from Google Drive and restores it like a local file. */
+    suspend fun restoreFromDrive(password: String? = null): BackupSummary {
+        val client = drive ?: throw IllegalStateException("Google Drive is not available")
+        val text = client.download() ?: throw IllegalStateException("No backup on Google Drive yet")
+        return importJson(text, password)
+    }
+
+    /** Tests a WebDAV address and credentials without uploading anything. */
+    suspend fun testWebDav(
+        url: String? = null,
+        user: String? = null,
+        password: String? = null,
+    ): Boolean {
+        val client = webDav ?: throw IllegalStateException("WebDAV is not available")
+        val target = if (!url.isNullOrBlank()) {
+            WebDavTarget(url.trim(), user.orEmpty(), password.orEmpty())
+        } else {
+            webDavTarget(settings.settings.first())
+        }
+        return client.check(target)
+    }
+
+    /**
+     * Daily automatic backup. Runs once when a day has passed since the last one and writes
+     * to every configured destination: WebDAV when an address is set, Google Drive when
+     * connected. Returns true when at least one upload succeeded.
+     */
+    suspend fun autoBackupIfDue(): Boolean {
+        val current = settings.settings.first()
+        if (!current.autoBackupEnabled) return false
+        val now = System.currentTimeMillis()
+        if (now - current.autoBackupAt < AUTO_BACKUP_INTERVAL_MS) return false
+        val hasWebDav = current.webDavUrl.isNotBlank()
+        val hasDrive = drive?.connected(current) == true
+        if (!hasWebDav && !hasDrive) return false
+        var success = false
+        if (hasWebDav) {
+            runCatching { uploadToWebDav() }.onSuccess { success = true }
+        }
+        if (hasDrive) {
+            runCatching { uploadToDrive() }.onSuccess { success = true }
+        }
+        if (success) settings.setAutoBackupAt(now)
+        return success
     }
 
     private fun webDavTarget(current: AppSettings): WebDavTarget {
@@ -139,7 +197,14 @@ class BackupManager(
                 // the WebDAV password, and it cannot switch off a lock the user turned on:
                 // otherwise an imported file could hand the phone's contents to a stranger.
                 val restored = settingsFromJson(json)
-                settings.applyAll(restored.copy(webDavPassword = current.webDavPassword))
+                settings.applyAll(
+                    restored.copy(
+                        webDavPassword = current.webDavPassword,
+                        driveClientId = current.driveClientId,
+                        driveRefreshToken = current.driveRefreshToken,
+                        driveEmail = current.driveEmail,
+                    ),
+                )
                 true
             }.getOrDefault(false)
         } ?: false
@@ -270,6 +335,7 @@ class BackupManager(
         runCatching { enumValueOf<T>(name) }.getOrDefault(fallback)
 
     private companion object {
+        const val AUTO_BACKUP_INTERVAL_MS = 24L * 60L * 60L * 1000L
         const val FORMAT = "rakhsh-backup"
         const val VERSION = 1
         const val MAX_BYTES = 4 * 1024 * 1024

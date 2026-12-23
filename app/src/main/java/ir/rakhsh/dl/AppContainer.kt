@@ -17,6 +17,7 @@ import ir.rakhsh.dl.engine.dash.DashDownloader
 import ir.rakhsh.dl.security.AppLockController
 import ir.rakhsh.dl.engine.hls.HlsDownloader
 import ir.rakhsh.dl.storage.StorageManager
+import ir.rakhsh.dl.torrent.TorrentManager
 import ir.rakhsh.dl.update.UpdateCenter
 import ir.rakhsh.dl.update.UpdateChecker
 import ir.rakhsh.dl.util.ForegroundState
@@ -26,7 +27,9 @@ import ir.rakhsh.dl.util.PowerMonitor
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
@@ -96,6 +99,16 @@ class AppContainer(context: Context) {
 
     val webDav: WebDavBackup by lazy { WebDavBackup(clients) }
 
+    /** Built-in BitTorrent client; tasks persist in filesDir/torrent_tasks.json. */
+    val torrents: TorrentManager by lazy {
+        TorrentManager(appContext, storage, clients, scope)
+    }
+
+    /** Google Drive backup (OAuth PKCE, drive.appdata scope) for Plus users. */
+    val driveBackup: ir.rakhsh.dl.data.backup.DriveBackup by lazy {
+        ir.rakhsh.dl.data.backup.DriveBackup(appContext, clients, settings)
+    }
+
     /** Self-hosted upload + one-time 24h link server client. */
     val cloud: CloudClient by lazy { CloudClient(clients) }
 
@@ -108,8 +121,11 @@ class AppContainer(context: Context) {
     val updater: UpdateCenter by lazy { UpdateCenter(updateChecker, settings, scope) }
 
     val backup: BackupManager by lazy {
-        BackupManager(appContext, settings, dao, manager, webDav)
+        BackupManager(appContext, settings, dao, manager, webDav, driveBackup)
     }
+
+    /** One-shot result of the Google Drive sign-in redirect (empty string means failure). */
+    val driveMessage = MutableStateFlow<String?>(null)
 
     /** Links handed over by share intents, consumed by the add sheet. */
     val shareInbox = MutableStateFlow<String?>(null)
@@ -150,6 +166,13 @@ class AppContainer(context: Context) {
         // then keep checking while the process is alive.
         updater.checkOnStartup()
         updater.startPeriodicChecks()
+        // Daily automatic backup: checks once at start and then hourly while the app lives.
+        scope.launch {
+            while (isActive) {
+                runCatching { backup.autoBackupIfDue() }
+                delay(60L * 60L * 1000L)
+            }
+        }
         // Restore the cached Plus entitlement before any billing round-trip happens.
         scope.launch {
             val stored = settings.settings.first()

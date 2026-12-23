@@ -10,6 +10,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import ir.rakhsh.dl.RakhshApp
 import ir.rakhsh.dl.data.prefs.SettingsRepository
+import ir.rakhsh.dl.torrent.TorrentManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,6 +27,7 @@ class DownloadService : Service() {
     private lateinit var manager: DownloadManager
     private lateinit var notifier: Notifier
     private lateinit var settings: SettingsRepository
+    private lateinit var torrents: TorrentManager
     private var observer: Job? = null
 
     override fun onCreate() {
@@ -34,6 +36,7 @@ class DownloadService : Service() {
         manager = container.manager
         notifier = container.notifier
         settings = container.settings
+        torrents = container.torrents
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -49,11 +52,12 @@ class DownloadService : Service() {
 
     private fun promoteToForeground() {
         val live = manager.live.value
+        val torrentTasks = torrents.tasks.value.filter { it.active }
         val notification = notifier.buildProgress(
-            activeCount = live.size,
-            totalDownloaded = live.values.sumOf { it.downloaded },
-            totalBytes = live.values.sumOf { it.total.coerceAtLeast(0) },
-            speedBps = live.values.sumOf { it.speedBps },
+            activeCount = live.size + torrentTasks.size,
+            totalDownloaded = live.values.sumOf { it.downloaded } + torrentTasks.sumOf { it.downloaded },
+            totalBytes = live.values.sumOf { it.total.coerceAtLeast(0) } + torrentTasks.sumOf { it.totalLength },
+            speedBps = live.values.sumOf { it.speedBps } + torrentTasks.sumOf { it.speedBps },
             title = null,
             paused = manager.pausedAll.value,
         )
@@ -73,32 +77,37 @@ class DownloadService : Service() {
     private fun observe() {
         if (observer?.isActive == true) return
         observer = scope.launch {
-            combine(manager.live, settings.settings) { live, config -> live to config.notifyProgress }
-                .collect { (live, showProgress) ->
-                    if (live.isEmpty()) {
-                        delay(2500)
-                        if (manager.live.value.isEmpty()) {
-                            ServiceCompat.stopForeground(
-                                this@DownloadService,
-                                ServiceCompat.STOP_FOREGROUND_REMOVE,
-                            )
-                            stopSelf()
-                            return@collect
-                        }
+            combine(manager.live, settings.settings, torrents.tasks) { live, config, tasks ->
+                Triple(live, config.notifyProgress, tasks)
+            }.collect { (live, showProgress, tasks) ->
+                val torrentTasks = tasks.filter { it.active }
+                if (live.isEmpty() && torrentTasks.isEmpty()) {
+                    delay(2500)
+                    if (manager.live.value.isEmpty() && torrents.tasks.value.none { it.active }) {
+                        ServiceCompat.stopForeground(
+                            this@DownloadService,
+                            ServiceCompat.STOP_FOREGROUND_REMOVE,
+                        )
+                        stopSelf()
+                        return@collect
                     }
-
-                    notifier.update(
-                        notifier.buildProgress(
-                            activeCount = live.size,
-                            totalDownloaded = live.values.sumOf { it.downloaded },
-                            totalBytes = live.values.sumOf { it.total.coerceAtLeast(0) },
-                            speedBps = live.values.sumOf { it.speedBps },
-                            title = null,
-                            paused = manager.pausedAll.value,
-                            showProgress = showProgress,
-                        ),
-                    )
                 }
+
+                notifier.update(
+                    notifier.buildProgress(
+                        activeCount = live.size + torrentTasks.size,
+                        totalDownloaded = live.values.sumOf { it.downloaded } +
+                            torrentTasks.sumOf { it.downloaded },
+                        totalBytes = live.values.sumOf { it.total.coerceAtLeast(0) } +
+                            torrentTasks.sumOf { it.totalLength },
+                        speedBps = live.values.sumOf { it.speedBps } +
+                            torrentTasks.sumOf { it.speedBps },
+                        title = null,
+                        paused = manager.pausedAll.value,
+                        showProgress = showProgress,
+                    ),
+                )
+            }
         }
     }
 

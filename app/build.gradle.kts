@@ -26,6 +26,14 @@ val bazaarRsaKey = buildStringProp("rakhsh.bazaarRsaKey", "RAKHSH_BAZAAR_RSA_KEY
 val subSkuMonthly = buildStringProp("rakhsh.subMonthly", "RAKHSH_SUB_MONTHLY", "rakhsh_plus_monthly")
 val subSkuYearly = buildStringProp("rakhsh.subYearly", "RAKHSH_SUB_YEARLY", "rakhsh_plus_yearly")
 val cloudBaseUrl = buildStringProp("rakhsh.cloudBaseUrl", "RAKHSH_CLOUD_BASE_URL")
+val driveClientId = buildStringProp("rakhsh.driveClientId", "RAKHSH_DRIVE_CLIENT_ID")
+// Google's installed-app redirect scheme is the reversed OAuth client id. It must be known at
+// manifest merge time, so the build bakes it in from the same client id the app uses.
+val driveRedirectScheme = if (driveClientId.endsWith(".apps.googleusercontent.com")) {
+    "com.googleusercontent.apps." + driveClientId.removeSuffix(".apps.googleusercontent.com")
+} else {
+    "ir.rakhsh.dl"
+}
 
 android {
     namespace = "ir.rakhsh.dl"
@@ -35,8 +43,8 @@ android {
         applicationId = "ir.rakhsh.dl"
         minSdk = 24
         targetSdk = 35
-        versionCode = 38
-        versionName = "1.9.0"
+        versionCode = 39
+        versionName = "1.10.0"
 
         resourceConfigurations += listOf("fa", "en")
         vectorDrawables.useSupportLibrary = true
@@ -45,6 +53,8 @@ android {
         buildConfigField("String", "SUB_SKU_MONTHLY", quoted(subSkuMonthly))
         buildConfigField("String", "SUB_SKU_YEARLY", quoted(subSkuYearly))
         buildConfigField("String", "CLOUD_BASE_URL", quoted(cloudBaseUrl))
+        buildConfigField("String", "DRIVE_CLIENT_ID", quoted(driveClientId))
+        manifestPlaceholders["driveRedirectScheme"] = driveRedirectScheme
     }
 
     signingConfigs {

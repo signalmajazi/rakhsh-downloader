@@ -49,6 +49,23 @@ class WebDavBackup(private val clients: ir.rakhsh.dl.engine.ClientHolder) {
         }
     }
 
+    /**
+     * Checks that the address is reachable and the credentials are accepted. Throws an
+     * [IOException] with the HTTP status when the server refuses the login.
+     */
+    suspend fun check(target: WebDavTarget): Boolean = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(join(target.baseUrl, ""))
+            .header("Authorization", Credentials.basic(target.username, target.password))
+            .method("OPTIONS", null)
+            .build()
+        clients.get().newCall(request).execute().use { response ->
+            if (response.code == 401 || response.code == 403) throw IOException("HTTP ${response.code}")
+            if (response.code >= 500) throw IOException("HTTP ${response.code}")
+            true
+        }
+    }
+
     /** Creates the folder if the server does not have it yet. Missing folders return 409. */
     suspend fun ensureFolder(target: WebDavTarget): Boolean = withContext(Dispatchers.IO) {
         val url = target.baseUrl.trimEnd('/') + "/"

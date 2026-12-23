@@ -66,6 +66,7 @@ jobs:
           RAKHSH_SUB_MONTHLY: ${{ secrets.RAKHSH_SUB_MONTHLY }}
           RAKHSH_SUB_YEARLY: ${{ secrets.RAKHSH_SUB_YEARLY }}
           RAKHSH_CLOUD_BASE_URL: ${{ secrets.RAKHSH_CLOUD_BASE_URL }}
+          RAKHSH_DRIVE_CLIENT_ID: ${{ secrets.RAKHSH_DRIVE_CLIENT_ID }}
         run: |
           set -o pipefail
           ./gradlew assembleRelease --stacktrace --console=plain 2>&1 | tee -a gradle.log

@@ -20,9 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -73,6 +74,7 @@ import ir.rakhsh.dl.ui.settings.SecuritySettingsScreen
 import ir.rakhsh.dl.ui.settings.SettingsHomeScreen
 import ir.rakhsh.dl.ui.settings.SettingsRoutes
 import ir.rakhsh.dl.ui.settings.StorageSettingsScreen
+import ir.rakhsh.dl.ui.torrent.TorrentScreen
 import ir.rakhsh.dl.ui.settings.openUrl
 import ir.rakhsh.dl.update.UpdateChecker
 import kotlinx.coroutines.delay
@@ -82,6 +84,7 @@ import kotlinx.coroutines.launch
 private object Routes {
     const val DOWNLOADS = "downloads"
     const val BROWSER = "browser"
+    const val TORRENT = "torrent"
     const val SETTINGS = "settings"
     const val DETAIL = "detail/{id}"
 
@@ -149,6 +152,19 @@ fun RakhshNavHost(container: AppContainer) {
 
     /** Queues a link straight away, or shows the form when the user prefers to edit it. */
     suspend fun offerLink(link: String) {
+        // A magnet link never goes through the HTTP form: the torrent client takes it directly.
+        if (link.startsWith("magnet:", ignoreCase = true)) {
+            val result = container.torrents.addMagnet(link)
+            if (result.isSuccess) {
+                if (currentRoute != Routes.TORRENT) {
+                    navController.navigate(Routes.TORRENT) { launchSingleTop = true }
+                }
+            } else {
+                pendingUrl = link
+                showAddSheet = true
+            }
+            return
+        }
         val quick = container.settings.settings.first().quickCapture
         if (quick) {
             // One tap in any browser's share sheet and the file is already downloading.
@@ -191,10 +207,12 @@ fun RakhshNavHost(container: AppContainer) {
     val showBottomBar = currentRoute in setOf(
         Routes.DOWNLOADS,
         Routes.BROWSER,
+        Routes.TORRENT,
         Routes.SETTINGS,
     )
 
     Scaffold(
+                containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
@@ -244,6 +262,10 @@ fun RakhshNavHost(container: AppContainer) {
                         showAddSheet = true
                     },
                 )
+            }
+
+            composable(Routes.TORRENT) {
+                TorrentScreen(container = container)
             }
 
             composable(Routes.SETTINGS) {
@@ -385,9 +407,10 @@ private fun SoftBottomBar(
 ) {
     val scheme = MaterialTheme.colorScheme
     val items = listOf(
-        Triple(Routes.DOWNLOADS, Icons.Filled.Download, R.string.tab_downloads),
-        Triple(Routes.BROWSER, Icons.Filled.Language, R.string.tab_browser),
-        Triple(Routes.SETTINGS, Icons.Filled.Settings, R.string.tab_settings),
+        Triple(Routes.DOWNLOADS, Icons.Rounded.Download, R.string.tab_downloads),
+        Triple(Routes.BROWSER, Icons.Rounded.Language, R.string.tab_browser),
+        Triple(Routes.TORRENT, Icons.Rounded.Link, R.string.tab_torrent),
+        Triple(Routes.SETTINGS, Icons.Rounded.Settings, R.string.tab_settings),
     )
     Column(
         modifier = Modifier

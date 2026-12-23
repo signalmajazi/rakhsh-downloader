@@ -1,6 +1,8 @@
 package ir.rakhsh.dl.ui.settings
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,23 +26,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -50,6 +52,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ir.rakhsh.dl.AppContainer
+import ir.rakhsh.dl.BuildConfig
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.data.prefs.AccentColor
 import ir.rakhsh.dl.data.prefs.SortOrder
@@ -289,18 +293,18 @@ fun AppearanceSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                                 SegmentOption(
                                     value = ThemeMode.SYSTEM,
                                     label = stringResource(R.string.pref_theme_system),
-                                    icon = Icons.Filled.BrightnessAuto,
+                                    icon = Icons.Rounded.BrightnessAuto,
                                 ),
                                 SegmentOption(
                                     value = ThemeMode.LIGHT,
                                     label = stringResource(R.string.pref_theme_light),
-                                    icon = Icons.Filled.LightMode,
+                                    icon = Icons.Rounded.LightMode,
                                     iconTint = Color(0xFFF59E0B),
                                 ),
                                 SegmentOption(
                                     value = ThemeMode.DARK,
                                     label = stringResource(R.string.pref_theme_dark),
-                                    icon = Icons.Filled.DarkMode,
+                                    icon = Icons.Rounded.DarkMode,
                                     iconTint = Color(0xFF6366F1),
                                 ),
                             ),
@@ -835,7 +839,7 @@ private fun SiteRulesCard(json: String, onChange: (String) -> Unit) {
                             ),
                         )
                     },
-                    icon = Icons.Filled.Close,
+                    icon = Icons.Rounded.Close,
                     contentDescription = stringResource(R.string.action_delete),
                     size = 36.dp,
                 )
@@ -954,6 +958,21 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     var password by remember { mutableStateOf("") }
     var askPasswordFor by remember { mutableStateOf<AskPassword?>(null) }
 
+    // The Google sign-in redirect lands in MainActivity; this shows how it went.
+    val driveResult by container.driveMessage.collectAsStateWithLifecycle()
+    LaunchedEffect(driveResult) {
+        val result = driveResult ?: return@LaunchedEffect
+        container.driveMessage.value = null
+        snackbar.showSnackbar(
+            when {
+                result.isBlank() -> context.getString(R.string.drive_failed)
+                result == ir.rakhsh.dl.data.backup.DriveBackup.CONNECTED_MARK ->
+                    context.getString(R.string.drive_connected_short)
+                else -> context.getString(R.string.drive_connected, result)
+            },
+        )
+    }
+
     fun report(message: String) {
         scope.launch { snackbar.showSnackbar(message) }
     }
@@ -1014,13 +1033,14 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     }
 
     Scaffold(
+                containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             SoftTopBar {
                 SoftIconButton(
                     onClick = onBack,
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.action_back),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
@@ -1136,6 +1156,97 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                             snackbar.showSnackbar(message)
                         }
                     },
+                    onTest = { url, user, pass ->
+                        scope.launch {
+                            busy = true
+                            val message = runCatching {
+                                container.backup.testWebDav(url, user, pass)
+                            }.fold(
+                                onSuccess = { context.getString(R.string.webdav_test_ok) },
+                                onFailure = { context.getString(R.string.webdav_test_failed) },
+                            )
+                            busy = false
+                            snackbar.showSnackbar(message)
+                        }
+                    },
+                )
+            }
+
+            item {
+                SettingsCard(title = stringResource(R.string.section_backup_auto)) {
+                    SwitchRow(
+                        title = stringResource(R.string.backup_auto_title),
+                        description = stringResource(R.string.backup_auto_desc),
+                        checked = settings.autoBackupEnabled,
+                        enabled = !busy,
+                        onChange = { enabled ->
+                            scope.launch { container.settings.setAutoBackup(enabled) }
+                        },
+                    )
+                }
+            }
+
+            item {
+                DriveCard(
+                    settings = settings,
+                    busy = busy,
+                    onConnect = {
+                        scope.launch {
+                            val result = runCatching { container.driveBackup.beginAuthorization() }
+                            val url = result.getOrNull()
+                            if (url == null) {
+                                report(context.getString(R.string.drive_needs_client_id))
+                            } else {
+                                val opened = runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                }.isSuccess
+                                if (!opened) report(context.getString(R.string.drive_failed))
+                            }
+                        }
+                    },
+                    onDisconnect = {
+                        scope.launch {
+                            runCatching { container.driveBackup.disconnect() }
+                            report(context.getString(R.string.drive_disconnected))
+                        }
+                    },
+                    onUpload = {
+                        scope.launch {
+                            busy = true
+                            val secret = if (lockFile) password.takeIf { it.isNotBlank() } else null
+                            val message = runCatching { container.backup.uploadToDrive(secret) }.fold(
+                                onSuccess = { context.getString(R.string.webdav_upload_done) },
+                                onFailure = { context.getString(R.string.drive_failed) },
+                            )
+                            busy = false
+                            snackbar.showSnackbar(message)
+                        }
+                    },
+                    onRestore = {
+                        scope.launch {
+                            busy = true
+                            val message = runCatching {
+                                container.backup.restoreFromDrive(password.takeIf { it.isNotBlank() })
+                            }.fold(
+                                onSuccess = { summary ->
+                                    context.getString(
+                                        R.string.backup_import_done,
+                                        summary.queued,
+                                        summary.skipped,
+                                    )
+                                },
+                                onFailure = {
+                                    if (it is ir.rakhsh.dl.data.backup.BackupLockedException) {
+                                        context.getString(R.string.backup_needs_password)
+                                    } else {
+                                        context.getString(R.string.drive_failed)
+                                    }
+                                },
+                            )
+                            busy = false
+                            snackbar.showSnackbar(message)
+                        }
+                    },
                 )
             }
         }
@@ -1213,7 +1324,7 @@ fun PasswordField(
         trailingIcon = {
             SoftIconButton(
                 onClick = { visible = !visible },
-                icon = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                icon = if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 contentDescription = null,
                 size = 34.dp,
             )
@@ -1259,7 +1370,7 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ir.rakhsh.dl.ui.components.IconTile(
-                            icon = Icons.Filled.Download,
+                            icon = Icons.Rounded.Download,
                             tint = MaterialTheme.colorScheme.primary,
                             size = 54.dp,
                         )
@@ -1298,7 +1409,7 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ir.rakhsh.dl.ui.components.IconTile(
-                                icon = Icons.Filled.Info,
+                                icon = Icons.Rounded.Info,
                                 tint = MaterialTheme.colorScheme.primary,
                                 size = 38.dp,
                             )
@@ -1311,9 +1422,9 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                             )
                             Icon(
                                 imageVector = if (aboutOpen) {
-                                    Icons.Filled.KeyboardArrowUp
+                                    Icons.Rounded.KeyboardArrowUp
                                 } else {
-                                    Icons.Filled.KeyboardArrowDown
+                                    Icons.Rounded.KeyboardArrowDown
                                 },
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1347,7 +1458,7 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                     SupportRow(
-                        icon = Icons.Filled.Chat,
+                        icon = Icons.Rounded.Chat,
                         title = stringResource(R.string.support_bale_title),
                         summary = SUPPORT_BALE_HANDLE,
                         tint = Color(0xFF0E9F94),
@@ -1355,7 +1466,7 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     )
                     SoftDivider()
                     SupportRow(
-                        icon = Icons.Filled.Email,
+                        icon = Icons.Rounded.Email,
                         title = stringResource(R.string.support_email_title),
                         summary = SUPPORT_EMAIL,
                         tint = Color(0xFF2563EB),
@@ -1363,7 +1474,7 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     )
                     SoftDivider()
                     SupportRow(
-                        icon = Icons.Filled.ContentCopy,
+                        icon = Icons.Rounded.ContentCopy,
                         title = stringResource(R.string.support_copy_email),
                         summary = stringResource(R.string.support_copy_email_hint),
                         tint = Color(0xFF64748B),
@@ -1521,7 +1632,7 @@ private fun SupportRow(
             )
         }
         Icon(
-            Icons.Filled.OpenInNew,
+            Icons.Rounded.OpenInNew,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.outline,
             modifier = Modifier.size(18.dp),
@@ -1582,7 +1693,7 @@ private fun AccentRow(
                 ) {
                     if (active) {
                         Icon(
-                            imageVector = Icons.Filled.Check,
+                            imageVector = Icons.Rounded.Check,
                             contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(20.dp),
@@ -1650,7 +1761,7 @@ internal fun PlusCard(onClick: () -> Unit = {}) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Filled.AutoAwesome,
+                imageVector = Icons.Rounded.AutoAwesome,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -1799,6 +1910,7 @@ private fun WebDavCard(
     onSave: (String, String, String) -> Unit,
     onUpload: () -> Unit,
     onRestore: () -> Unit,
+    onTest: (String, String, String) -> Unit,
 ) {
     var url by remember(initial.webDavUrl) { mutableStateOf(initial.webDavUrl) }
     var user by remember(initial.webDavUser) { mutableStateOf(initial.webDavUser) }
@@ -1841,9 +1953,19 @@ private fun WebDavCard(
                     onClick = { onSave(url, user, password) },
                     enabled = !busy && url.isNotBlank(),
                     modifier = Modifier.weight(1f),
-                    height = 44.dp,
+                    height = 40.dp,
                 )
 
+                SoftSmallButton(
+                    text = stringResource(R.string.webdav_test),
+                    onClick = { onTest(url, user, password) },
+                    enabled = !busy && url.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                    height = 40.dp,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SoftSmallButton(
                     text = stringResource(R.string.webdav_upload),
                     onClick = {
@@ -1852,21 +1974,109 @@ private fun WebDavCard(
                     },
                     enabled = !busy && url.isNotBlank(),
                     modifier = Modifier.weight(1f),
-                    height = 44.dp,
+                    height = 40.dp,
+                )
+
+                SoftSmallButton(
+                    text = stringResource(R.string.webdav_restore),
+                    onClick = {
+                        onSave(url, user, password)
+                        onRestore()
+                    },
+                    enabled = !busy && url.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                    height = 40.dp,
                 )
             }
-            Spacer(Modifier.height(8.dp))
-            SoftSmallButton(
-                text = stringResource(R.string.webdav_restore),
-                onClick = {
-                    onSave(url, user, password)
-                    onRestore()
-                },
-                enabled = !busy && url.isNotBlank(),
-                height = 44.dp,
-            )
             Text(
                 text = stringResource(R.string.webdav_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Google Drive: connect once, then upload/restore to the app's private Drive folder. */
+@Composable
+private fun DriveCard(
+    settings: ir.rakhsh.dl.data.prefs.AppSettings,
+    busy: Boolean,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onUpload: () -> Unit,
+    onRestore: () -> Unit,
+) {
+    val configured = BuildConfig.DRIVE_CLIENT_ID.isNotBlank()
+    val connected = configured && settings.driveRefreshToken.isNotBlank()
+
+    SettingsCard(title = stringResource(R.string.section_drive)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            if (!configured) {
+                Text(
+                    text = stringResource(R.string.drive_not_configured),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    text = if (connected) {
+                        if (settings.driveEmail.isBlank()) {
+                            stringResource(R.string.drive_connected_short)
+                        } else {
+                            stringResource(R.string.drive_connected, settings.driveEmail)
+                        }
+                    } else {
+                        stringResource(R.string.drive_disconnected)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (connected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (connected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+                Spacer(Modifier.height(10.dp))
+                if (connected) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SoftSmallButton(
+                            text = stringResource(R.string.webdav_upload),
+                            onClick = onUpload,
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f),
+                            height = 40.dp,
+                        )
+                        SoftSmallButton(
+                            text = stringResource(R.string.webdav_restore),
+                            onClick = onRestore,
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f),
+                            height = 40.dp,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    SoftSmallButton(
+                        text = stringResource(R.string.drive_disconnect),
+                        onClick = onDisconnect,
+                        enabled = !busy,
+                        height = 38.dp,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    SoftSmallButton(
+                        text = stringResource(R.string.drive_connect),
+                        onClick = onConnect,
+                        enabled = !busy,
+                        height = 40.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.drive_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
