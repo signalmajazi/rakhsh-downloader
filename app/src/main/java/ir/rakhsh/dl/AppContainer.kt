@@ -2,6 +2,8 @@ package ir.rakhsh.dl
 
 import android.content.Context
 import ir.rakhsh.dl.data.db.DownloadDao
+import ir.rakhsh.dl.billing.SubscriptionManager
+import ir.rakhsh.dl.cloud.CloudClient
 import ir.rakhsh.dl.data.backup.BackupManager
 import ir.rakhsh.dl.data.db.RakhshDatabase
 import ir.rakhsh.dl.data.prefs.SettingsRepository
@@ -24,6 +26,7 @@ import ir.rakhsh.dl.util.PowerMonitor
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
@@ -93,6 +96,12 @@ class AppContainer(context: Context) {
 
     val webDav: WebDavBackup by lazy { WebDavBackup(clients) }
 
+    /** Self-hosted upload + one-time 24h link server client. */
+    val cloud: CloudClient by lazy { CloudClient(clients) }
+
+    /** Cafe Bazaar subscription state and checkout. */
+    val subscription: SubscriptionManager by lazy { SubscriptionManager(appContext, settings) }
+
     /** In-app update check against the app's Cafe Bazaar page. */
     val updateChecker: UpdateChecker by lazy { UpdateChecker(clients) }
 
@@ -141,5 +150,10 @@ class AppContainer(context: Context) {
         // then keep checking while the process is alive.
         updater.checkOnStartup()
         updater.startPeriodicChecks()
+        // Restore the cached Plus entitlement before any billing round-trip happens.
+        scope.launch {
+            val stored = settings.settings.first()
+            subscription.seed(stored.subscriptionActive, stored.subscriptionProduct)
+        }
     }
 }

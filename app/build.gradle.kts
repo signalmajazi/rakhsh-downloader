@@ -12,6 +12,21 @@ val keystoreProps = Properties().apply {
     if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) }
 }
 
+// Store-specific billing values come from gradle.properties or CI secrets; sensible defaults
+// keep debug builds compiling when the Bazaar panel has not been configured yet.
+fun buildStringProp(prop: String, env: String, fallback: String = ""): String =
+    (project.findProperty(prop) as String?)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+        ?: fallback
+
+fun quoted(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+val bazaarRsaKey = buildStringProp("rakhsh.bazaarRsaKey", "RAKHSH_BAZAAR_RSA_KEY")
+val subSkuMonthly = buildStringProp("rakhsh.subMonthly", "RAKHSH_SUB_MONTHLY", "rakhsh_plus_monthly")
+val subSkuYearly = buildStringProp("rakhsh.subYearly", "RAKHSH_SUB_YEARLY", "rakhsh_plus_yearly")
+val cloudBaseUrl = buildStringProp("rakhsh.cloudBaseUrl", "RAKHSH_CLOUD_BASE_URL")
+
 android {
     namespace = "ir.rakhsh.dl"
     compileSdk = 35
@@ -20,11 +35,16 @@ android {
         applicationId = "ir.rakhsh.dl"
         minSdk = 24
         targetSdk = 35
-        versionCode = 37
-        versionName = "1.8.1"
+        versionCode = 38
+        versionName = "1.9.0"
 
         resourceConfigurations += listOf("fa", "en")
         vectorDrawables.useSupportLibrary = true
+
+        buildConfigField("String", "BAZAAR_RSA_KEY", quoted(bazaarRsaKey))
+        buildConfigField("String", "SUB_SKU_MONTHLY", quoted(subSkuMonthly))
+        buildConfigField("String", "SUB_SKU_YEARLY", quoted(subSkuYearly))
+        buildConfigField("String", "CLOUD_BASE_URL", quoted(cloudBaseUrl))
     }
 
     signingConfigs {
@@ -115,6 +135,7 @@ dependencies {
 
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.poolakey)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 

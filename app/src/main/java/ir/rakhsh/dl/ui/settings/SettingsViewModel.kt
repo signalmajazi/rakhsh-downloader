@@ -176,6 +176,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.settings.setWebDav(url, user, password)
     }
 
+    fun setCloud(baseUrl: String, token: String) = viewModelScope.launch {
+        container.settings.setCloud(baseUrl, token)
+    }
+
     fun resetToDefaults() = viewModelScope.launch {
         container.settings.resetToDefaults()
     }

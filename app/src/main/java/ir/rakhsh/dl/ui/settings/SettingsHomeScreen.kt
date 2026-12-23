@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
@@ -78,6 +79,8 @@ object SettingsRoutes {
     const val ABOUT = "settings/about"
     const val SECURITY = "settings/security"
     const val PRIVACY = "settings/privacy"
+    const val PREMIUM = "settings/premium"
+    const val CLOUD = "settings/cloud"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -222,6 +225,16 @@ fun SettingsHomeScreen(
                             onClick = { onOpen(SettingsRoutes.BACKUP) },
                         )
                         MenuRowFlat(
+                            title = stringResource(R.string.cloud_settings_title),
+                            summary = if (settings.cloudBaseUrl.isBlank()) {
+                                stringResource(R.string.cloud_settings_url_ph)
+                            } else {
+                                settings.cloudBaseUrl
+                            },
+                            icon = Icons.Filled.CloudQueue, tint = Color(0xFF0EA5E9),
+                            onClick = { onOpen(SettingsRoutes.CLOUD) },
+                        )
+                        MenuRowFlat(
                             title = stringResource(R.string.section_privacy_policy),
                             summary = stringResource(R.string.menu_privacy_summary),
                             icon = Icons.Filled.Policy, tint = Color(0xFF7C3AED),
@@ -237,7 +250,7 @@ fun SettingsHomeScreen(
                 }
             }
 
-            item { PlusCard() }
+            item { PlusCard(onClick = { onOpen(SettingsRoutes.PREMIUM) }) }
         }
     }
 }

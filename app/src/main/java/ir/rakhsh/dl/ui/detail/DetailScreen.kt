@@ -1,10 +1,13 @@
 package ir.rakhsh.dl.ui.detail
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,11 +29,16 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +72,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ir.rakhsh.dl.AppContainer
 import ir.rakhsh.dl.R
+import ir.rakhsh.dl.cloud.CloudFailure
 import ir.rakhsh.dl.data.model.PartSlice
 import ir.rakhsh.dl.storage.FileAction
 import ir.rakhsh.dl.storage.FileActions
@@ -75,6 +84,7 @@ import ir.rakhsh.dl.ui.components.SegmentedProgress
 import ir.rakhsh.dl.ui.components.SoftCard
 import ir.rakhsh.dl.ui.components.SoftDivider
 import ir.rakhsh.dl.ui.components.SoftIconButton
+import ir.rakhsh.dl.ui.components.SoftPill
 import ir.rakhsh.dl.ui.components.SoftPrimaryButton
 import ir.rakhsh.dl.ui.components.SoftSecondaryButton
 import ir.rakhsh.dl.ui.components.SoftSmallButton
@@ -98,6 +108,8 @@ fun DetailScreen(
     container: AppContainer,
     id: Long,
     onBack: () -> Unit,
+    onOpenPremium: () -> Unit = {},
+    onOpenCloudSettings: () -> Unit = {},
 ) {
     val viewModel: DetailViewModel = viewModel(
         factory = viewModelFactory { initializer { DetailViewModel(container, id) } },
@@ -106,11 +118,14 @@ fun DetailScreen(
     val parts by viewModel.parts.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
     val checksum by viewModel.checksum.collectAsStateWithLifecycle()
+    val cloudState by viewModel.cloud.collectAsStateWithLifecycle()
+    val premium by container.subscription.state.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
     var showFileActions by remember { mutableStateOf(false) }
     var showProfile by remember { mutableStateOf(false) }
+    var partsExpanded by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val missingText = stringResource(R.string.file_missing)
@@ -152,15 +167,24 @@ fun DetailScreen(
                     contentDescription = stringResource(R.string.action_back),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.detail_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.detail_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = entity?.fileName.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
                 SoftIconButton(
                     onClick = { showProfile = true },
                     icon = Icons.Filled.Tune,
@@ -272,49 +296,124 @@ fun DetailScreen(
                 )
             }
 
-            Spacer(Modifier.height(20.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.detail_parts),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                if (parts.size > 1) {
-                    Text(
-                        text = stringResource(
-                            R.string.parts_progress,
-                            parts.count { it.done },
-                            parts.size,
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+            Spacer(Modifier.height(18.dp))
+            val doneCount = parts.count { it.done }
+            val activeCount = parts.count { !it.done && it.downloaded > 0 }
+            val waitingCount = (parts.size - doneCount - activeCount).coerceAtLeast(0)
+            SoftCard {
+                Column(Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.detail_parts),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (parts.size > 1) {
+                            SoftPill(
+                                text = stringResource(
+                                    R.string.parts_progress,
+                                    doneCount,
+                                    parts.size,
+                                ),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    SegmentedProgress(
+                        parts = parts.map { part ->
+                            PartSlice(
+                                progress = if (part.size > 0) {
+                                    (part.downloaded.toFloat() / part.size).coerceIn(0f, 1f)
+                                } else if (part.done) 1f else 0f,
+                                done = part.done,
+                            )
+                        },
+                        height = 14.dp,
+                        maxCells = 40,
                     )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            SegmentedProgress(
-                parts = parts.map { part ->
-                    PartSlice(
-                        progress = if (part.size > 0) {
-                            (part.downloaded.toFloat() / part.size).coerceIn(0f, 1f)
-                        } else if (part.done) 1f else 0f,
-                        done = part.done,
-                    )
-                },
-                height = 14.dp,
-            )
-
-            if (parts.size in 2..40) {
-                Spacer(Modifier.height(12.dp))
-                parts.forEach { part ->
-                    PartRow(
-                        index = part.idx + 1,
-                        total = parts.size,
-                        downloaded = part.downloaded,
-                        size = part.size,
-                        done = part.done,
-                    )
+                    if (parts.size > 1) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            MapLegend(
+                                label = stringResource(R.string.detail_map_done),
+                                count = doneCount,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                            MapLegend(
+                                label = stringResource(R.string.detail_map_active),
+                                count = activeCount,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            MapLegend(
+                                label = stringResource(R.string.detail_map_waiting),
+                                count = waitingCount,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                            )
+                        }
+                    }
+                    if (parts.size in 2..40) {
+                        Spacer(Modifier.height(10.dp))
+                        SoftDivider(inset = 0.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { partsExpanded = !partsExpanded }
+                                .padding(top = 4.dp, bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (partsExpanded) {
+                                        R.string.detail_parts_hide
+                                    } else {
+                                        R.string.detail_parts_show
+                                    },
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            androidx.compose.material3.Icon(
+                                imageVector = if (partsExpanded) {
+                                    Icons.Filled.KeyboardArrowUp
+                                } else {
+                                    Icons.Filled.KeyboardArrowDown
+                                },
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        if (partsExpanded) {
+                            Spacer(Modifier.height(6.dp))
+                            parts.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 3.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    pair.forEach { part ->
+                                        PartCell(
+                                            index = part.idx + 1,
+                                            total = parts.size,
+                                            downloaded = part.downloaded,
+                                            size = part.size,
+                                            done = part.done,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -459,6 +558,17 @@ fun DetailScreen(
                         onClick = { showFileActions = true },
                     )
                 }
+
+                Spacer(Modifier.height(16.dp))
+                CloudShareCard(
+                    premium = premium.active,
+                    state = cloudState,
+                    onStart = viewModel::createOneTimeLink,
+                    onRetry = viewModel::createOneTimeLink,
+                    onReset = viewModel::resetCloudShare,
+                    onOpenPremium = onOpenPremium,
+                    onOpenHost = onOpenCloudSettings,
+                )
             }
 
             Spacer(Modifier.height(40.dp))
@@ -658,34 +768,282 @@ private fun ChecksumLine(
 }
 
 @Composable
-private fun PartRow(index: Int, total: Int, downloaded: Long, size: Long, done: Boolean) {
-    val fraction = if (size > 0) (downloaded.toFloat() / size).coerceIn(0f, 1f) else 0f
+private fun MapLegend(label: String, count: Int, color: androidx.compose.ui.graphics.Color) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Text(
-            text = stringResource(R.string.part_label, index, total),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(96.dp),
+        Box(
+            Modifier
+                .size(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(color),
         )
+        Text(
+            text = "$label $count",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun CloudShareCard(
+    premium: Boolean,
+    state: CloudShareState,
+    onStart: () -> Unit,
+    onRetry: () -> Unit,
+    onReset: () -> Unit,
+    onOpenPremium: () -> Unit,
+    onOpenHost: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    SoftCard {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Icon(
+                    imageVector = Icons.Filled.Link,
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.cloud_share_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                if (premium) {
+                    SoftPill(text = stringResource(R.string.special_badge))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            when {
+                !premium -> {
+                    Text(
+                        text = stringResource(R.string.cloud_locked_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    SoftPrimaryButton(
+                        text = stringResource(R.string.cloud_locked_cta),
+                        height = 44.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onOpenPremium,
+                    )
+                }
+
+                state is CloudShareState.Uploading -> {
+                    val done = state.fraction >= 1f
+                    Text(
+                        text = if (done) {
+                            stringResource(R.string.cloud_share_linking)
+                        } else {
+                            stringResource(
+                                R.string.cloud_share_uploading,
+                                (state.fraction * 100).toInt(),
+                            )
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { if (done) 0f else state.fraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp)),
+                        color = scheme.primary,
+                        trackColor = scheme.surfaceVariant,
+                    )
+                }
+
+                state is CloudShareState.Done -> {
+                    val clipboard = LocalClipboardManager.current
+                    var copied by remember { mutableStateOf(false) }
+                    Text(
+                        text = stringResource(R.string.cloud_share_ready),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scheme.secondary,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = ltr(state.url),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    val oneUse = stringResource(R.string.cloud_share_one_use)
+                    val details = if (state.expiresAt > 0) {
+                        oneUse + " · " + stringResource(
+                            R.string.cloud_share_expires,
+                            ltr(formatDate(state.expiresAt)),
+                        )
+                    } else {
+                        oneUse
+                    }
+                    val currentContext = LocalContext.current
+                    Text(
+                        text = details,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SoftPrimaryButton(
+                            text = stringResource(
+                                if (copied) R.string.cloud_share_copied else R.string.cloud_share_copy,
+                            ),
+                            height = 44.dp,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                clipboard.setText(AnnotatedString(state.url))
+                                copied = true
+                            },
+                        )
+                        SoftSecondaryButton(
+                            text = stringResource(R.string.cloud_share_send),
+                            icon = Icons.Filled.Send,
+                            height = 44.dp,
+                            modifier = Modifier.weight(1f),
+                            onClick = { shareLinkText(currentContext, state.url) },
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    SoftSmallButton(
+                        text = stringResource(R.string.cloud_share_again),
+                        height = 36.dp,
+                        onClick = onReset,
+                    )
+                }
+
+                state is CloudShareState.Failed -> {
+                    Text(
+                        text = cloudFailureText(state.reason),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.error,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (state.reason == CloudFailure.NO_HOST) {
+                            SoftPrimaryButton(
+                                text = stringResource(R.string.cloud_setup_host),
+                                height = 44.dp,
+                                modifier = Modifier.weight(1f),
+                                onClick = onOpenHost,
+                            )
+                        } else {
+                            SoftPrimaryButton(
+                                text = stringResource(R.string.cloud_share_retry),
+                                height = 44.dp,
+                                modifier = Modifier.weight(1f),
+                                onClick = onRetry,
+                            )
+                        }
+                        SoftSecondaryButton(
+                            text = stringResource(R.string.cloud_share_again),
+                            height = 44.dp,
+                            modifier = Modifier.weight(1f),
+                            onClick = onReset,
+                        )
+                    }
+                }
+
+                else -> {
+                    Text(
+                        text = stringResource(R.string.cloud_share_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    SoftPrimaryButton(
+                        text = stringResource(R.string.cloud_share_action),
+                        icon = Icons.Filled.CloudUpload,
+                        height = 46.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onStart,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun cloudFailureText(reason: CloudFailure): String = when (reason) {
+    CloudFailure.NO_HOST -> stringResource(R.string.cloud_fail_no_host)
+    CloudFailure.MISSING_FILE -> stringResource(R.string.cloud_fail_missing)
+    CloudFailure.UNAUTHORIZED -> stringResource(R.string.cloud_fail_auth)
+    CloudFailure.TOO_LARGE -> stringResource(R.string.cloud_fail_too_large)
+    CloudFailure.SERVER -> stringResource(R.string.cloud_fail_server)
+    CloudFailure.NETWORK -> stringResource(R.string.cloud_fail_network)
+}
+
+private fun shareLinkText(context: Context, url: String) {
+    val intent = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_TEXT, url)
+    runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+}
+
+@Composable
+private fun PartCell(
+    index: Int,
+    total: Int,
+    downloaded: Long,
+    size: Long,
+    done: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val fraction = if (size > 0) {
+        (downloaded.toFloat() / size).coerceIn(0f, 1f)
+    } else if (done) {
+        1f
+    } else {
+        0f
+    }
+    val active = !done && downloaded > 0
+    val color = when {
+        done -> MaterialTheme.colorScheme.secondary
+        active -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+    }
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.part_label, index, total),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "${(fraction * 100).toInt()}%",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (done) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
         LinearProgressIndicator(
             progress = { fraction },
             modifier = Modifier
-                .weight(1f)
-                .height(4.dp),
-            color = if (done) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = "${(fraction * 100).toInt()}%",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(38.dp),
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp)),
+            color = color,
+            trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
         )
     }
 }

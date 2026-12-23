@@ -62,7 +62,9 @@ import ir.rakhsh.dl.ui.downloads.DownloadsScreen
 import ir.rakhsh.dl.ui.settings.AboutSettingsScreen
 import ir.rakhsh.dl.ui.settings.AppearanceSettingsScreen
 import ir.rakhsh.dl.ui.settings.BackupSettingsScreen
+import ir.rakhsh.dl.ui.settings.CloudSettingsScreen
 import ir.rakhsh.dl.ui.settings.DownloadSettingsScreen
+import ir.rakhsh.dl.ui.premium.PremiumScreen
 import ir.rakhsh.dl.ui.settings.NetworkSettingsScreen
 import ir.rakhsh.dl.ui.settings.NotificationsSettingsScreen
 import ir.rakhsh.dl.ui.settings.PrivacyPolicyScreen
@@ -291,6 +293,18 @@ fun RakhshNavHost(container: AppContainer) {
                 PrivacyPolicyScreen(onBack = { navController.popBackStack() })
             }
 
+            composable(SettingsRoutes.CLOUD) {
+                CloudSettingsScreen(container, onBack = { navController.popBackStack() })
+            }
+
+            composable(SettingsRoutes.PREMIUM) {
+                PremiumScreen(
+                    container = container,
+                    onBack = { navController.popBackStack() },
+                    onOpenCloudSettings = { navController.navigate(SettingsRoutes.CLOUD) },
+                )
+            }
+
             composable(
                 route = Routes.DETAIL,
                 arguments = listOf(navArgument("id") { type = NavType.LongType }),
@@ -299,6 +313,8 @@ fun RakhshNavHost(container: AppContainer) {
                     container = container,
                     id = entry.arguments?.getLong("id") ?: 0L,
                     onBack = { navController.popBackStack() },
+                    onOpenPremium = { navController.navigate(SettingsRoutes.PREMIUM) },
+                    onOpenCloudSettings = { navController.navigate(SettingsRoutes.CLOUD) },
                 )
             }
         }

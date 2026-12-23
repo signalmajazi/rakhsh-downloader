@@ -111,6 +111,14 @@ data class AppSettings(
     val webDavUrl: String = "",
     val webDavUser: String = "",
     val webDavPassword: String = "",
+    /** Base URL of the self-hosted upload/link server; empty means "not configured". */
+    val cloudBaseUrl: String = "",
+    /** Bearer token for that server; stored on the device only. */
+    val cloudToken: String = "",
+    /** Last known Cafe Bazaar subscription state, refreshed from the billing service. */
+    val subscriptionActive: Boolean = false,
+    val subscriptionProduct: String = "",
+    val subscriptionCheckedAt: Long = 0L,
 ) {
     /** The User-Agent sent to servers; some hosts reject unknown clients outright. */
     val userAgent: String?
@@ -172,6 +180,11 @@ class SettingsRepository(private val context: Context) {
         val WEBDAV_URL = stringPreferencesKey("webdav_url")
         val WEBDAV_USER = stringPreferencesKey("webdav_user")
         val WEBDAV_PASS = stringPreferencesKey("webdav_pass")
+        val CLOUD_URL = stringPreferencesKey("cloud_base_url")
+        val CLOUD_TOKEN = stringPreferencesKey("cloud_token")
+        val SUB_ACTIVE = booleanPreferencesKey("subscription_active")
+        val SUB_PRODUCT = stringPreferencesKey("subscription_product")
+        val SUB_CHECKED = longPreferencesKey("subscription_checked_at")
         // Not user settings: they just remember when we last checked and what was announced.
         val UPDATE_LAST_CHECK = longPreferencesKey("update_last_check")
         val UPDATE_NOTIFIED = stringPreferencesKey("update_notified")
@@ -232,6 +245,11 @@ class SettingsRepository(private val context: Context) {
                 webDavUrl = p[Keys.WEBDAV_URL] ?: "",
                 webDavUser = p[Keys.WEBDAV_USER] ?: "",
                 webDavPassword = p[Keys.WEBDAV_PASS] ?: "",
+                cloudBaseUrl = p[Keys.CLOUD_URL] ?: "",
+                cloudToken = p[Keys.CLOUD_TOKEN] ?: "",
+                subscriptionActive = p[Keys.SUB_ACTIVE] ?: false,
+                subscriptionProduct = p[Keys.SUB_PRODUCT] ?: "",
+                subscriptionCheckedAt = p[Keys.SUB_CHECKED] ?: 0L,
             )
         }
 
@@ -332,6 +350,18 @@ class SettingsRepository(private val context: Context) {
         it[Keys.WEBDAV_PASS] = password
     }
 
+    suspend fun setCloud(baseUrl: String, token: String) = edit {
+        it[Keys.CLOUD_URL] = baseUrl.trim().trimEnd('/')
+        it[Keys.CLOUD_TOKEN] = token.trim()
+    }
+
+    /** Remembered entitlement; always re-checked against Bazaar when the user opens Plus. */
+    suspend fun setSubscription(active: Boolean, productId: String, checkedAt: Long) = edit {
+        it[Keys.SUB_ACTIVE] = active
+        it[Keys.SUB_PRODUCT] = productId
+        it[Keys.SUB_CHECKED] = checkedAt
+    }
+
     /** Reads the stored update-check record without touching the settings snapshot. */
     suspend fun updateCheckMeta(): UpdateCheckMeta {
         val prefs = context.dataStore.data
@@ -401,6 +431,11 @@ class SettingsRepository(private val context: Context) {
         p[Keys.WEBDAV_URL] = value.webDavUrl
         p[Keys.WEBDAV_USER] = value.webDavUser
         p[Keys.WEBDAV_PASS] = value.webDavPassword
+        p[Keys.CLOUD_URL] = value.cloudBaseUrl
+        p[Keys.CLOUD_TOKEN] = value.cloudToken
+        p[Keys.SUB_ACTIVE] = value.subscriptionActive
+        p[Keys.SUB_PRODUCT] = value.subscriptionProduct
+        p[Keys.SUB_CHECKED] = value.subscriptionCheckedAt
     }
 
     private suspend fun edit(block: (MutablePreferences) -> Unit) {

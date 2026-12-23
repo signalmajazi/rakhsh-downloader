@@ -1636,11 +1636,14 @@ private fun UserAgentDialog(
 }
 
 @Composable
-internal fun PlusCard() {
+internal fun PlusCard(onClick: () -> Unit = {}) {
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

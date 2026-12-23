@@ -110,7 +110,7 @@
 
     <string name="special_badge">Plus</string>
     <string name="special_title">Rakhsh Plus</string>
-    <string name="special_subtitle">Torrent, HLS/DASH and cloud backup arrive here later.</string>
+    <string name="special_subtitle">24h one-time links, your own cloud host and support for development; tap to see plans.</string>
 
     <string name="permission_notif_title">Allow notifications?</string>
     <string name="permission_notif_body">Rakhsh needs them to show progress and finish alerts.</string>
@@ -551,4 +551,88 @@
     <string name="update_dialog_title">New version available</string>
     <string name="update_dialog_body">Version %1$s of Rakhsh is on Cafe Bazaar. Update from there to get the latest fixes.</string>
     <string name="update_later">Later</string>
+
+    <!-- Download detail: connection map and collapsible part grid -->
+    <string name="detail_map_done">Done</string>
+    <string name="detail_map_active">Downloading</string>
+    <string name="detail_map_waiting">Waiting</string>
+    <string name="detail_parts_show">Part details</string>
+    <string name="detail_parts_hide">Hide part details</string>
+
+    <!-- Cloud host: one-time 24h link from a finished download -->
+    <string name="cloud_share_title">24-hour one-time link</string>
+    <string name="cloud_share_hint">The file is uploaded to your cloud host; the link lives for 24 hours or until the first download.</string>
+    <string name="cloud_share_action">Create 24h link</string>
+    <string name="cloud_share_uploading">Uploading… %1$d%%</string>
+    <string name="cloud_share_linking">Creating link…</string>
+    <string name="cloud_share_ready">Link is ready</string>
+    <string name="cloud_share_expires">Valid until %1$s</string>
+    <string name="cloud_share_one_use">Downloadable once</string>
+    <string name="cloud_share_copy">Copy link</string>
+    <string name="cloud_share_send">Share</string>
+    <string name="cloud_share_copied">Link copied</string>
+    <string name="cloud_share_retry">Try again</string>
+    <string name="cloud_share_again">New link</string>
+    <string name="cloud_share_failed">Couldn’t create the link.</string>
+    <string name="cloud_fail_no_host">Set the cloud host address in settings first.</string>
+    <string name="cloud_fail_missing">The file could not be found on the phone.</string>
+    <string name="cloud_fail_auth">The host rejected the access key.</string>
+    <string name="cloud_fail_too_large">The file is larger than the host allows.</string>
+    <string name="cloud_fail_server">The host returned an error. Try again later.</string>
+    <string name="cloud_fail_network">Could not reach the host.</string>
+    <string name="cloud_setup_host">Host settings</string>
+    <string name="cloud_locked_hint">Cloud upload and 24h links are part of Rakhsh Plus.</string>
+    <string name="cloud_locked_cta">See Rakhsh Plus</string>
+
+    <!-- Rakhsh Plus subscription -->
+    <string name="premium_title">Rakhsh Plus</string>
+    <string name="premium_subtitle">24h links, cloud host and support for Rakhsh</string>
+    <string name="premium_active">Plus is active</string>
+    <string name="premium_inactive">No active Plus subscription</string>
+    <string name="premium_checking">Checking subscription…</string>
+    <string name="premium_plan_monthly">Monthly</string>
+    <string name="premium_plan_monthly_desc">Renews every month</string>
+    <string name="premium_plan_yearly">Yearly</string>
+    <string name="premium_plan_yearly_desc">Best value; renews every year</string>
+    <string name="premium_price_unknown">Price on Cafe Bazaar</string>
+    <string name="premium_price_hint">The final price is shown on Cafe Bazaar’s checkout page.</string>
+    <string name="premium_subscribe">Pay with Cafe Bazaar</string>
+    <string name="premium_purchasing">Opening Bazaar checkout…</string>
+    <string name="premium_verify">Check subscription again</string>
+    <string name="premium_bazaar_hint">Payment goes through Cafe Bazaar and the subscription renews automatically; cancel anytime from Bazaar’s subscriptions.</string>
+    <string name="premium_features_title">Why Rakhsh Plus?</string>
+    <string name="premium_feature_links_title">24-hour one-time links</string>
+    <string name="premium_feature_links_desc">Share any finished download with a secure single-use link that expires after 24 hours or the first download.</string>
+    <string name="premium_feature_host_title">Your own download host</string>
+    <string name="premium_feature_host_desc">Upload to your own server with high capacity, no third-party service involved.</string>
+    <string name="premium_feature_support_title">Support development</string>
+    <string name="premium_feature_support_desc">Every subscription keeps Rakhsh and its future updates going.</string>
+    <string name="premium_cloud_section">Cloud host</string>
+    <string name="premium_cloud_configured">Host is configured</string>
+    <string name="premium_cloud_not_configured">No host configured yet</string>
+    <string name="premium_notice_activated">Subscription active. Thank you!</string>
+    <string name="premium_notice_restored">Subscription is active.</string>
+    <string name="premium_notice_not_active">No active subscription found.</string>
+    <string name="premium_notice_canceled">Payment was canceled.</string>
+    <string name="premium_notice_failed">Payment failed. Try again.</string>
+    <string name="premium_notice_unavailable">In-app payment only works in the Cafe Bazaar build.</string>
+    <string name="premium_plans_title">Choose a plan</string>
+    <string name="premium_bazaar_missing">Subscription sales are not configured for this build yet.</string>
+    <string name="premium_active_note">Active until you cancel it in Cafe Bazaar.</string>
+    <string name="premium_none_yet">No plans received from Cafe Bazaar yet; prices appear here once the Bazaar panel is set up.</string>
+
+    <!-- Cloud host settings -->
+    <string name="cloud_settings_title">Cloud host</string>
+    <string name="cloud_settings_url">Host address</string>
+    <string name="cloud_settings_url_ph">https://dl.example.com</string>
+    <string name="cloud_settings_token">Access key</string>
+    <string name="cloud_settings_hint">This is your own server. Get the address and key from the server/ guide; they are stored on this phone only.</string>
+    <string name="cloud_settings_save">Save</string>
+    <string name="cloud_settings_saved">Saved</string>
+    <string name="cloud_settings_test">Test connection</string>
+    <string name="cloud_settings_testing">Testing connection…</string>
+    <string name="cloud_settings_ok">Connected to the host.</string>
+    <string name="cloud_settings_failed">Connection failed. Check the address and key.</string>
+    <string name="menu_cloud_summary">Upload server address and key for 24h links</string>
+    <string name="menu_premium_summary">Plus subscription paid through Cafe Bazaar</string>
 </resources>
