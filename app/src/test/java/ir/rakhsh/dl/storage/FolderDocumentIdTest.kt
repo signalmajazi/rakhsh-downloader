@@ -29,6 +29,14 @@ class FolderDocumentIdTest {
     }
 
     @Test
+    fun `a folder on a removable volume keeps that volume`() {
+        assertEquals(
+            "1AEF-3C04:Download/Rakhsh",
+            folderDocumentId("Download/Rakhsh", "1AEF-3C04"),
+        )
+    }
+
+    @Test
     fun `parent steps one folder up`() {
         assertEquals("primary:Download/Rakhsh", parentDocumentId("primary:Download/Rakhsh/Video"))
         assertEquals("primary:Download", parentDocumentId("primary:Download/Rakhsh"))

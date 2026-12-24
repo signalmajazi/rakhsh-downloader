@@ -86,6 +86,24 @@ object FileActions {
                 )
         }
 
+    /**
+     * The file itself as an external-storage document URI, passed along as the initial
+     * selection so the folder opens at that exact file instead of at its first entry.
+     */
+    fun fileDocumentUri(context: Context, entity: DownloadEntity): Uri? {
+        val ref = folderRef(context, entity) ?: return null
+        val name = ref.fileName
+        if (name.isBlank()) return null
+        val docId = if (ref.relativePath.isBlank()) {
+            "${ref.volume}:$name"
+        } else {
+            "${ref.volume}:${ref.relativePath}/$name"
+        }
+        return runCatching {
+            DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE_AUTHORITY, docId)
+        }.getOrNull()
+    }
+
     // ---- opening ----------------------------------------------------------
 
     /**
@@ -141,31 +159,45 @@ object FileActions {
     /**
      * Opens the folder that holds the file.
      *
-     * Android has no single "reveal in folder" intent, so four shapes are tried in order of
-     * how well they land on a real file manager: the folder as a document, the system picker
-     * pointed at that folder, the same folder through the file managers that publish their
-     * own browse action, and finally copying the path so the user can paste it.
+     * Android has no single "reveal in folder" intent. The system file manager (DocumentsUI /
+     * Files by Google) accepts a directory document URI together with the file's own document
+     * URI as the initial selection, so the folder opens at the exact file and the user can tap
+     * it there to install (an APK cannot be handed to the installer without
+     * REQUEST_INSTALL_PACKAGES). File managers with their own browse action and a plain
+     * absolute path are tried after that, and copying the path is the last resort.
+     *
+     * The document-picker fallback from older versions is gone on purpose: it returned the
+     * file to Rakhsh instead of installing it, which made tapping the APK do nothing.
      */
     fun showInFolder(context: Context, entity: DownloadEntity): FileActionResult {
         val folder = folderDocumentUri(context, entity)
-        val absolute = absolutePath(context, entity)
+        val fileDoc = fileDocumentUri(context, entity)
 
-        // 1. DocumentsUI / Files by Google: a folder URI with the directory type.
+        // 1. DocumentsUI / Files by Google: the folder, with the file selected if we know it.
         if (folder != null) {
-            folderIntent(context, entity)?.let { intent ->
-                if (launch(context, intent)) return FileActionResult.Done
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(folder, DIRECTORY_MIME)
+                .addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
+                )
+            if (fileDoc != null) {
+                intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, fileDoc)
             }
-
-            // 2. The standard storage picker, opened at the folder instead of its root.
-            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("*/*")
-                .putExtra(DocumentsContract.EXTRA_INITIAL_URI, folder)
-            if (launch(context, picker)) return FileActionResult.Done
+            if (launch(context, intent)) return FileActionResult.Done
         }
 
-        // 3. File managers that accept an absolute path in their own browse action.
+        val absolute = absolutePath(context, entity)
         if (absolute != null) {
+            val parent = File(absolute).parent
+            if (parent != null) {
+                // 2. File managers that understand the old "resource/folder" content type.
+                val folderView = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(Uri.fromFile(File(parent)), "resource/folder")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (launch(context, folderView)) return FileActionResult.Done
+            }
+
+            // 3. File managers that accept an absolute path in their own browse action.
             for (intent in pathBrowsers(absolute)) {
                 if (launch(context, intent)) return FileActionResult.Done
             }
@@ -252,31 +284,114 @@ object FileActions {
         val tree = entity.treeUri
         if (!tree.isNullOrBlank()) {
             val treeUri = runCatching { Uri.parse(tree) }.getOrNull()
-            val docId = entity.treePath
+            // The created file's own document id tells us its real folder. Without it, the
+            // tree root is the folder the download was written into (not its parent).
+            val fileDocId = entity.treePath
                 ?.let { runCatching { DocumentsContract.getDocumentId(Uri.parse(it)) }.getOrNull() }
-                ?: treeUri?.let { runCatching { DocumentsContract.getTreeDocumentId(it) }.getOrNull() }
-            if (treeUri != null && docId != null) {
-                return runCatching {
-                    DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocumentId(docId))
-                }.getOrNull()
+            val treeDocId = treeUri?.let { runCatching { DocumentsContract.getTreeDocumentId(it) }.getOrNull() }
+            if (treeUri != null) {
+                val docId = fileDocId?.let { parentDocumentId(it) } ?: treeDocId
+                if (docId != null) {
+                    return runCatching {
+                        DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+                    }.getOrNull()
+                }
             }
         }
 
-        val path = entity.localPath ?: return null
-        val relative = if (path.startsWith("content:")) {
-            relativePathOf(context, Uri.parse(path))
-        } else {
-            runCatching {
-                val root = android.os.Environment.getExternalStorageDirectory()
-                File(path).parentFile?.relativeTo(root)?.path
-            }.getOrNull()
-        }
-
-        val docId = folderDocumentId(relative.orEmpty()) ?: return null
+        val ref = folderRef(context, entity) ?: return null
+        val docId = folderDocumentId(ref.relativePath, ref.volume) ?: return null
         return runCatching {
             DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE_AUTHORITY, docId)
         }.getOrNull()
     }
+
+    /**
+     * Resolves the containing folder as (storage volume, folder path inside it, file name).
+     * MediaStore rows know both the volume and the relative folder; plain file paths are
+     * matched against the mounted storage roots, so an SD-card download resolves to that
+     * card's volume instead of wrongly claiming "primary:".
+     */
+    private fun folderRef(context: Context, entity: DownloadEntity): FolderRef? {
+        val path = entity.localPath ?: return null
+        if (path.startsWith("content:")) {
+            val uri = runCatching { Uri.parse(path) }.getOrNull() ?: return null
+            val relative = relativePathOf(context, uri)?.trim('/') ?: return null
+            val volume = mediaVolumeOf(context, uri)
+            val name = displayNameOf(context, uri) ?: entity.fileName
+            return FolderRef(volume = volume, relativePath = relative, fileName = name)
+        }
+
+        val file = File(path)
+        val parent = file.parentFile ?: return null
+        val match = storageRoots(context)
+            .map { (root, volume) -> root to volume }
+            .filter { (root, _) -> parent.absolutePath == root || parent.absolutePath.startsWith("$root/") }
+            .maxByOrNull { (root, _) -> root.length }
+            ?: return null
+        val relative = parent.absolutePath
+            .removePrefix(match.first)
+            .trim('/')
+        return FolderRef(volume = match.second, relativePath = relative, fileName = file.name)
+    }
+
+    /** "primary" for internal storage, or the SD-card volume id MediaStore/DocumentsUI use. */
+    private fun mediaVolumeOf(context: Context, uri: Uri): String {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching {
+                context.contentResolver.query(
+                    uri,
+                    arrayOf(MediaStore.MediaColumns.VOLUME_NAME),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val index = cursor.getColumnIndex(MediaStore.MediaColumns.VOLUME_NAME)
+                        if (index >= 0) {
+                            val volume = cursor.getString(index)?.takeIf { it.isNotBlank() }
+                            if (volume != null) {
+                                return if (volume == MediaStore.VOLUME_EXTERNAL_PRIMARY) "primary" else volume
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val segment = runCatching { uri.pathSegments.firstOrNull() }.getOrNull()
+        return when {
+            segment == null || segment == "external" || segment == "external_primary" -> "primary"
+            else -> segment
+        }
+    }
+
+    /** Mounted shared-storage roots and the document-id volume they correspond to. */
+    private fun storageRoots(context: Context): List<Pair<String, String>> {
+        val roots = LinkedHashMap<String, String>()
+        val primary = runCatching { android.os.Environment.getExternalStorageDirectory() }.getOrNull()
+        if (primary != null) {
+            roots[primary.absolutePath.trimEnd('/')] = "primary"
+            runCatching { primary.canonicalPath.trimEnd('/') }.getOrNull()?.let { roots[it] = "primary" }
+        }
+        runCatching { context.getExternalFilesDirs(null) }.getOrNull()
+            ?.filterNotNull()
+            ?.forEach { dir ->
+                // /storage/<volume>/Android/data/<pkg>/files -> /storage/<volume>
+                val marker = "/Android/data/"
+                val text = dir.absolutePath
+                val cut = text.indexOf(marker)
+                if (cut > 0) {
+                    val root = text.substring(0, cut)
+                    val isPrimary = primary != null &&
+                        (root == primary.absolutePath || root == runCatching { primary.canonicalPath }.getOrNull())
+                    val volume = if (isPrimary) "primary" else root.substringAfterLast('/')
+                    roots.putIfAbsent(root, volume)
+                }
+            }
+        return roots.map { it.key to it.value }
+    }
+
+    private data class FolderRef(val volume: String, val relativePath: String, val fileName: String)
 
     private fun copyFolderPath(context: Context, entity: DownloadEntity): FileActionResult {
         copy(context, locationLabel(context, entity))
@@ -423,14 +538,15 @@ object FileActions {
  * document id DocumentsUI wants ("primary:Download/Rakhsh/Video"). Pure string work, so it
  * is unit-testable without an Android device.
  */
-internal fun folderDocumentId(relativePath: String): String? {
+internal fun folderDocumentId(relativePath: String, volume: String = "primary"): String? {
     val normalized = relativePath.trim('/')
     if (normalized.isBlank()) return null
-    return if (normalized.startsWith("Download")) {
-        "primary:$normalized"
+    val folder = if (normalized.startsWith("Download")) {
+        normalized
     } else {
-        "primary:Download/$normalized"
+        "Download/$normalized"
     }
+    return "$volume:$folder"
 }
 
 /** Steps one folder up inside a document id; the volume root stays at "primary:". */

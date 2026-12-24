@@ -20,12 +20,19 @@
             <data android:mimeType="*/*" />
         </intent>
         <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="vnd.android.document/directory" />
+        </intent>
+        <intent>
             <action android:name="android.intent.action.OPEN_DOCUMENT" />
         </intent>
         <intent>
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="*/*" />
         </intent>
+        <intent><action android:name="com.mixplorer.ACTION_OPEN_FOLDER" /></intent>
+        <intent><action android:name="nextapp.fx.action.BROWSE" /></intent>
+        <intent><action android:name="com.amaze.filemanager.OPEN_FOLDER" /></intent>
     </queries>
 
     <application
