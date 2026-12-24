@@ -167,7 +167,7 @@ fun DetailScreen(
     Scaffold(
                 containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
             SoftTopBar {
                 SoftIconButton(

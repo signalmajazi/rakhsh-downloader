@@ -191,14 +191,13 @@ fun AddDownloadSheet(
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Image(
                     painter = painterResource(R.drawable.ic_launcher_store),
                     contentDescription = null,
@@ -221,7 +220,14 @@ fun AddDownloadSheet(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
+            ) {
+            Spacer(Modifier.height(4.dp))
 
             OutlinedTextField(
                 value = url,
@@ -518,35 +524,51 @@ fun AddDownloadSheet(
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
+            }
 
-            SoftPrimaryButton(
-                text = if (linkCount > 1) {
-                    stringResource(R.string.add_start_many, linkCount)
-                } else {
-                    stringResource(R.string.add_start)
-                },
-                icon = Icons.Rounded.Download,
-                enabled = linkCount > 0,
-                height = 54.dp,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    if (linkCount == 0) {
-                        invalid = true
-                    } else {
-                        viewModel.submit(
-                            raw = url,
-                            name = name,
-                            category = category,
-                            priority = startNow,
-                            speedLimitKbps = (limitMb * 1024).toInt(),
-                            wifiOnly = wifiOnly,
-                            chargeOnly = chargeOnly,
-                        )
-                        onDismiss()
-                    }
-                },
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .height(1.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
             )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 18.dp),
+            ) {
+                SoftPrimaryButton(
+                    text = if (linkCount > 1) {
+                        stringResource(R.string.add_start_many, linkCount)
+                    } else {
+                        stringResource(R.string.add_start)
+                    },
+                    icon = Icons.Rounded.Download,
+                    enabled = linkCount > 0,
+                    height = 54.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        if (linkCount == 0) {
+                            invalid = true
+                        } else {
+                            viewModel.submit(
+                                raw = url,
+                                name = name,
+                                category = category,
+                                priority = startNow,
+                                speedLimitKbps = (limitMb * 1024).toInt(),
+                                wifiOnly = wifiOnly,
+                                chargeOnly = chargeOnly,
+                            )
+                            onDismiss()
+                        }
+                    },
+                )
+            }
         }
     }
 }

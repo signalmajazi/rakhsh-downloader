@@ -484,6 +484,7 @@
     <string name="support_email_title">ایمیل</string>
     <string name="support_copy_email">کپی نشانی ایمیل</string>
     <string name="support_copy_email_hint">برای فرستادن از هر برنامه‌ای</string>
+    <string name="support_email_copied">نشانی ایمیل کپی شد</string>
     <string name="about_app_info">اطلاعات برنامه</string>
     <string name="about_version_label">نسخه</string>
     <string name="about_license_value">MIT</string>

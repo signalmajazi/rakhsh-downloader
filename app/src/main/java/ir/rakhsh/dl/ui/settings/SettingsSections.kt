@@ -1036,7 +1036,7 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     Scaffold(
                 containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
             SoftTopBar {
                 SoftIconButton(
@@ -1466,23 +1466,20 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     SupportRow(
                         icon = Icons.Rounded.Chat,
                         title = stringResource(R.string.support_bale_title),
-                        summary = SUPPORT_BALE_HANDLE,
                         tint = Color(0xFF0E9F94),
                         onClick = { openUrl(context, SUPPORT_BALE_URL) },
                     )
-                    SoftDivider()
+                    Spacer(Modifier.height(8.dp))
                     SupportRow(
                         icon = Icons.Rounded.Email,
                         title = stringResource(R.string.support_email_title),
-                        summary = SUPPORT_EMAIL,
                         tint = Color(0xFF2563EB),
                         onClick = { composeEmail(context, SUPPORT_EMAIL) },
                     )
-                    SoftDivider()
+                    Spacer(Modifier.height(8.dp))
                     SupportRow(
                         icon = Icons.Rounded.ContentCopy,
                         title = stringResource(R.string.support_copy_email),
-                        summary = stringResource(R.string.support_copy_email_hint),
                         tint = Color(0xFF64748B),
                         onClick = {
                             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
@@ -1490,6 +1487,11 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                             clipboard?.setPrimaryClip(
                                 android.content.ClipData.newPlainText("email", SUPPORT_EMAIL),
                             )
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.support_email_copied),
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
                         },
                     )
                 }
@@ -1604,9 +1606,8 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     }
 }
 
-/** The two ways to reach the developer; both open the right app on the phone. */
+/** The three support actions; each one is a full button with no address shown as text. */
 private const val SUPPORT_BALE_URL = "https://ble.ir/majaziwc"
-private const val SUPPORT_BALE_HANDLE = "ble.ir/majaziwc"
 private const val SUPPORT_EMAIL = "mihanp20@gmail.com"
 
 private val padding16 = PaddingValues(16.dp)
@@ -1615,28 +1616,29 @@ private val padding16 = PaddingValues(16.dp)
 private fun SupportRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
-    summary: String,
     tint: Color,
     onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ir.rakhsh.dl.ui.components.IconTile(icon = icon, tint = tint, size = 38.dp)
+        ir.rakhsh.dl.ui.components.IconTile(icon = icon, tint = tint, size = 36.dp)
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
         Icon(
             Icons.Rounded.OpenInNew,
             contentDescription = null,

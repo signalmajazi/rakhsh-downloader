@@ -484,6 +484,7 @@
     <string name="support_email_title">Email</string>
     <string name="support_copy_email">Copy email address</string>
     <string name="support_copy_email_hint">To send from any app</string>
+    <string name="support_email_copied">Email address copied</string>
     <string name="about_app_info">App information</string>
     <string name="about_version_label">Version</string>
     <string name="about_license_value">MIT</string>
