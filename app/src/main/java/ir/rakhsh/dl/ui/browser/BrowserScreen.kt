@@ -207,7 +207,7 @@ fun BrowserScreen(
                 databaseEnabled = true
                 loadWithOverviewMode = true
                 useWideViewPort = true
-                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 mediaPlaybackRequiresUserGesture = true
                 builtInZoomControls = true
                 displayZoomControls = false
@@ -215,10 +215,10 @@ fun BrowserScreen(
                 javaScriptCanOpenWindowsAutomatically = true
                 setGeolocationEnabled(false)
                 allowFileAccess = false
-                allowContentAccess = true
+                allowContentAccess = false
             }
             CookieManager.getInstance().setAcceptCookie(true)
-            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
     }
