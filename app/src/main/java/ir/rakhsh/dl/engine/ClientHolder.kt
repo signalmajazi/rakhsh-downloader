@@ -69,4 +69,12 @@ class ClientHolder(
     }
 
     fun get(): OkHttpClient = client
+
+    /**
+     * Called when the phone switches network. Sockets opened on the old network are dead even
+     * though they look open, so keep-alive entries are dropped; new requests dial fresh ones.
+     */
+    fun onNetworkChanged() {
+        runCatching { client.connectionPool.evictAll() }
+    }
 }

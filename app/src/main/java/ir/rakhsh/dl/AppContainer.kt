@@ -72,13 +72,15 @@ class AppContainer(context: Context) {
 
     private val baseClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(45, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            // A stalled socket is noticed sooner so a dropped link resumes instead of hanging.
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(20, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .followRedirects(true)
             .followSslRedirects(true)
-            .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
+            // Enough idle slots for several files running many parts each.
+            .connectionPool(ConnectionPool(32, 5, TimeUnit.MINUTES))
             .build()
     }
 
@@ -141,7 +143,10 @@ class AppContainer(context: Context) {
     val clipInbox = MutableStateFlow<String?>(null)
 
     private val networkMonitor: NetworkMonitor by lazy {
-        NetworkMonitor(appContext) { online -> manager.onNetworkChanged(online) }
+        NetworkMonitor(appContext) { online ->
+            clients.onNetworkChanged()
+            manager.onNetworkChanged(online)
+        }
     }
 
     /** Charger plug/unplug wake-up, so charging-only rows start or stop immediately. */

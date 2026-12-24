@@ -109,7 +109,7 @@ class DownloadEngine(
                 fileName = entity.fileName,
             )
         } else {
-            probe.probe(entity.url, config.userAgent)
+            probeWithRetry(entity.url, config.userAgent)
         }
         val total = probed.length.takeIf { it > 0 } ?: entity.totalBytes
         if (total <= 0) throw IOException("The server did not report a file size")
@@ -384,7 +384,7 @@ class DownloadEngine(
         onBytes: (Long) -> Unit,
     ) {
         var position = part.start + part.downloaded
-        var attempt = 0
+        var failures = 0
         val buffer = ByteArray(config.bufferSize.coerceIn(MIN_BUFFER, MAX_BUFFER))
         val maxAttempts = config.retryAttempts.coerceAtLeast(0)
 
@@ -393,6 +393,7 @@ class DownloadEngine(
             position = part.start + part.downloaded
             if (position > part.end) break
             currentCoroutineContext().ensureActive()
+            val attemptStart = position
 
             val builder = Request.Builder().url(entity.url)
             // A per-download profile wins over the global one; that is what lets a link from a
@@ -421,15 +422,51 @@ class DownloadEngine(
                     onBytes = onBytes,
                 )
                 position = next
-                attempt = 0
+                failures = 0
             } catch (write: TargetWriteException) {
                 throw write.cause ?: IOException(write.message)
             } catch (rejected: RangeRejectedException) {
                 throw rejected
             } catch (io: IOException) {
                 if (!currentCoroutineContext().isActive) throw CancellationException("Download cancelled")
-                if (++attempt > maxAttempts) throw io
-                delay(backoffMs(attempt))
+                val reached = part.start + part.downloaded
+
+                // A plain stream always starts at byte zero. Resuming it in the middle would
+                // write the head of the file over the middle of the file; when the server has
+                // no ranges the only safe retry is a clean start.
+                if (!ranges && reached > part.start) {
+                    target.reset(total)
+                    onBytes(-(reached - part.start))
+                    part.downloaded = 0
+                    position = part.start
+                }
+
+                // Progress since the last failure means the link is alive even if it keeps
+                // cutting: a flaky server that drops every few megabytes can still finish a
+                // large file. Only consecutive failures with no bytes count toward the limit.
+                val progressed = ranges && reached > attemptStart
+                if (progressed) {
+                    failures = 0
+                    delay(RECONNECT_GRACE_MS)
+                } else {
+                    if (++failures > maxAttempts) throw io
+                    delay(backoffMs(failures))
+                }
+            }
+        }
+    }
+
+    /** The first probe can hit a DNS hiccup right after a network switch; try a few times. */
+    private suspend fun probeWithRetry(url: String, userAgent: String?): ProbeResult {
+        var attempt = 0
+        while (true) {
+            try {
+                return probe.probe(url, userAgent)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (io: IOException) {
+                if (++attempt >= PROBE_ATTEMPTS) throw io
+                delay(backoffMs(attempt).coerceAtMost(4_000L))
             }
         }
     }
@@ -492,6 +529,7 @@ class DownloadEngine(
         }
         if (!res.isSuccessful) throw IOException("HTTP ${res.code}")
 
+        var limitEnd = part.end
         if (ranged) {
             if (res.code != 206) throw RangeRejectedException("The server ignored the range request")
             val header = res.header("Content-Range")
@@ -501,9 +539,19 @@ class DownloadEngine(
             if (parsed.first != startPosition) {
                 throw IOException("The server sent bytes from ${parsed.first} instead of $startPosition")
             }
+            if (parsed.second < parsed.first) {
+                throw IOException("The server sent an invalid range")
+            }
+            if (parsed.third != null && parsed.second + 1 > parsed.third) {
+                throw IOException("The server sent an invalid range")
+            }
             if (parsed.third != null && parsed.third != expectedTotal) {
                 throw IOException("The remote file size changed")
             }
+            // Some servers cap a range to a smaller slice than asked. Ending this response at
+            // the byte the server really sent lets the loop open the next slice right away
+            // instead of treating the short body as a dropped connection.
+            limitEnd = min(part.end, parsed.second)
         } else {
             if (res.code != 200) throw IOException("HTTP ${res.code}")
             val declared = res.header("Content-Length")?.toLongOrNull()
@@ -515,13 +563,13 @@ class DownloadEngine(
         val body = res.body ?: throw IOException("Empty response")
         val source = body.source()
         var position = startPosition
-        while (position <= part.end) {
+        while (position <= limitEnd) {
             // The socket is closed on cancellation; stop before writing a partial read.
             if (!currentCoroutineContext().isActive) {
                 part.downloaded = position - part.start
                 throw CancellationException("Download cancelled")
             }
-            val want = min(buffer.size.toLong(), part.end - position + 1).toInt()
+            val want = min(buffer.size.toLong(), limitEnd - position + 1).toInt()
             val read = try {
                 source.read(buffer, 0, want)
             } catch (io: IOException) {
@@ -586,6 +634,8 @@ class DownloadEngine(
         const val MIN_BUFFER = 16 * 1024
         const val MAX_BUFFER = 512 * 1024
         const val PROGRESS_INTERVAL_MS = 300L
+        const val RECONNECT_GRACE_MS = 250L
+        const val PROBE_ATTEMPTS = 3
     }
 }
 

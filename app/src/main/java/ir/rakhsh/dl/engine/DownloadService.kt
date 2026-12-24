@@ -52,6 +52,9 @@ class DownloadService : Service() {
         when (intent?.action) {
             ACTION_PAUSE_ALL -> scope.launch { manager.pauseAll() }
             ACTION_RESUME_ALL -> scope.launch { manager.resumeAll() }
+            // The system restarted a sticky service after the process was killed: pick the
+            // interrupted queue back up instead of sitting in a foreground shell doing nothing.
+            null -> manager.restore()
         }
 
         observe()

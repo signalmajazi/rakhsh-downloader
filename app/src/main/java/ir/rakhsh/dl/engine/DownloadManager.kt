@@ -23,6 +23,7 @@ import ir.rakhsh.dl.util.WaitPolicy
 import ir.rakhsh.dl.util.categoryFor
 import ir.rakhsh.dl.util.fileNameFromUrl
 import java.io.File
+import java.io.IOException
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -72,6 +73,7 @@ class DownloadManager(
     private val jobs = ConcurrentHashMap<Long, Job>()
     private val latestParts = ConcurrentHashMap<Long, List<DownloadPartEntity>>()
     private val lastPersist = ConcurrentHashMap<Long, Long>()
+    private val lastPersistParts = ConcurrentHashMap<Long, List<DownloadPartEntity>>()
     private val dbMutex = Mutex()
     private val pumpMutex = Mutex()
     private var scheduleTicker: Job? = null
@@ -99,6 +101,13 @@ class DownloadManager(
     /** True when a schedule window is currently blocking the queue. */
     private val _waitingForSchedule = MutableStateFlow(false)
     val waitingForSchedule: StateFlow<Boolean> = _waitingForSchedule.asStateFlow()
+
+    /** True when downloads are parked because the phone has no usable connection. */
+    private val _waitingForNetwork = MutableStateFlow(false)
+    val waitingForNetwork: StateFlow<Boolean> = _waitingForNetwork.asStateFlow()
+
+    /** Coalesces the burst of callbacks a Wi-Fi/cellular handover produces. */
+    private var networkJob: Job? = null
 
     fun restore() {
         scope.launch {
@@ -202,6 +211,7 @@ class DownloadManager(
         _parts.update { it - id }
         latestParts.remove(id)
         lastPersist.remove(id)
+        lastPersistParts.remove(id)
     }
 
     suspend fun pauseAll() {
@@ -306,15 +316,18 @@ class DownloadManager(
             if (_pausedAll.value) return@withLock
             val config = settings.settings.first()
             val charging = power.isCharging()
+            val online = network.isOnline()
             val unmetered = network.isUnmetered()
-            val networkAllowed = !config.wifiOnly || unmetered
+            val networkAllowed = online && (!config.wifiOnly || unmetered)
 
-            val allowed = scheduleReady(config, charging)
-            _waitingForSchedule.value = !allowed
+            val scheduleOpen = scheduleReady(config, charging)
+            val allowed = scheduleOpen && online
+            _waitingForSchedule.value = !scheduleOpen
+            _waitingForNetwork.value = !online
 
             if (!allowed) {
-                // Window closed: stop running jobs but keep them queued, not user-paused, so
-                // they continue by themselves when the window opens.
+                // Window closed or no connection: stop running jobs but keep them queued, not
+                // user-paused, so they continue by themselves when the window or network opens.
                 parkIneligibleLocked(unmetered, charging, networkAllowed, all = true)
                 return@withLock
             }
@@ -340,12 +353,20 @@ class DownloadManager(
     }
 
     fun onNetworkChanged(online: Boolean) {
-        scope.launch {
+        networkJob?.cancel()
+        networkJob = scope.launch {
+            // A handover fires several callbacks in a few milliseconds (lost, available,
+            // capabilities); act once on the final state instead of thrashing the queue.
+            delay(NETWORK_DEBOUNCE_MS)
+            _waitingForNetwork.value = !online
             val config = settings.settings.first()
-            if (online && config.autoResume) {
+            if (!online) {
+                parkIneligible()
+            } else if (config.autoResume) {
                 pump()
             } else {
-                // Even without automatic resume, losing Wi-Fi must stop a Wi-Fi-only job.
+                // Without automatic resume the queue still stops if it is no longer allowed
+                // (for example a Wi-Fi-only row after the handover to cellular).
                 parkIneligible()
             }
         }
@@ -362,8 +383,10 @@ class DownloadManager(
         pumpMutex.withLock {
             val config = settings.settings.first()
             val charging = power.isCharging()
+            val online = network.isOnline()
             val unmetered = network.isUnmetered()
-            val networkAllowed = !config.wifiOnly || unmetered
+            _waitingForNetwork.value = !online
+            val networkAllowed = online && (!config.wifiOnly || unmetered)
             parkIneligibleLocked(
                 unmetered = unmetered,
                 charging = charging,
@@ -408,6 +431,7 @@ class DownloadManager(
         _parts.update { it - id }
         latestParts.remove(id)
         lastPersist.remove(id)
+        lastPersistParts.remove(id)
     }
 
     private fun DownloadEntity.isPending(): Boolean =
@@ -520,7 +544,9 @@ class DownloadManager(
                 val now = System.currentTimeMillis()
                 val last = lastPersist[entity.id] ?: 0L
                 if (now - last < PERSIST_INTERVAL_MS) return
+                if (lastPersistParts[entity.id] == parts) return
                 lastPersist[entity.id] = now
+                lastPersistParts[entity.id] = parts
 
                 withContext(NonCancellable) {
                     dbMutex.withLock {
@@ -554,35 +580,84 @@ class DownloadManager(
                 }
             }
 
-            val result = engine.run(
-                entity = entity,
-                savedParts = saved,
-                config = EngineConfig(
-                    connections = config.connectionsPerDownload,
-                    smartSplit = config.smartSplit,
-                    speedLimitBps = (entity.speedLimitKbps.takeIf { it > 0 }
-                        ?: config.speedLimitKbps).toLong() * 1024L,
-                    retryAttempts = config.retryAttempts,
-                    bufferSize = config.bufferSizeKb * 1024,
-                    userAgent = config.userAgent,
-                    partSizeBytes = config.partSizeKb * 1024L,
-                    backgroundSpeedLimitBps = config.backgroundSpeedLimitKbps * 1024L,
-                    isForeground = { foreground.isForeground },
-                ),
-                callbacks = callbacks,
-            )
+            var result: EngineResult? = null
+            var entityForRun = entity
+            var savedForRun = saved
+            var lastBest = saved.sumOf { it.downloaded }
+            var failedRounds = 0
+
+            while (result == null) {
+                try {
+                    result = engine.run(
+                        entity = entityForRun,
+                        savedParts = savedForRun,
+                        config = EngineConfig(
+                            connections = config.connectionsPerDownload,
+                            smartSplit = config.smartSplit,
+                            speedLimitBps = (entityForRun.speedLimitKbps.takeIf { it > 0 }
+                                ?: config.speedLimitKbps).toLong() * 1024L,
+                            retryAttempts = config.retryAttempts,
+                            bufferSize = config.bufferSizeKb * 1024,
+                            userAgent = config.userAgent,
+                            partSizeBytes = config.partSizeKb * 1024L,
+                            backgroundSpeedLimitBps = config.backgroundSpeedLimitKbps * 1024L,
+                            isForeground = { foreground.isForeground },
+                        ),
+                        callbacks = callbacks,
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    // The engine already retried inside the part. Reaching here means the link
+                    // was unusable for a while; save the exact slices before deciding what to do.
+                    val parts = latestParts[entity.id] ?: savedForRun
+                    persistPartsSlices(entity.id, parts, entity.totalBytes)
+
+                    val temporary = ErrorCodes.isTransient(error)
+                    if (!temporary || !config.autoResume) throw error
+
+                    if (!network.isOnline()) {
+                        // No connection at all: go back to the queue instead of failing. The
+                        // network callback starts it again the moment the link is back.
+                        withContext(NonCancellable) {
+                            dbMutex.withLock {
+                                runCatching { dao.updateStatus(entity.id, DownloadStatus.QUEUED, null) }
+                            }
+                        }
+                        _waitingForNetwork.value = true
+                        return
+                    }
+
+                    val downloaded = parts.sumOf { it.downloaded }
+                    // Bytes saved during this round mean the link works, only badly. Only
+                    // rounds that moved nothing count toward giving up.
+                    failedRounds = if (downloaded > lastBest) 0 else failedRounds + 1
+                    lastBest = downloaded
+                    if (failedRounds > MAX_RECONNECT_ROUNDS) throw error
+
+                    delay(reconnectDelayMs(failedRounds))
+                    // Reload so the next round resumes into the same file with the metadata
+                    // the engine learned (path, etag) during the previous attempt.
+                    entityForRun = dao.getById(entity.id) ?: entityForRun
+                    savedForRun = latestParts[entity.id] ?: dao.parts(entity.id)
+                }
+            }
+
+            val finished = result ?: throw IOException("The download did not finish complete")
+            val finalName = entityForRun.fileName
+            val finalMime = entityForRun.mimeType
 
             withContext(NonCancellable) {
                 dbMutex.withLock {
-                    runCatching { dao.insertParts(result.parts) }
+                    runCatching { dao.insertParts(finished.parts) }
                     val marked = runCatching {
-                        dao.markCompleted(entity.id, result.location, System.currentTimeMillis())
+                        dao.markCompleted(entity.id, finished.location, System.currentTimeMillis())
                     }.isSuccess
                     if (marked) {
                         settled.set(true)
                         if (!entity.treeUri.isNullOrBlank()) {
                             runCatching {
-                                dao.updateTree(entity.id, entity.treeUri, result.location)
+                                dao.updateTree(entity.id, entity.treeUri, finished.location)
                             }
                         }
                     }
@@ -591,17 +666,17 @@ class DownloadManager(
             // A notification problem must never turn a finished file back into "failed".
             runCatching {
                 notifier.notifyCompleted(
-                    fileName = entity.fileName,
-                    size = result.totalBytes,
+                    fileName = finalName,
+                    size = finished.totalBytes,
                     sound = config.sound,
                     vibrate = config.vibrate,
-                    location = result.location,
-                    mimeType = entity.mimeType,
+                    location = finished.location,
+                    mimeType = finalMime,
                     openFile = config.openAfterComplete,
                     downloadId = entity.id,
                 )
             }
-            _completed.tryEmit(FinishedDownload(entity.id, entity.fileName, result.totalBytes))
+            _completed.tryEmit(FinishedDownload(entity.id, finalName, finished.totalBytes))
         } catch (cancelled: CancellationException) {
             val parts = latestParts[entity.id]
             withContext(NonCancellable) {
@@ -652,7 +727,33 @@ class DownloadManager(
             _parts.update { it - entity.id }
             latestParts.remove(entity.id)
             lastPersist.remove(entity.id)
+            lastPersistParts.remove(entity.id)
         }
+    }
+
+    /** Checkpoints the current slice table so a resume after a drop starts from the exact byte. */
+    private suspend fun persistPartsSlices(id: Long, parts: List<DownloadPartEntity>, fallbackTotal: Long) {
+        withContext(NonCancellable) {
+            dbMutex.withLock {
+                runCatching {
+                    if (parts.isNotEmpty()) {
+                        dao.insertParts(parts)
+                        dao.updateProgressOnly(
+                            id = id,
+                            downloaded = parts.sumOf { it.downloaded },
+                            total = parts.maxOfOrNull { it.end + 1 } ?: fallbackTotal,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /** Short pause after a round that made progress; longer backoff when nothing moved. */
+    private fun reconnectDelayMs(failedRounds: Int): Long {
+        if (failedRounds <= 0) return RECONNECT_GRACE_MS
+        val slot = (failedRounds - 1).coerceIn(0, 3)
+        return (RECONNECT_BASE_MS shl slot).coerceAtMost(RECONNECT_MAX_MS)
     }
 
     /** Finishes a streaming download with the same completion path as a plain file. */
@@ -829,6 +930,11 @@ class DownloadManager(
     private companion object {
         const val PERSIST_INTERVAL_MS = 2_000L
         const val SCHEDULE_TICK_MS = 60_000L
+        const val NETWORK_DEBOUNCE_MS = 350L
+        const val MAX_RECONNECT_ROUNDS = 5
+        const val RECONNECT_GRACE_MS = 500L
+        const val RECONNECT_BASE_MS = 1_500L
+        const val RECONNECT_MAX_MS = 10_000L
     }
 }
 

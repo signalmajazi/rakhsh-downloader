@@ -429,7 +429,9 @@ private class ChannelTarget(
     override fun close() {
         if (closed) return
         closed = true
-        runCatching { channel.force(true) }
+        // Pausing or cancelling only hands the file back to the OS; the page cache keeps the
+        // written bytes and the next resume reads them right back. Forcing a full fsync here
+        // made every pause feel frozen for no benefit.
         runCatching { channel.close() }
         onClose()
     }
