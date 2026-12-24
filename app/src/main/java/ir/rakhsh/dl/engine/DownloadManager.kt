@@ -578,7 +578,14 @@ class DownloadManager(
                     val marked = runCatching {
                         dao.markCompleted(entity.id, result.location, System.currentTimeMillis())
                     }.isSuccess
-                    if (marked) settled.set(true)
+                    if (marked) {
+                        settled.set(true)
+                        if (!entity.treeUri.isNullOrBlank()) {
+                            runCatching {
+                                dao.updateTree(entity.id, entity.treeUri, result.location)
+                            }
+                        }
+                    }
                 }
             }
             // A notification problem must never turn a finished file back into "failed".
@@ -668,6 +675,9 @@ class DownloadManager(
                         path = stream.location,
                     )
                     dao.markCompleted(entity.id, stream.location, System.currentTimeMillis())
+                    if (!stream.treeUri.isNullOrBlank()) {
+                        dao.updateTree(entity.id, stream.treeUri, stream.treePath ?: stream.location)
+                    }
                 }
             }
         }
@@ -691,6 +701,8 @@ class DownloadManager(
         val location: String,
         val size: Long,
         val mimeType: String,
+        val treeUri: String? = null,
+        val treePath: String? = null,
     )
 
     /**
@@ -789,6 +801,8 @@ class DownloadManager(
                 location = handle.location,
                 size = total,
                 mimeType = mime,
+                treeUri = handle.treeUri,
+                treePath = handle.treePath,
             )
         } finally {
             // The merged copy lives in cache; leaving it behind would grow the cache forever.

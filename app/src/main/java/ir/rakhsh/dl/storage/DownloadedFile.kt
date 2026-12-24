@@ -170,16 +170,17 @@ object FileActions {
      * file to Rakhsh instead of installing it, which made tapping the APK do nothing.
      */
     fun showInFolder(context: Context, entity: DownloadEntity): FileActionResult {
-        val folder = folderDocumentUri(context, entity)
         val fileDoc = fileDocumentUri(context, entity)
+        val folders = folderCandidates(context, entity)
 
         // 1. DocumentsUI / Files by Google: the folder, with the file selected if we know it.
-        if (folder != null) {
+        // No URI grant is attached on purpose: file managers already have access to shared
+        // storage, while an app without storage permission cannot grant an externalstorage
+        // URI and startActivity throws SecurityException. That throw was why every attempt
+        // fell through to "folder path copied".
+        for (folder in folders) {
             val intent = Intent(Intent.ACTION_VIEW)
                 .setDataAndType(folder, DIRECTORY_MIME)
-                .addFlags(
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
-                )
             if (fileDoc != null) {
                 intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, fileDoc)
             }
@@ -188,22 +189,38 @@ object FileActions {
 
         val absolute = absolutePath(context, entity)
         if (absolute != null) {
-            val parent = File(absolute).parent
-            if (parent != null) {
-                // 2. File managers that understand the old "resource/folder" content type.
-                val folderView = Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(Uri.fromFile(File(parent)), "resource/folder")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (launch(context, folderView)) return FileActionResult.Done
-            }
-
-            // 3. File managers that accept an absolute path in their own browse action.
+            // 2. File managers that accept an absolute path in their own browse action.
             for (intent in pathBrowsers(absolute)) {
                 if (launch(context, intent)) return FileActionResult.Done
+            }
+
+            // 3. Legacy "resource/folder" views; harmless when no app claims them.
+            val parent = File(absolute).parent
+            if (parent != null) {
+                val folderView = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(Uri.fromFile(File(parent)), "resource/folder")
+                if (launch(context, folderView)) return FileActionResult.Done
             }
         }
 
         return copyFolderPath(context, entity)
+    }
+
+    /** Every plausible document URI for the file's folder, most specific first. */
+    private fun folderCandidates(context: Context, entity: DownloadEntity): List<Uri> {
+        val found = LinkedHashSet<Uri>()
+        folderDocumentUri(context, entity)?.let { found += it }
+
+        // The tree grant may point elsewhere, while the file's actual path under shared
+        // storage is still known; having both means one of them will land.
+        val ref = folderRef(context, entity)
+        val docId = ref?.let { folderDocumentId(it.relativePath, it.volume) }
+        if (docId != null) {
+            runCatching {
+                found += DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE_AUTHORITY, docId)
+            }
+        }
+        return found.toList()
     }
 
     /** Browse intents published by the file managers people actually install. */

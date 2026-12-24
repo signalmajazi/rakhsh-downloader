@@ -62,6 +62,9 @@ interface DownloadDao {
     )
     suspend fun markCompleted(id: Long, path: String, completedAt: Long)
 
+    @Query("UPDATE downloads SET treeUri = :treeUri, treePath = :treePath WHERE id = :id")
+    suspend fun updateTree(id: Long, treeUri: String?, treePath: String?)
+
     @Query("UPDATE downloads SET fileName = :name, mimeType = :mime, totalBytes = :total, " +
         "etag = :etag, lastModified = :lastModified, supportsRanges = :ranges, " +
         "localPath = :path WHERE id = :id")
