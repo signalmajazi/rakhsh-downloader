@@ -54,8 +54,8 @@ android {
         applicationId = "ir.rakhsh.dl"
         minSdk = 24
         targetSdk = 35
-        versionCode = 41
-        versionName = "1.10.2"
+        versionCode = 42
+        versionName = "1.11.0"
 
         resourceConfigurations += listOf("fa", "en")
         vectorDrawables.useSupportLibrary = true
