@@ -20,10 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -52,6 +52,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ir.rakhsh.dl.AppContainer
+import ir.rakhsh.dl.Features
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.data.model.DownloadRequest
 import ir.rakhsh.dl.data.prefs.AppSettings
@@ -99,7 +100,12 @@ fun RakhshNavHost(container: AppContainer) {
     val currentRoute = backStackEntry?.destination?.route
 
     val inbox by container.shareInbox.collectAsStateWithLifecycle()
-    val updatePrompt by container.updater.prompt.collectAsStateWithLifecycle()
+    // The update prompt is only watched when the store update check is built in.
+    val updatePrompt = if (Features.autoUpdate) {
+        container.updater.prompt.collectAsStateWithLifecycle().value
+    } else {
+        null
+    }
     var showAddSheet by remember { mutableStateOf(false) }
     var pendingUrl by remember { mutableStateOf("") }
 
@@ -407,10 +413,10 @@ private fun SoftBottomBar(
 ) {
     val scheme = MaterialTheme.colorScheme
     val items = listOf(
-        Triple(Routes.DOWNLOADS, Icons.Rounded.Download, R.string.tab_downloads),
-        Triple(Routes.BROWSER, Icons.Rounded.Language, R.string.tab_browser),
-        Triple(Routes.TORRENT, Icons.Rounded.Link, R.string.tab_torrent),
-        Triple(Routes.SETTINGS, Icons.Rounded.Settings, R.string.tab_settings),
+        Triple(Routes.DOWNLOADS, Icons.Outlined.Download, R.string.tab_downloads),
+        Triple(Routes.BROWSER, Icons.Outlined.Language, R.string.tab_browser),
+        Triple(Routes.TORRENT, Icons.Outlined.Link, R.string.tab_torrent),
+        Triple(Routes.SETTINGS, Icons.Outlined.Settings, R.string.tab_settings),
     )
     Column(
         modifier = Modifier

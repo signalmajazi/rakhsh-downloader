@@ -121,7 +121,14 @@ class AppContainer(context: Context) {
     val updater: UpdateCenter by lazy { UpdateCenter(updateChecker, settings, scope) }
 
     val backup: BackupManager by lazy {
-        BackupManager(appContext, settings, dao, manager, webDav, driveBackup)
+        BackupManager(
+            appContext,
+            settings,
+            dao,
+            manager,
+            webDav,
+            if (Features.driveBackup) driveBackup else null,
+        )
     }
 
     /** One-shot result of the Google Drive sign-in redirect (empty string means failure). */
@@ -163,10 +170,13 @@ class AppContainer(context: Context) {
             settings.settings.drop(1).collect { manager.pump() }
         }
         // Ask Cafe Bazaar for the latest published version in the background at start-up,
-        // then keep checking while the process is alive.
-        updater.checkOnStartup()
-        updater.startPeriodicChecks()
+        // then keep checking while the process is alive. Switched off by default.
+        if (Features.autoUpdate) {
+            updater.checkOnStartup()
+            updater.startPeriodicChecks()
+        }
         // Daily automatic backup: checks once at start and then hourly while the app lives.
+        // The Drive half is skipped by BackupManager when Drive backup is not built in.
         scope.launch {
             while (isActive) {
                 runCatching { backup.autoBackupIfDue() }
@@ -174,9 +184,11 @@ class AppContainer(context: Context) {
             }
         }
         // Restore the cached Plus entitlement before any billing round-trip happens.
-        scope.launch {
-            val stored = settings.settings.first()
-            subscription.seed(stored.subscriptionActive, stored.subscriptionProduct)
+        if (Features.subscription) {
+            scope.launch {
+                val stored = settings.settings.first()
+                subscription.seed(stored.subscriptionActive, stored.subscriptionProduct)
+            }
         }
     }
 }

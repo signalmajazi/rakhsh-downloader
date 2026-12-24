@@ -19,20 +19,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Brush
-import androidx.compose.material.icons.rounded.CloudQueue
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Policy
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material.icons.rounded.BatteryFull
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.CloudQueue
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Policy
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.BatteryFull
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -44,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +54,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ir.rakhsh.dl.AppContainer
+import ir.rakhsh.dl.Features
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.data.prefs.AppSettings
 import ir.rakhsh.dl.data.prefs.SpeedPreset
@@ -138,7 +138,7 @@ fun SettingsHomeScreen(
             item {
                 SectionHeader(
                     title = stringResource(R.string.settings_group_behaviour),
-                    icon = Icons.Rounded.Tune,
+                    icon = Icons.Outlined.Tune,
                 )
             }
 
@@ -155,7 +155,7 @@ fun SettingsHomeScreen(
                                 settings.maxConcurrent,
                                 settings.connectionsPerDownload,
                             ),
-                            icon = Icons.Rounded.Tune, tint = Color(0xFF0E9F94),
+                            icon = Icons.Outlined.Tune, tint = MaterialTheme.colorScheme.primary,
                             onClick = { onOpen(SettingsRoutes.DOWNLOAD) },
                         )
                         MenuRowFlat(
@@ -169,25 +169,25 @@ fun SettingsHomeScreen(
                             } else {
                                 stringResource(R.string.menu_schedule_off)
                             },
-                            icon = Icons.Rounded.Schedule, tint = Color(0xFFE08A2B),
+                            icon = Icons.Outlined.Schedule, tint = MaterialTheme.colorScheme.primary,
                             onClick = { onOpen(SettingsRoutes.SCHEDULE) },
                         )
                         MenuRowFlat(
                             title = stringResource(R.string.section_appearance),
                             summary = stringResource(R.string.menu_appearance_summary),
-                            icon = Icons.Rounded.Brush, tint = Color(0xFF6D5BD0),
+                            icon = Icons.Outlined.Brush, tint = MaterialTheme.colorScheme.primary,
                             onClick = { onOpen(SettingsRoutes.APPEARANCE) },
                         )
                         MenuRowFlat(
                             title = stringResource(R.string.section_notifications),
                             summary = stringResource(R.string.menu_notifications_summary),
-                            icon = Icons.Rounded.Notifications, tint = Color(0xFFE11D48),
+                            icon = Icons.Outlined.Notifications, tint = MaterialTheme.colorScheme.primary,
                             onClick = { onOpen(SettingsRoutes.NOTIFICATIONS) },
                         )
                         MenuRowFlat(
                             title = stringResource(R.string.section_network),
                             summary = stringResource(R.string.menu_network_summary),
-                            icon = Icons.Rounded.Wifi, tint = Color(0xFF2563EB),
+                            icon = Icons.Outlined.Wifi, tint = MaterialTheme.colorScheme.primary,
                             onClick = { onOpen(SettingsRoutes.NETWORK) },
                         )
                     }
@@ -197,7 +197,7 @@ fun SettingsHomeScreen(
             item {
                 SectionHeader(
                     title = stringResource(R.string.settings_group_data),
-                    icon = Icons.Rounded.Security,
+                    icon = Icons.Outlined.Security,
                 )
             }
 
@@ -210,48 +210,52 @@ fun SettingsHomeScreen(
                         MenuRowFlat(
                             title = stringResource(R.string.section_security),
                             summary = stringResource(R.string.menu_security_summary),
-                            icon = Icons.Rounded.Security, tint = Color(0xFFDC2626),
+                            icon = Icons.Outlined.Security, tint = MaterialTheme.colorScheme.primary,
                             onClick = { onOpen(SettingsRoutes.SECURITY) },
                         )
                         MenuRowFlat(
                             title = stringResource(R.string.section_storage),
                             summary = viewModel.storageLabel,
-                            icon = Icons.Rounded.Folder, tint = Color(0xFF0891B2),
+                            icon = Icons.Outlined.Folder, tint = MaterialTheme.colorScheme.primary,
                             onClick = { onOpen(SettingsRoutes.STORAGE) },
                         )
                         MenuRowFlat(
                             title = stringResource(R.string.section_backup),
                             summary = stringResource(R.string.menu_backup_summary),
-                            icon = Icons.Rounded.CloudUpload, tint = Color(0xFF16A34A),
+                            icon = Icons.Outlined.CloudUpload, tint = MaterialTheme.colorScheme.primary,
                             onClick = { onOpen(SettingsRoutes.BACKUP) },
                         )
-                        MenuRowFlat(
-                            title = stringResource(R.string.cloud_settings_title),
-                            summary = if (settings.cloudBaseUrl.isBlank()) {
-                                stringResource(R.string.cloud_settings_url_ph)
-                            } else {
-                                settings.cloudBaseUrl
-                            },
-                            icon = Icons.Rounded.CloudQueue, tint = Color(0xFF0EA5E9),
-                            onClick = { onOpen(SettingsRoutes.CLOUD) },
-                        )
+                        if (Features.cloudHost) {
+                            MenuRowFlat(
+                                title = stringResource(R.string.cloud_settings_title),
+                                summary = if (settings.cloudBaseUrl.isBlank()) {
+                                    stringResource(R.string.cloud_settings_url_ph)
+                                } else {
+                                    settings.cloudBaseUrl
+                                },
+                                icon = Icons.Outlined.CloudQueue, tint = MaterialTheme.colorScheme.primary,
+                                onClick = { onOpen(SettingsRoutes.CLOUD) },
+                            )
+                        }
                         MenuRowFlat(
                             title = stringResource(R.string.section_privacy_policy),
                             summary = stringResource(R.string.menu_privacy_summary),
-                            icon = Icons.Rounded.Policy, tint = Color(0xFF7C3AED),
+                            icon = Icons.Outlined.Policy, tint = MaterialTheme.colorScheme.primary,
                             onClick = { onOpen(SettingsRoutes.PRIVACY) },
                         )
                         MenuRowFlat(
                             title = stringResource(R.string.section_about_support),
                             summary = stringResource(R.string.menu_about_summary),
-                            icon = Icons.Rounded.Info, tint = Color(0xFF64748B),
+                            icon = Icons.Outlined.Info, tint = MaterialTheme.colorScheme.primary,
                             onClick = { onOpen(SettingsRoutes.ABOUT) },
                         )
                     }
                 }
             }
 
-            item { PlusCard(onClick = { onOpen(SettingsRoutes.PREMIUM) }) }
+            if (Features.subscription) {
+                item { PlusCard(onClick = { onOpen(SettingsRoutes.PREMIUM) }) }
+            }
         }
     }
 }
@@ -265,17 +269,17 @@ fun PresetCard(
         SegmentOption(
             value = SpeedPreset.BATTERY,
             label = stringResource(R.string.preset_battery),
-            icon = Icons.Rounded.BatteryFull,
+            icon = Icons.Outlined.BatteryFull,
         ),
         SegmentOption(
             value = SpeedPreset.BALANCED,
             label = stringResource(R.string.preset_balanced),
-            icon = Icons.Rounded.Speed,
+            icon = Icons.Outlined.Speed,
         ),
         SegmentOption(
             value = SpeedPreset.TURBO,
             label = stringResource(R.string.preset_turbo),
-            icon = Icons.Rounded.Bolt,
+            icon = Icons.Outlined.Bolt,
         ),
     )
     val active = options.firstOrNull { it.value.matches(settings) }?.value
@@ -283,7 +287,7 @@ fun PresetCard(
     Column {
         SectionHeader(
             title = stringResource(R.string.section_preset),
-            icon = Icons.Rounded.Speed,
+            icon = Icons.Outlined.Speed,
         )
         Spacer(Modifier.height(8.dp))
         SoftCard {

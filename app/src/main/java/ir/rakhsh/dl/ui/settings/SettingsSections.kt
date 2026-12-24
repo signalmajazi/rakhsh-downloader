@@ -73,6 +73,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ir.rakhsh.dl.AppContainer
 import ir.rakhsh.dl.BuildConfig
+import ir.rakhsh.dl.Features
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.data.prefs.AccentColor
 import ir.rakhsh.dl.data.prefs.SortOrder
@@ -1186,7 +1187,7 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 }
             }
 
-            item {
+            if (Features.driveBackup) item {
                 DriveCard(
                     settings = settings,
                     busy = busy,
@@ -1345,7 +1346,12 @@ fun PasswordField(
 fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val viewModel = rememberSettingsViewModel(container)
     val context = LocalContext.current
-    val updateState by container.updater.state.collectAsStateWithLifecycle()
+    // The store update check is optional; nothing is watched or queried when it is off.
+    val updateState = if (Features.autoUpdate) {
+        container.updater.state.collectAsStateWithLifecycle().value
+    } else {
+        null
+    }
     var showReset by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
 
@@ -1504,10 +1510,10 @@ fun AboutSettingsScreen(container: AppContainer, onBack: () -> Unit) {
             }
 
             // Checks the app's Cafe Bazaar page for a newer published version.
-            item {
+            if (Features.autoUpdate) item {
                 SettingsCard(title = stringResource(R.string.update_check_title)) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        val state = updateState
+                        val state = updateState ?: UpdateState.Idle
                         val summary = when (state) {
                             UpdateState.Idle -> stringResource(R.string.update_check_hint)
                             UpdateState.Checking -> stringResource(R.string.update_checking)

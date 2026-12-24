@@ -35,6 +35,17 @@ val driveRedirectScheme = if (driveClientId.endsWith(".apps.googleusercontent.co
     "ir.rakhsh.dl"
 }
 
+// Server-backed features are off unless a build explicitly asks for them. See Features.kt.
+fun buildBoolProp(prop: String, env: String, fallback: Boolean = false): Boolean =
+    ((project.findProperty(prop) as String?)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(env)?.takeIf { it.isNotBlank() })?.equals("true", ignoreCase = true)
+        ?: fallback
+
+val enableSubscription = buildBoolProp("rakhsh.enableSubscription", "RAKHSH_ENABLE_SUBSCRIPTION")
+val enableCloudHost = buildBoolProp("rakhsh.enableCloudHost", "RAKHSH_ENABLE_CLOUD_HOST")
+val enableDriveBackup = buildBoolProp("rakhsh.enableDriveBackup", "RAKHSH_ENABLE_DRIVE_BACKUP")
+val enableAutoUpdate = buildBoolProp("rakhsh.enableAutoUpdate", "RAKHSH_ENABLE_AUTO_UPDATE")
+
 android {
     namespace = "ir.rakhsh.dl"
     compileSdk = 35
@@ -43,8 +54,8 @@ android {
         applicationId = "ir.rakhsh.dl"
         minSdk = 24
         targetSdk = 35
-        versionCode = 39
-        versionName = "1.10.0"
+        versionCode = 40
+        versionName = "1.10.1"
 
         resourceConfigurations += listOf("fa", "en")
         vectorDrawables.useSupportLibrary = true
@@ -54,7 +65,13 @@ android {
         buildConfigField("String", "SUB_SKU_YEARLY", quoted(subSkuYearly))
         buildConfigField("String", "CLOUD_BASE_URL", quoted(cloudBaseUrl))
         buildConfigField("String", "DRIVE_CLIENT_ID", quoted(driveClientId))
+        buildConfigField("boolean", "ENABLE_SUBSCRIPTION", enableSubscription.toString())
+        buildConfigField("boolean", "ENABLE_CLOUD_HOST", enableCloudHost.toString())
+        buildConfigField("boolean", "ENABLE_DRIVE_BACKUP", enableDriveBackup.toString())
+        buildConfigField("boolean", "ENABLE_AUTO_UPDATE", enableAutoUpdate.toString())
         manifestPlaceholders["driveRedirectScheme"] = driveRedirectScheme
+        // The Drive redirect entry is only registered when Drive backup is switched on.
+        manifestPlaceholders["driveOAuthEnabled"] = enableDriveBackup.toString()
     }
 
     signingConfigs {

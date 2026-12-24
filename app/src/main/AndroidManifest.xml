@@ -95,8 +95,16 @@
                     android:host="add"
                     android:scheme="rakhsh" />
             </intent-filter>
+        </activity>
 
-            <!-- Google Drive OAuth redirect; scheme comes from the configured client id -->
+        <!-- Google Drive OAuth redirect. The alias is disabled in the manifest unless the
+             Drive backup build switch is on, so the app registers no OAuth redirect while
+             that feature is off. -->
+        <activity-alias
+            android:name=".DriveRedirect"
+            android:enabled="${driveOAuthEnabled}"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -105,7 +113,7 @@
                     android:host="oauth2redirect"
                     android:scheme="${driveRedirectScheme}" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <service
             android:name=".engine.DownloadService"

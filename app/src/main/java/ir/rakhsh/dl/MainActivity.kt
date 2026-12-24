@@ -148,7 +148,7 @@ class MainActivity : FragmentActivity() {
                 when {
                     data.startsWith("rakhsh://add") -> container.shareInbox.value = ""
                     data.startsWith("magnet:", ignoreCase = true) -> container.shareInbox.value = data
-                    data.contains(":/oauth2redirect") -> {
+                    Features.driveBackup && data.contains(":/oauth2redirect") -> {
                         // Google Drive sign-in came back: finish the PKCE exchange off the main thread.
                         lifecycleScope.launch {
                             val result = container.driveBackup.completeAuthorization(data)

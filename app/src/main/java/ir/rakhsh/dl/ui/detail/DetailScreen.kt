@@ -72,6 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ir.rakhsh.dl.AppContainer
+import ir.rakhsh.dl.Features
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.cloud.CloudFailure
 import ir.rakhsh.dl.data.model.PartSlice
@@ -120,7 +121,13 @@ fun DetailScreen(
     val live by viewModel.live.collectAsStateWithLifecycle()
     val checksum by viewModel.checksum.collectAsStateWithLifecycle()
     val cloudState by viewModel.cloud.collectAsStateWithLifecycle()
-    val premium by container.subscription.state.collectAsStateWithLifecycle()
+    // One-time links need both the companion host and the Plus check; neither is built in
+    // by default, so the subscription manager is not even created when the host is off.
+    val premium = if (Features.cloudHost) {
+        container.subscription.state.collectAsStateWithLifecycle().value
+    } else {
+        null
+    }
 
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
@@ -561,16 +568,18 @@ fun DetailScreen(
                     )
                 }
 
-                Spacer(Modifier.height(16.dp))
-                CloudShareCard(
-                    premium = premium.active,
-                    state = cloudState,
-                    onStart = viewModel::createOneTimeLink,
-                    onRetry = viewModel::createOneTimeLink,
-                    onReset = viewModel::resetCloudShare,
-                    onOpenPremium = onOpenPremium,
-                    onOpenHost = onOpenCloudSettings,
-                )
+                if (Features.cloudHost) {
+                    Spacer(Modifier.height(16.dp))
+                    CloudShareCard(
+                        premium = premium?.active == true,
+                        state = cloudState,
+                        onStart = viewModel::createOneTimeLink,
+                        onRetry = viewModel::createOneTimeLink,
+                        onReset = viewModel::resetCloudShare,
+                        onOpenPremium = onOpenPremium,
+                        onOpenHost = onOpenCloudSettings,
+                    )
+                }
             }
 
             Spacer(Modifier.height(40.dp))
