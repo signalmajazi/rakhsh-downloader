@@ -224,6 +224,7 @@
     <string name="hour_less">یک ساعت زودتر</string>
     <string name="hour_more">یک ساعت دیرتر</string>
     <string name="schedule_waiting">در انتظار باز شدن بازهٔ زمانی</string>
+    <string name="network_waiting">در انتظار اتصال اینترنت</string>
     <string name="add_start_many">شروع %1$d دانلود</string>
     <string name="tab_browser">مرورگر</string>
     <string name="browser_address_hint">جست‌وجو یا آدرس سایت</string>

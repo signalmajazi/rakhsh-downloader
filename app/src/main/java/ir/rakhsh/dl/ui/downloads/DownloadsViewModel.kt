@@ -29,6 +29,7 @@ private data class QueueState(
     val parts: Map<Long, List<ir.rakhsh.dl.data.db.DownloadPartEntity>>,
     val settings: ir.rakhsh.dl.data.prefs.AppSettings,
     val waitingForSchedule: Boolean,
+    val waitingForNetwork: Boolean,
 )
 
 private data class ViewFilters(
@@ -54,6 +55,7 @@ data class DownloadsUiState(
     val sortOrder: SortOrder = SortOrder.NEWEST,
     val confirmDelete: Boolean = true,
     val waitingForSchedule: Boolean = false,
+    val waitingForNetwork: Boolean = false,
     val queuedCount: Int = 0,
     val completedCount: Int = 0,
     val completedBytes: Long = 0,
@@ -98,8 +100,9 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
             container.manager.parts,
             container.settings.settings,
             container.manager.waitingForSchedule,
-        ) { paused, liveParts, settings, waiting ->
-            QueueState(paused, liveParts, settings, waiting)
+            container.manager.waitingForNetwork,
+        ) { paused, liveParts, settings, waiting, waitingNet ->
+            QueueState(paused, liveParts, settings, waiting, waitingNet)
         },
     ) { rowsAndParts, live, filters, queue ->
         val currentFilter = filters.filter
@@ -167,6 +170,7 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
             sortOrder = settings.sortOrder,
             confirmDelete = settings.confirmDelete,
             waitingForSchedule = queue.waitingForSchedule,
+            waitingForNetwork = queue.waitingForNetwork,
             queuedCount = all.count { it.status == DownloadStatus.QUEUED },
             completedCount = completed.size,
             completedBytes = completed.sumOf { if (it.total > 0) it.total else it.downloaded },

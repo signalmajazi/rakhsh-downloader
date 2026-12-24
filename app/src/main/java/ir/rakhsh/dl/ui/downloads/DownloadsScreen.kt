@@ -486,6 +486,25 @@ fun DownloadsScreen(
                 }
             }
 
+            if (state.waitingForNetwork && !selectionMode) {
+                item(key = "network") {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.network_waiting),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
+
             if (state.waitingForSchedule && !selectionMode) {
                 item(key = "schedule") {
                     Surface(

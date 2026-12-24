@@ -63,10 +63,10 @@ enum class SpeedPreset(val concurrent: Int, val connections: Int, val bufferKb: 
 }
 
 data class AppSettings(
-    val maxConcurrent: Int = 2,
-    val connectionsPerDownload: Int = 8,
-    val retryAttempts: Int = 4,
-    val bufferSizeKb: Int = 64,
+    val maxConcurrent: Int = 3,
+    val connectionsPerDownload: Int = 16,
+    val retryAttempts: Int = 6,
+    val bufferSizeKb: Int = 128,
     val wifiOnly: Boolean = false,
     val speedLimitKbps: Int = 0,
     /** Lower cap used while the app is in the background; 0 disables the extra limit. */
@@ -207,10 +207,10 @@ class SettingsRepository(private val context: Context) {
         .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
         .map { p ->
             AppSettings(
-                maxConcurrent = p[Keys.MAX_CONCURRENT] ?: 2,
-                connectionsPerDownload = p[Keys.CONNECTIONS] ?: 8,
-                retryAttempts = p[Keys.RETRIES] ?: 4,
-                bufferSizeKb = p[Keys.BUFFER] ?: 64,
+                maxConcurrent = p[Keys.MAX_CONCURRENT] ?: 3,
+                connectionsPerDownload = p[Keys.CONNECTIONS] ?: 16,
+                retryAttempts = p[Keys.RETRIES] ?: 6,
+                bufferSizeKb = p[Keys.BUFFER] ?: 128,
                 wifiOnly = p[Keys.WIFI_ONLY] ?: false,
                 speedLimitKbps = p[Keys.SPEED_LIMIT] ?: 0,
                 backgroundSpeedLimitKbps = p[Keys.BG_SPEED_LIMIT] ?: 0,

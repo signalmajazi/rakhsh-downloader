@@ -224,6 +224,7 @@
     <string name="hour_less">One hour earlier</string>
     <string name="hour_more">One hour later</string>
     <string name="schedule_waiting">Waiting for the schedule to open</string>
+    <string name="network_waiting">Waiting for an internet connection</string>
     <string name="add_start_many">Start %1$d downloads</string>
     <string name="tab_browser">Browser</string>
     <string name="browser_address_hint">Search or type an address</string>
