@@ -54,6 +54,8 @@ data class MagnetInfo(
 
 object TorrentMetaParser {
 
+    private const val MAX_FILES = 20_000
+
     fun parse(data: ByteArray): TorrentMeta {
         val reader = BencodeReader(data)
         if (reader.peek() != 'd'.code) throw IllegalArgumentException("Not a torrent file")
@@ -87,8 +89,11 @@ object TorrentMetaParser {
         val rawName = nameBytes?.toString(Charsets.UTF_8).orEmpty()
         val name = safeName(rawName)
 
-        val pieceLength = (info["piece length"] as? Long)?.toInt() ?: 0
-        if (pieceLength <= 0) throw IllegalArgumentException("Bad piece length")
+        val pieceLengthRaw = info["piece length"] as? Long ?: 0L
+        if (pieceLengthRaw <= 0L || pieceLengthRaw > 64L * 1024L * 1024L) {
+            throw IllegalArgumentException("Bad piece length")
+        }
+        val pieceLength = pieceLengthRaw.toInt()
         val pieces = info["pieces"] as? ByteArray ?: throw IllegalArgumentException("No pieces")
         val hashes = ArrayList<ByteArray>(pieces.size / 20)
         var i = 0
@@ -100,14 +105,15 @@ object TorrentMetaParser {
         val files = ArrayList<TorrentFile>()
         val singleLength = info["length"] as? Long
         if (singleLength != null) {
-            files.add(TorrentFile(0, name, singleLength, 0))
+            files.add(TorrentFile(0, name, singleLength.coerceAtLeast(0L), 0))
         } else {
             val list = info["files"] as? List<*> ?: throw IllegalArgumentException("No files")
+            if (list.size > MAX_FILES) throw IllegalArgumentException("Too many files")
             var offset = 0L
             var index = 0
             for (entry in list) {
                 val map = entry as? Map<*, *> ?: continue
-                val length = map["length"] as? Long ?: 0L
+                val length = (map["length"] as? Long ?: 0L).coerceAtLeast(0L)
                 val pathList = ((map["path.utf-8"] as? List<*>) ?: (map["path"] as? List<*>)).orEmpty()
                 val rawPath = pathList.mapNotNull { (it as? ByteArray)?.toString(Charsets.UTF_8) }
                     .joinToString("/")

@@ -1,6 +1,8 @@
 package ir.rakhsh.dl.torrent
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import ir.rakhsh.dl.data.model.Category
 import ir.rakhsh.dl.engine.ClientHolder
@@ -87,9 +89,17 @@ class TorrentManager(
         rest.copyInto(it, 8)
     }
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    // Reading the store and restarting unfinished tasks used to happen in the constructor,
+    // which runs on the main thread the first time the Torrent tab is composed. Any slow
+    // disk read or service start there froze or crashed the tab, so it now happens off the
+    // main thread and merges with anything the user adds in the meantime.
     init {
-        load()
-        resumePending()
+        scope.launch(Dispatchers.IO) {
+            runCatching { load() }
+            runCatching { resumePending() }
+        }
     }
 
     // ---- public API ----
@@ -186,15 +196,26 @@ class TorrentManager(
     // ---- persistence ----
 
     private fun load() {
-        runCatching {
-            if (!storeFile.exists()) return
+        if (!storeFile.exists()) return
+        val stored = runCatching {
             val root = JSONArray(storeFile.readText(Charsets.UTF_8))
-            val list = ArrayList<TorrentTask>()
+            val list = LinkedHashMap<String, TorrentTask>()
             for (i in 0 until root.length()) {
                 val obj = root.optJSONObject(i) ?: continue
-                taskFromJson(obj)?.let { list.add(it) }
+                val task = taskFromJson(obj) ?: continue
+                // Old versions could write the same id twice; LazyColumn keys must be unique.
+                list.putIfAbsent(task.id, task)
             }
-            _tasks.value = list
+            list.values.toList()
+        }.getOrNull().orEmpty()
+        if (stored.isEmpty()) return
+        synchronized(stateLock) {
+            // A task added while the file was being read is newer than the stored copy.
+            val current = _tasks.value.associateBy { it.id }
+            val merged = LinkedHashMap<String, TorrentTask>()
+            stored.forEach { merged.putIfAbsent(it.id, it) }
+            current.forEach { (id, task) -> merged[id] = task }
+            _tasks.value = merged.values.toList()
         }
     }
 
@@ -348,7 +369,11 @@ class TorrentManager(
     private fun start(id: String) {
         if (jobs[id]?.isActive == true) return
         jobs[id] = scope.launch(Dispatchers.IO) { runTask(id) }
-        DownloadService.ensureRunning(context)
+        // Starting a foreground service is only legal from the main thread while the app is
+        // visible; from a background worker it throws (and used to escape as a crash).
+        mainHandler.post {
+            runCatching { DownloadService.ensureRunning(context) }
+        }
     }
 
     private suspend fun runTask(id: String) {

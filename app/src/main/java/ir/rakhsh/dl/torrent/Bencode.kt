@@ -106,49 +106,72 @@ class BencodeReader(private val data: ByteArray, var pos: Int = 0) {
 
     fun expectEnd(): Boolean = peek() == 'e'.code
 
-    fun readValue(): Any? = when (peek()) {
-        'i'.code -> readLong()
-        'l'.code -> {
-            pos++
-            val list = ArrayList<Any?>()
-            while (!expectEnd()) {
-                if (peek() == -1) throw IllegalArgumentException("Truncated list")
-                list.add(readValue())
+    fun readValue(): Any? = readValue(0)
+
+    private fun readValue(depth: Int): Any? {
+        if (depth > MAX_DEPTH) throw IllegalArgumentException("Bencode nesting too deep")
+        return when (peek()) {
+            'i'.code -> readLong()
+            'l'.code -> {
+                pos++
+                val list = ArrayList<Any?>()
+                while (!expectEnd()) {
+                    if (peek() == -1) throw IllegalArgumentException("Truncated list")
+                    list.add(readValue(depth + 1))
+                    if (list.size > MAX_ITEMS) throw IllegalArgumentException("Bencode list too large")
+                }
+                pos++
+                list
             }
-            pos++
-            list
-        }
-        'd'.code -> {
-            pos++
-            val map = LinkedHashMap<String, Any?>()
-            while (!expectEnd()) {
-                if (peek() == -1) throw IllegalArgumentException("Truncated dictionary")
-                val key = String(readBytes(), Charsets.ISO_8859_1)
-                map[key] = readValue()
+            'd'.code -> {
+                pos++
+                val map = LinkedHashMap<String, Any?>()
+                while (!expectEnd()) {
+                    if (peek() == -1) throw IllegalArgumentException("Truncated dictionary")
+                    val key = String(readBytes(), Charsets.ISO_8859_1)
+                    map[key] = readValue(depth + 1)
+                    if (map.size > MAX_ITEMS) throw IllegalArgumentException("Bencode dictionary too large")
+                }
+                pos++
+                map
             }
-            pos++
-            map
+            -1 -> throw IllegalArgumentException("Unexpected end of data")
+            else -> readBytes()
         }
-        -1 -> throw IllegalArgumentException("Unexpected end of data")
-        else -> readBytes()
     }
 
     fun readLong(): Long {
         if (peek() != 'i'.code) throw IllegalArgumentException("Expected integer")
         pos++
         val end = indexOf('e'.code, pos)
-        val value = String(data, pos, end - pos, Charsets.US_ASCII).toLong()
+        val length = end - pos
+        if (length <= 0 || length > 20) throw IllegalArgumentException("Bad integer")
+        val value = String(data, pos, length, Charsets.US_ASCII).toLongOrNull()
+            ?: throw IllegalArgumentException("Bad integer")
         pos = end + 1
         return value
     }
 
     fun readBytes(): ByteArray {
         val end = indexOf(':'.code, pos)
-        val length = String(data, pos, end - pos, Charsets.US_ASCII).toInt()
-        if (length < 0 || end + 1 + length > data.size) throw IllegalArgumentException("Truncated string")
-        val out = data.copyOfRange(end + 1, end + 1 + length)
-        pos = end + 1 + length
+        val lengthText = String(data, pos, end - pos, Charsets.US_ASCII)
+        if (lengthText.isEmpty() || lengthText.length > 10 || lengthText.any { !it.isDigit() }) {
+            throw IllegalArgumentException("Bad string length")
+        }
+        val length = lengthText.toLongOrNull()
+            ?.takeIf { it in 0..MAX_STRING }
+            ?: throw IllegalArgumentException("Bad string length")
+        val start = end + 1
+        if (start.toLong() + length > data.size) throw IllegalArgumentException("Truncated string")
+        val out = data.copyOfRange(start, start + length.toInt())
+        pos = start + length.toInt()
         return out
+    }
+
+    private companion object {
+        const val MAX_DEPTH = 32
+        const val MAX_ITEMS = 200_000
+        const val MAX_STRING = 32L * 1024L * 1024L
     }
 
     private fun indexOf(byte: Int, from: Int): Int {

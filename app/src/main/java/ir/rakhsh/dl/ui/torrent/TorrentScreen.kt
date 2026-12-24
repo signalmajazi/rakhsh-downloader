@@ -215,7 +215,9 @@ fun TorrentScreen(container: AppContainer) {
                     }
                 }
             } else {
-                items(tasks, key = { it.id }) { task ->
+                // The manager keeps ids unique; this guard covers older task files just in case,
+                // because a repeated LazyColumn key crashes the screen during layout.
+                items(tasks.distinctBy { it.id }, key = { it.id }) { task ->
                     TorrentRow(
                         task = task,
                         onPause = { container.torrents.pause(task.id) },

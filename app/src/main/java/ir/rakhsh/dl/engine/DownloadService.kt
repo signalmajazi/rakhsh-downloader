@@ -40,17 +40,26 @@ class DownloadService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // startForeground must always be called after startForegroundService, even if
+        // building the notification fails. Swallowing that failure used to leave the system
+        // to kill the app a few seconds later, so a failure now stops the service cleanly.
+        val promoted = runCatching { promoteToForeground() }.isSuccess
+        if (!promoted) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         when (intent?.action) {
             ACTION_PAUSE_ALL -> scope.launch { manager.pauseAll() }
             ACTION_RESUME_ALL -> scope.launch { manager.resumeAll() }
         }
 
-        promoteToForeground()
         observe()
         return START_STICKY
     }
 
     private fun promoteToForeground() {
+        notifier.ensureChannels()
         val live = manager.live.value
         val torrentTasks = torrents.tasks.value.filter { it.active }
         val notification = notifier.buildProgress(
@@ -61,16 +70,14 @@ class DownloadService : Service() {
             title = null,
             paused = manager.pausedAll.value,
         )
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                startForeground(
-                    Notifier.NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-                )
-            } else {
-                startForeground(Notifier.NOTIFICATION_ID, notification)
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                Notifier.NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+        } else {
+            startForeground(Notifier.NOTIFICATION_ID, notification)
         }
     }
 
