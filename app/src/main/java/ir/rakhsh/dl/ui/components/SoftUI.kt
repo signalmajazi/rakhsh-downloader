@@ -167,33 +167,33 @@ fun SectionHeader(
     }
 }
 
-/** Frosted rounded tile behind a row icon: the anchor of every list entry. */
+/**
+ * Soft mint rounded tile behind a row icon, in the same shape and accent as the NetGozar
+ * settings list: a flat pale tint with a thin border and the icon drawn in the accent at a
+ * calm size, instead of a saturated gradient block.
+ */
 @Composable
 fun IconTile(
     icon: ImageVector,
     tint: Color,
     modifier: Modifier = Modifier,
-    background: Color = tint.copy(alpha = 0.14f),
+    background: Color = tint.copy(alpha = 0.13f),
     size: Dp = 40.dp,
 ) {
-    val rounded = RoundedCornerShape(size * 0.3f)
+    val shape = RoundedCornerShape(size * 0.3f)
     Box(
         modifier = modifier
             .size(size)
-            .clip(rounded)
-            .background(
-                Brush.verticalGradient(
-                    listOf(background.copy(alpha = 0.95f), background.copy(alpha = 0.55f)),
-                ),
-            )
-            .border(1.dp, tint.copy(alpha = 0.16f), rounded),
+            .clip(shape)
+            .background(background)
+            .border(1.dp, tint.copy(alpha = 0.12f), shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(size * 0.48f),
+            modifier = Modifier.size(size * 0.5f),
         )
     }
 }
