@@ -542,10 +542,11 @@ class DownloadEngine(
             if (parsed.second < parsed.first) {
                 throw IOException("The server sent an invalid range")
             }
-            if (parsed.third != null && parsed.second + 1 > parsed.third) {
+            val headerTotal: Long? = parsed.third
+            if (headerTotal != null && parsed.second + 1 > headerTotal) {
                 throw IOException("The server sent an invalid range")
             }
-            if (parsed.third != null && parsed.third != expectedTotal) {
+            if (headerTotal != null && headerTotal != expectedTotal) {
                 throw IOException("The remote file size changed")
             }
             // Some servers cap a range to a smaller slice than asked. Ending this response at
