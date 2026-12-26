@@ -815,8 +815,8 @@ private fun CloudShareCard(
                 )
             }
             Spacer(Modifier.height(8.dp))
-            when (state) {
-                is CloudShareState.Uploading -> {
+            when {
+                state is CloudShareState.Uploading -> {
                     val done = state.fraction >= 1f
                     Text(
                         text = if (done) {
