@@ -348,7 +348,7 @@
     <string name="lock_change_pin">تغییر رمز</string>
     <string name="lock_pin_summary">۶ رقم، برای باز کردن برنامه</string>
     <string name="lock_clear_browser">پاک کردن داده‌های مرورگر</string>
-    <string name="lock_clear_browser_desc">تاریخچه و نشانک‌های مرورگر پاک شوند.</string>
+    <string name="lock_clear_browser_desc">تاریخچه، نشانک‌ها، کوکی‌ها و حافظهٔ کش مرورگر پاک شوند.</string>
     <string name="lock_clear_done">پاک شد</string>
     <string name="lock_now">قفل کردن همین حالا</string>
     <string name="lock_footer">رمز فقط به‌صورت هش ذخیره می‌شود؛ خودِ رقم‌ها جایى نگه‌داری نمی‌شوند.</string>

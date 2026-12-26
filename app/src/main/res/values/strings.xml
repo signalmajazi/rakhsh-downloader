@@ -348,7 +348,7 @@
     <string name="lock_change_pin">Change PIN</string>
     <string name="lock_pin_summary">6 digits, used to open the app</string>
     <string name="lock_clear_browser">Clear browser data</string>
-    <string name="lock_clear_browser_desc">Remove history and bookmarks.</string>
+    <string name="lock_clear_browser_desc">Remove history, bookmarks, cookies and the browser cache.</string>
     <string name="lock_clear_done">Cleared</string>
     <string name="lock_now">Lock now</string>
     <string name="lock_footer">Only a salted hash is stored; the digits themselves are never kept.</string>

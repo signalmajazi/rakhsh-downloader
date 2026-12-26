@@ -39,6 +39,7 @@ import ir.rakhsh.dl.R
 import ir.rakhsh.dl.security.PinCheck
 import ir.rakhsh.dl.security.canUseBiometric
 import ir.rakhsh.dl.ui.browser.BrowserStore
+import ir.rakhsh.dl.util.WebDataCleaner
 import ir.rakhsh.dl.ui.components.SoftPrimaryButton
 import ir.rakhsh.dl.ui.components.SoftSecondaryButton
 import ir.rakhsh.dl.ui.components.SoftSmallButton
@@ -160,6 +161,9 @@ fun SecuritySettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         onClick = {
                             browser.clearHistory()
                             browser.clearBookmarks()
+                            // Also drop WebView's HTTP cache, cookies and site storage;
+                            // otherwise the real browser data kept growing in the app folder.
+                            WebDataCleaner.clear(context)
                             cleared = true
                         },
                     )

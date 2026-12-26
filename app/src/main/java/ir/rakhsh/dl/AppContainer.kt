@@ -19,16 +19,20 @@ import ir.rakhsh.dl.storage.StorageManager
 import ir.rakhsh.dl.torrent.TorrentManager
 import ir.rakhsh.dl.update.UpdateCenter
 import ir.rakhsh.dl.update.UpdateChecker
+import ir.rakhsh.dl.util.CacheCleaner
 import ir.rakhsh.dl.util.ForegroundState
 import ir.rakhsh.dl.util.NetworkMonitor
 import ir.rakhsh.dl.util.NetworkState
 import ir.rakhsh.dl.util.PowerMonitor
+import ir.rakhsh.dl.util.WebDataCleaner
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 
@@ -181,6 +185,14 @@ class AppContainer(context: Context) {
             while (isActive) {
                 runCatching { backup.autoBackupIfDue() }
                 delay(60L * 60L * 1000L)
+            }
+        }
+        // Clear streaming temp folders left behind when a previous process was killed, and
+        // trim WebView's HTTP cache once the app's own caches pass the size cap.
+        scope.launch(Dispatchers.IO) {
+            CacheCleaner.purgeStreamWorkDirs(appContext)
+            if (CacheCleaner.cacheSize(appContext) > CacheCleaner.MAX_CACHE_BYTES) {
+                withContext(Dispatchers.Main.immediate) { WebDataCleaner.clearHttpCache(appContext) }
             }
         }
     }

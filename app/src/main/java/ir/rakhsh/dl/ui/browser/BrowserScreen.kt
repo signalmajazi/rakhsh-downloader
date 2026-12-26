@@ -458,6 +458,12 @@ fun BrowserScreen(
 
     // Text zoom and image blocking apply instantly; desktop mode needs a reload.
     LaunchedEffect(textZoom) { webView.settings.textZoom = textZoom }
+    // Incognito browsing should not leave page resources in WebView's disk cache either.
+    LaunchedEffect(incognito) {
+        val mode = if (incognito) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
+        webView.settings.cacheMode = mode
+        popupView.settings.cacheMode = mode
+    }
     LaunchedEffect(blockImages) { webView.settings.blockNetworkImage = blockImages }
     LaunchedEffect(desktopMode) {
         webView.settings.userAgentString = if (desktopMode) DESKTOP_AGENT else mobileAgent
