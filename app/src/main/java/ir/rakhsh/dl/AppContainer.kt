@@ -135,8 +135,17 @@ class AppContainer(context: Context) {
     /** One-shot result of the Google Drive sign-in redirect (empty string means failure). */
     val driveMessage = MutableStateFlow<String?>(null)
 
-    /** Links handed over by share intents, consumed by the add sheet. */
-    val shareInbox = MutableStateFlow<String?>(null)
+    /**
+     * Links handed over by "open with" and share intents. A buffered channel rather than a
+     * state value: a link waits until the UI has really taken it (for example while the lock
+     * screen is up) and a new link can never overwrite one that has not been handled yet.
+     */
+    val linkInbox = kotlinx.coroutines.channels.Channel<String>(
+        kotlinx.coroutines.channels.Channel.UNLIMITED,
+    )
+
+    /** One-shot sentence for the downloads screen, e.g. after a link was queued in a tap. */
+    val linkMessage = MutableStateFlow<Int?>(null)
 
     /** A link found in the clipboard; it pre-fills the form instead of starting by itself. */
     val clipInbox = MutableStateFlow<String?>(null)

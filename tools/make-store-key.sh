@@ -41,7 +41,11 @@ GitHub → Settings → Secrets and variables → Actions:
   RAKHSH_STORE_PASSWORD = $PASS
   RAKHSH_KEY_PASSWORD   = $PASS
   RAKHSH_KEY_ALIAS      = $ALIAS
+  RAKHSH_KEYSTORE_BASE64 = $(base64 -w0 < "$OUT" 2>/dev/null || base64 < "$OUT" | tr -d '\n')
 
-For a local release build, either export the same variables or copy the .p12
-to signing/rakhsh-release.p12 and update keystore.properties (do not commit).
+(The last value is the base64 of $OUT. The workflow decodes it into a temporary file on the
+runner, so the private key never enters the repository.)
+
+Note: a build signed with a new key cannot install over one signed with the old key;
+existing users have to reinstall once.
 EOF

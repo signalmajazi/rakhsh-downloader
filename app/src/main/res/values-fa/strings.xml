@@ -432,6 +432,7 @@
     <string name="privacy_s5_body">رمز قفل برنامه فقط به‌صورت هش ذخیره می‌شود، نه خودِ رقم‌ها. فایل‌ها در پوشهٔ Downloads گوشی می‌مانند و به هیچ جای دیگری فرستاده نمی‌شوند.</string>
     <string name="menu_privacy_summary">چه داده‌ای جمع می‌شود و کجا می‌رود</string>
     <string name="section_capture">گرفتن لینک</string>
+    <string name="toast_link_queued">لینک به صف دانلود اضافه شد.</string>
     <string name="pref_quick_capture">افزودن سریع از اشتراک</string>
     <string name="pref_quick_capture_desc">لینکی که از مرورگر یا هر برنامهٔ دیگر به رخش بدهی، بدون باز شدن فرم مستقیم به صف برود.</string>
     <string name="quick_capture_hint">در هر مرورگری روی «اشتراک‌گذاری» بزن و رخش را انتخاب کن. دانلود همان لحظه شروع می‌شود.</string>

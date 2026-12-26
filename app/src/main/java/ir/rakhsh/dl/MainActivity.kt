@@ -24,7 +24,7 @@ import ir.rakhsh.dl.ui.RakhshNavHost
 import ir.rakhsh.dl.ui.lock.LockScreen
 import ir.rakhsh.dl.ui.theme.RakhshTheme
 import ir.rakhsh.dl.util.ClipboardLink
-import ir.rakhsh.dl.util.extractFirstUrl
+import ir.rakhsh.dl.util.extractSharedLinks
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -43,7 +43,9 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleIntent(intent)
+        // A recreated activity still carries the intent that started it. Handling it again
+        // would queue the same file twice; only a fresh launch consumes it.
+        if (savedInstanceState == null) handleIntent(intent)
 
         // Lock switches live outside DataStore, so the window flag is applied on every change.
         lifecycleScope.launch {
@@ -135,20 +137,50 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    /**
+     * Every place an app can put a link in an intent: the URI itself, the shared text (a
+     * single string or a list), the clip data Android attaches on "open with" from some apps,
+     * and the text picked through the system selection action.
+     */
+    private fun rawParts(intent: Intent): List<String> {
+        val out = mutableListOf<String>()
+        intent.dataString?.let { out += it }
+        intent.clipData?.let { clip ->
+            for (i in 0 until clip.itemCount) {
+                val item = clip.getItemAt(i)
+                item.uri?.toString()?.let { out += it }
+                item.text?.toString()?.let { out += it }
+                item.htmlText?.let { out += it }
+            }
+        }
+        // SEND carries one string; SEND_MULTIPLE carries a list under the same key.
+        when (val extra = intent.extras?.get(Intent.EXTRA_TEXT)) {
+            is CharSequence -> out += extra.toString()
+            is Iterable<*> -> extra.forEach { if (it is CharSequence) out += it.toString() }
+        }
+        intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()?.let { out += it }
+        intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.let { out += it }
+        return out.filter { it.isNotBlank() }
+    }
+
+    private fun linksIn(intent: Intent): List<String> =
+        rawParts(intent).flatMap { extractSharedLinks(it) }.distinct()
+
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
         when (intent.action) {
-            Intent.ACTION_SEND -> {
-                val shared = intent.getStringExtra(Intent.EXTRA_TEXT)
-                extractFirstUrl(shared)?.let { container.shareInbox.value = it }
-            }
-
-            Intent.ACTION_VIEW -> {
-                val data = intent.dataString ?: return
-                when {
-                    data.startsWith("rakhsh://add") -> container.shareInbox.value = ""
-                    data.startsWith("magnet:", ignoreCase = true) -> container.shareInbox.value = data
-                    Features.driveBackup && data.contains(":/oauth2redirect") -> {
+            Intent.ACTION_SEND,
+            Intent.ACTION_SEND_MULTIPLE,
+            Intent.ACTION_VIEW,
+            Intent.ACTION_PROCESS_TEXT -> {
+                val data = intent.dataString
+                if (intent.action == Intent.ACTION_VIEW && data != null) {
+                    if (data.startsWith("rakhsh://add")) {
+                        // The launcher shortcut opens an empty form, never a blank download.
+                        container.linkInbox.trySend("")
+                        return
+                    }
+                    if (Features.driveBackup && data.contains(":/oauth2redirect")) {
                         // Google Drive sign-in came back: finish the PKCE exchange off the main thread.
                         lifecycleScope.launch {
                             val result = container.driveBackup.completeAuthorization(data)
@@ -161,8 +193,23 @@ class MainActivity : FragmentActivity() {
                                 onFailure = { "" },
                             )
                         }
+                        return
                     }
-                    else -> extractFirstUrl(data)?.let { container.shareInbox.value = it }
+                }
+
+                val links = linksIn(intent)
+                if (links.isNotEmpty()) {
+                    // "Open with" from a chat or browser names one link; when the text carries
+                    // several, the first is the one being opened and lands in the queue.
+                    container.linkInbox.trySend(links.first())
+                    return
+                }
+
+                // Text with no recognizable link still reaches the form, so nothing shared is
+                // silently dropped; the user can correct the address by hand.
+                if (intent.action != Intent.ACTION_VIEW) {
+                    val raw = rawParts(intent).firstOrNull { it.trim().isNotEmpty() }
+                    if (raw != null) container.linkInbox.trySend(raw.trim())
                 }
             }
 

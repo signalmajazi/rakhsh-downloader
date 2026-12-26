@@ -4,11 +4,29 @@ import ir.rakhsh.dl.data.model.Category
 import java.net.URLDecoder
 
 private val URL_REGEX = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
+private val MAGNET_REGEX = Regex("""magnet:\?[^\s<>"']+""", RegexOption.IGNORE_CASE)
 
 fun extractFirstUrl(text: String?): String? {
     if (text.isNullOrBlank()) return null
     val match = URL_REGEX.find(text)?.value ?: return null
     return match.trimEnd('.', ',', ')', ']', '"', '\'')
+}
+
+/**
+ * Every link a share sheet may hand over: http(s) links and magnet links, in the order they
+ * appear in the text. A magnet link is data the torrent client can take as-is, so it must not
+ * be dropped just because the text also contains an ordinary page link before it.
+ */
+fun extractSharedLinks(text: String?): List<String> {
+    if (text.isNullOrBlank()) return emptyList()
+    val found = mutableListOf<Pair<Int, String>>()
+    URL_REGEX.findAll(text).forEach {
+        found += it.range.first to it.value.trimEnd('.', ',', ')', ']', '"', '\'')
+    }
+    MAGNET_REGEX.findAll(text).forEach {
+        found += it.range.first to it.value.trimEnd('.', ',', ')', ']', '"', '\'')
+    }
+    return found.sortedBy { it.first }.map { it.second }.distinct()
 }
 
 /** Every http(s) link in the text, de-duplicated and in order. */

@@ -12,26 +12,44 @@
 - هر کسی می‌تواند یک APK هم‌نام امضا کند. برای نصب مستقیم (sideload) این ریسک را بپذیر یا کلید را عوض کن.
 - **قبل از انتشار در گوگل‌پلی / کافه‌بازار / مایکت، کلید خودت را بساز** و از آن استفاده کن.
 
-## عوض کردن کلید
+## عوض کردن کلید (کلید خصوصی از Secrets)
 
-۱. کلید تازه بساز (با `keytool` روی سیستمی که JDK دارد، یا با openssl):
+کلید تازه را بیرون از مخزن بساز:
 
 ```bash
-openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 10950 \
-  -keyout key.pem -out cert.pem \
-  -subj "/C=IR/O=Rakhsh/CN=Rakhsh Download Manager"
-openssl pkcs12 -export -in cert.pem -inkey key.pem \
-  -name rakhsh -out signing/rakhsh-release.p12
+./tools/make-store-key.sh ~/rakhsh-upload.p12
 ```
 
-۲. `keystore.properties` را با گذرواژهٔ تازه به‌روز کن.
-
-۳. در گیت‌هاب → Settings → Secrets، این‌ها را بگذار تا مقدار مخزن نادیده گرفته شود:
+اسکریپت گذرواژهٔ تازه چاپ می‌کند و `RAKHSH_KEYSTORE_BASE64` را هم نشان می‌دهد: خروجی
+`base64 -w0 ~/rakhsh-upload.p12` (روی مک `base64 ~/rakhsh-upload.p12 | tr -d '\n'`).
+در گیت‌هاب → Settings → Secrets → Actions این چهار مقدار را بگذار:
 
 | Secret | مقدار |
 |---|---|
+| `RAKHSH_KEYSTORE_BASE64` | خروجی base64 فایل `.p12` |
 | `RAKHSH_STORE_PASSWORD` | گذرواژهٔ keystore |
 | `RAKHSH_KEY_PASSWORD` | گذرواژهٔ کلید |
 | `RAKHSH_KEY_ALIAS` | `rakhsh` |
 
-متغیرهای محیطی بر `keystore.properties` اولویت دارند، پس می‌توانی بدون تغییر مخزن کلید را بچرخانی.
+گردش‌کار `RAKHSH_KEYSTORE_BASE64` را روی runner به یک فایل موقت تبدیل و مسیرش را در
+`RAKHSH_KEYSTORE_PATH` می‌گذارد؛ `app/build.gradle.kts` آن مسیر را به `keystore.properties`
+ترجیح می‌دهد، پس کلید هرگز داخل مخزن نمی‌رود. تا وقتی این Secret را نگذاشته‌ای، بیلد با
+همان کلید فعلی ادامه می‌دهد و نصب‌های قبلی می‌توانند به‌روز شوند.
+
+> ⚠️ اندروید اجازهٔ آپدیت با امضای متفاوت نمی‌دهد. بعد از چرخاندن کلید، نسخه‌ای که با
+> کلید تازه ساخته شده فقط با حذف و نصب دوباره روی گوشی‌هایی می‌نشیند که نسخهٔ قبلی را
+> دارند؛ برای همین فقط وقتی عوضش کن که آمادهٔ این کار باشی (مثلاً هم‌زمان با انتشار در
+> فروشگاه).
+
+## هشدار Play Protect هنگام نصب
+
+گوگل روی APKهایی که بیرون از گوگل‌پلی نصب می‌شوند پیام «برنامهٔ مضر» نشان می‌دهد؛
+این پیام برای هر اپ ناشناسِ sideload فعال می‌شود و به خود رخش مربوط نیست. چند کار
+کمک می‌کند:
+
+- در همان پیام «Install anyway» / «باز هم نصب کن» را بزن (اگر دکمه پنهان است:
+  More details → Install anyway).
+- از صفحهٔ Play Protect یا گوگل، APK را به‌عنوان هشدار اشتباه گزارش بده:
+  https://support.google.com/googleplay/android-developer/contact/protectbadapp
+- برای توزیع بدون این هشدار، نسخه را در مایکت/کافه‌بازار منتشر کن یا با کلید خصوصی
+  بالا امضا کن تا هر کسی نتواند APK هم‌نام بسازد.

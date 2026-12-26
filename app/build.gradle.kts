@@ -50,8 +50,8 @@ android {
         applicationId = "ir.rakhsh.dl"
         minSdk = 24
         targetSdk = 35
-        versionCode = 43
-        versionName = "1.11.1"
+        versionCode = 44
+        versionName = "1.11.2"
 
         resourceConfigurations += listOf("fa", "en")
         vectorDrawables.useSupportLibrary = true
@@ -67,8 +67,14 @@ android {
     }
 
     signingConfigs {
-        val storeFilePath = keystoreProps.getProperty("storeFile") ?: "signing/rakhsh-release.p12"
-        val releaseKeystore = rootProject.file(storeFilePath)
+        // A private key supplied by CI (RAKHSH_KEYSTORE_PATH, decoded from a GitHub secret)
+        // wins over the repository key, so switching signers never means committing one.
+        val envStorePath = System.getenv("RAKHSH_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+        val releaseKeystore = if (envStorePath != null) {
+            file(envStorePath)
+        } else {
+            rootProject.file(keystoreProps.getProperty("storeFile") ?: "signing/rakhsh-release.p12")
+        }
 
         // Empty env vars (secrets not configured) must not override the committed values.
         fun envOr(name: String, fallback: String?): String? =

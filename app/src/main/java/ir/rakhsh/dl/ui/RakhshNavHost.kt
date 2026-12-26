@@ -98,7 +98,6 @@ fun RakhshNavHost(container: AppContainer) {
     val scope = rememberCoroutineScope()
     val currentRoute = backStackEntry?.destination?.route
 
-    val inbox by container.shareInbox.collectAsStateWithLifecycle()
     // The update prompt is only watched when the store update check is built in.
     val updatePrompt = if (Features.autoUpdate) {
         container.updater.prompt.collectAsStateWithLifecycle().value
@@ -153,10 +152,18 @@ fun RakhshNavHost(container: AppContainer) {
         if (!started) context.openNotificationSettings()
     }
 
-    val locked by container.lock.locked.collectAsStateWithLifecycle()
-
     /** Queues a link straight away, or shows the form when the user prefers to edit it. */
     suspend fun offerLink(link: String) {
+        // rakhsh://add (the launcher shortcut) and raw shared text with no link in it both
+        // want the form itself, never a download of an empty or non-link address.
+        val downloadable = link.startsWith("http://", ignoreCase = true) ||
+            link.startsWith("https://", ignoreCase = true) ||
+            link.startsWith("magnet:", ignoreCase = true)
+        if (link.isBlank() || !downloadable) {
+            pendingUrl = if (link.isBlank()) "" else link
+            showAddSheet = true
+            return
+        }
         // A magnet link never goes through the HTTP form: the torrent client takes it directly.
         if (link.startsWith("magnet:", ignoreCase = true)) {
             val result = container.torrents.addMagnet(link)
@@ -172,8 +179,24 @@ fun RakhshNavHost(container: AppContainer) {
         }
         val quick = container.settings.settings.first().quickCapture
         if (quick) {
-            // One tap in any browser's share sheet and the file is already downloading.
-            runCatching { container.manager.enqueue(DownloadRequest(url = link, priority = 1)) }
+            // One tap in any app's "open with" or share sheet and the file is already
+            // downloading; the user lands on the downloads tab with a visible confirmation.
+            val queued = runCatching {
+                container.manager.enqueue(DownloadRequest(url = link, priority = 1))
+            }.isSuccess
+            if (queued) {
+                container.linkMessage.value = R.string.toast_link_queued
+                if (currentRoute != Routes.DOWNLOADS) {
+                    navController.navigate(Routes.DOWNLOADS) {
+                        popUpTo(Routes.DOWNLOADS) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            } else {
+                // Probing the link failed; keep it in the form so the user can still start it.
+                pendingUrl = link
+                showAddSheet = true
+            }
         } else {
             pendingUrl = link
             showAddSheet = true
@@ -191,22 +214,20 @@ fun RakhshNavHost(container: AppContainer) {
         }
     }
 
-    LaunchedEffect(inbox) {
-        val link = inbox ?: return@LaunchedEffect
-        container.shareInbox.value = null
-        // A shared link is data too: while the lock is armed it waits instead of showing.
-        if (container.lock.locked.value) {
-            container.lock.holdLink(link)
-            return@LaunchedEffect
+    // Links from "open with" and the share sheet are queued in the container and wait there
+    // while the lock screen is up (this screen is not composed then), so none is ever lost.
+    // The collector is keyed on Unit and never cleared while a link is being handled, so a
+    // second link arriving mid-flight cannot cancel the first one's enqueue.
+    LaunchedEffect(Unit) {
+        for (link in container.linkInbox) {
+            try {
+                offerLink(link)
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Throwable) {
+                // A single bad link must not stop the inbox for the next one.
+            }
         }
-        offerLink(link)
-    }
-
-    // Once the lock opens, whatever arrived meanwhile is offered normally.
-    LaunchedEffect(locked) {
-        if (locked) return@LaunchedEffect
-        val held = container.lock.releaseLinks()
-        held.forEach { offerLink(it) }
     }
 
     val showBottomBar = currentRoute in setOf(

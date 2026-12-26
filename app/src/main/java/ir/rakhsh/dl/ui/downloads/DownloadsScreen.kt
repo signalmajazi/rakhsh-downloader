@@ -189,6 +189,16 @@ fun DownloadsScreen(
         viewModel.dismissMessage()
     }
 
+    // A link opened from another app and queued in one tap says so here, so the jump to
+    // this tab never looks like the download appeared out of nowhere.
+    LaunchedEffect(Unit) {
+        container.linkMessage.collect { res ->
+            if (res == null) return@collect
+            container.linkMessage.value = null
+            snackbar.showSnackbar(context.getString(res))
+        }
+    }
+
     LaunchedEffect(undo) {
         if (undo == null) return@LaunchedEffect
         val result = snackbar.showSnackbar(

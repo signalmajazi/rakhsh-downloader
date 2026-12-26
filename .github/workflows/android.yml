@@ -56,6 +56,23 @@ jobs:
             xargs -0 grep -h -A 3 "<failure" 2>/dev/null | head -80 | tee -a gradle.log || true
           exit ${status:-0}
 
+      # A private upload key kept in GitHub Secrets (base64 of the .p12) takes over from the
+      # repository key without the key ever being committed. Until that secret is set, the
+      # build keeps the existing signer so current installs can still update.
+      - name: Decode private signing key
+        env:
+          RAKHSH_KEYSTORE_BASE64: ${{ secrets.RAKHSH_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$RAKHSH_KEYSTORE_BASE64" ]; then
+            KEYSTORE="$RUNNER_TEMP/rakhsh-release.p12"
+            printf '%s' "$RAKHSH_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+            chmod 600 "$KEYSTORE"
+            echo "RAKHSH_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
+            echo "Signing with the private key from GitHub Secrets."
+          else
+            echo "RAKHSH_KEYSTORE_BASE64 is not set; signing with the repository key."
+          fi
+
       - name: Build signed release APK
         env:
           RAKHSH_STORE_PASSWORD: ${{ secrets.RAKHSH_STORE_PASSWORD }}
@@ -107,8 +124,8 @@ jobs:
           tag_name: nightly
           name: Rakhsh nightly
           body: |
-            Automatic build of the latest `main`, signed with the repository's release key.
-            `rakhsh-release.apk` installs on Android 7.0+ and updates over earlier Rakhsh builds.
+            Automatic build of the latest `main`.
+            `rakhsh-release.apk` installs on Android 7.0+ and updates over earlier Rakhsh builds signed with the same key.
           prerelease: true
           make_latest: true
           files: |

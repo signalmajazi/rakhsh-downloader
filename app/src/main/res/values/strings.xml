@@ -435,6 +435,7 @@
     <string name="pref_quick_capture">Quick add from share</string>
     <string name="pref_quick_capture_desc">A link shared from any browser goes straight to the queue without opening the form.</string>
     <string name="quick_capture_hint">In any browser, tap Share and pick Rakhsh. The download starts immediately.</string>
+    <string name="toast_link_queued">Link added to the download queue.</string>
 
     <string name="section_proxy">Proxy</string>
     <string name="pref_proxy_type">Proxy type</string>
