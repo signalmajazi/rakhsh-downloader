@@ -108,9 +108,6 @@
     <string name="about_version">نسخهٔ %1$s</string>
     <string name="about_license">متن‌باز · MIT</string>
 
-    <string name="special_badge">ویژه</string>
-    <string name="special_title">رخش ویژه</string>
-    <string name="special_subtitle">لینک یک‌بارمصرف ۲۴ ساعته، میزبان ابری و پشتیبانی از توسعه؛ برای دیدن پلن‌ها بزن.</string>
 
     <string name="permission_notif_title">اجازهٔ اعلان بدهیم؟</string>
     <string name="permission_notif_body">رخش برای نمایش پیشرفت و اعلام پایان به آن نیاز دارد.</string>
@@ -543,15 +540,15 @@
     <string name="tag_charge_only">فقط شارژر</string>
     <string name="detail_finished">زمان پایان</string>
     <string name="update_check_title">بروزرسانی برنامه</string>
-    <string name="update_check_hint">نسخهٔ منتشرشده در کافه‌بازار را بررسی کنید.</string>
+    <string name="update_check_hint">نسخهٔ منتشرشده در مایکت را بررسی کنید.</string>
     <string name="update_check_action">بررسی بروزرسانی</string>
-    <string name="update_checking">در حال بررسی کافه‌بازار…</string>
+    <string name="update_checking">در حال بررسی مایکت…</string>
     <string name="update_up_to_date">نسخهٔ %1$s آخرین نسخه است</string>
-    <string name="update_available">نسخهٔ %1$s در کافه‌بازار موجود است</string>
-    <string name="update_open_bazaar">مشاهده در کافه‌بازار</string>
+    <string name="update_available">نسخهٔ %1$s در مایکت موجود است</string>
+    <string name="update_open_bazaar">مشاهده در مایکت</string>
     <string name="update_failed">بررسی انجام نشد؛ اتصال را بررسی و دوباره تلاش کنید.</string>
     <string name="update_dialog_title">نسخهٔ جدید موجود است</string>
-    <string name="update_dialog_body">نسخهٔ %1$s رخش در کافه‌بازار منتشر شده. برای دریافت آخرین تغییرات از همان‌جا بروزرسانی کنید.</string>
+    <string name="update_dialog_body">نسخهٔ %1$s رخش در مایکت منتشر شده. برای دریافت آخرین تغییرات از همان‌جا بروزرسانی کنید.</string>
     <string name="update_later">بعداً</string>
 
     <!-- Download detail: connection map and collapsible part grid -->
@@ -583,45 +580,7 @@
     <string name="cloud_fail_server">میزبان خطا داد؛ بعداً دوباره تلاش کن.</string>
     <string name="cloud_fail_network">اتصال به میزبان برقرار نشد.</string>
     <string name="cloud_setup_host">تنظیم میزبان</string>
-    <string name="cloud_locked_hint">ارسال ابری و لینک ۲۴ ساعته بخشی از رخش ویژه است.</string>
-    <string name="cloud_locked_cta">دیدن اشتراک ویژه</string>
 
-    <!-- Rakhsh Plus subscription -->
-    <string name="premium_title">رخش ویژه</string>
-    <string name="premium_subtitle">لینک ۲۴ ساعته، میزبان ابری و پشتیبانی از توسعهٔ رخش</string>
-    <string name="premium_active">اشتراک ویژه فعال است</string>
-    <string name="premium_inactive">اشتراک ویژه فعالی نداری</string>
-    <string name="premium_checking">در حال بررسی اشتراک…</string>
-    <string name="premium_plan_monthly">ماهانه</string>
-    <string name="premium_plan_monthly_desc">هر ماه تمدید خودکار</string>
-    <string name="premium_plan_yearly">سالانه</string>
-    <string name="premium_plan_yearly_desc">به‌صرفه‌ترین گزینه؛ هر سال تمدید خودکار</string>
-    <string name="premium_price_unknown">قیمت در کافه‌بازار</string>
-    <string name="premium_price_hint">قیمت نهایی در صفحهٔ پرداخت کافه‌بازار نمایش داده می‌شود.</string>
-    <string name="premium_subscribe">پرداخت با کافه‌بازار</string>
-    <string name="premium_purchasing">در حال باز کردن درگاه بازار…</string>
-    <string name="premium_verify">بررسی دوبارهٔ اشتراک</string>
-    <string name="premium_bazaar_hint">پرداخت از طریق کافه‌بازار انجام می‌شود و اشتراک خودکار تمدید می‌شود؛ هر وقت خواستی از بخش اشتراک‌های کافه‌بازار لغوش کن.</string>
-    <string name="premium_features_title">چرا رخش ویژه؟</string>
-    <string name="premium_feature_links_title">لینک یک‌بارمصرف ۲۴ ساعته</string>
-    <string name="premium_feature_links_desc">هر فایل دانلودشده را با یک لینک امن و یک‌بارمصرف به دیگران بده؛ بعد از ۲۴ ساعت یا اولین دانلود باطل می‌شود.</string>
-    <string name="premium_feature_host_title">میزبان دانلود اختصاصی</string>
-    <string name="premium_feature_host_desc">آپلود روی سرور خودت با ظرفیت بالا، بدون وابستگی به سرویس‌های خارجی.</string>
-    <string name="premium_feature_support_title">پشتیبانی از توسعه</string>
-    <string name="premium_feature_support_desc">با هر اشتراک، توسعهٔ رخش و بروزرسانی‌های بعدی ادامه پیدا می‌کند.</string>
-    <string name="premium_cloud_section">میزبان ابری</string>
-    <string name="premium_cloud_configured">میزبان تنظیم شده است</string>
-    <string name="premium_cloud_not_configured">هنوز میزبانی تنظیم نکرده‌ای</string>
-    <string name="premium_notice_activated">اشتراک فعال شد. ممنون!</string>
-    <string name="premium_notice_restored">اشتراک فعال است.</string>
-    <string name="premium_notice_not_active">اشتراک فعالی پیدا نشد.</string>
-    <string name="premium_notice_canceled">پرداخت لغو شد.</string>
-    <string name="premium_notice_failed">پرداخت انجام نشد؛ دوباره تلاش کن.</string>
-    <string name="premium_notice_unavailable">پرداخت درون‌برنامه‌ای فقط در نسخهٔ کافه‌بازار فعال است.</string>
-    <string name="premium_plans_title">انتخاب پلن</string>
-    <string name="premium_bazaar_missing">فروش اشتراک در کافه‌بازار هنوز برای این نسخه تنظیم نشده است.</string>
-    <string name="premium_active_note">اشتراک فعال است تا وقتی خودت از کافه‌بازار لغوش کنی.</string>
-    <string name="premium_none_yet">هنوز پلنی از کافه‌بازار دریافت نشده؛ بعد از تنظیم پنل بازار، قیمت‌ها اینجا نمایش داده می‌شوند.</string>
 
     <!-- Cloud host settings -->
     <string name="cloud_settings_title">میزبان ابری</string>
@@ -636,7 +595,6 @@
     <string name="cloud_settings_ok">اتصال به میزبان برقرار است.</string>
     <string name="cloud_settings_failed">اتصال برقرار نشد؛ آدرس و کلید را بررسی کن.</string>
     <string name="menu_cloud_summary">آدرس و کلید سرور آپلود و لینک ۲۴ ساعته</string>
-    <string name="menu_premium_summary">اشتراک ویژه با پرداخت کافه‌بازار</string>
     <!-- Torrents -->
     <string name="tab_torrent">تورنت</string>
     <string name="torrent_title">تورنت‌ها</string>
@@ -684,8 +642,4 @@
     <string name="webdav_test_ok">اتصال برقرار است.</string>
     <string name="webdav_test_failed">به سرور نرسید یا نام کاربری/رمز پذیرفته نشد.</string>
     <string name="action_ok">باشه</string>
-    <string name="premium_feature_torrent_title">تورنت داخلی</string>
-    <string name="premium_feature_torrent_desc">لینک مگنت و فایل‌های ‎.torrent داخل خود برنامه و کنار بقیهٔ فایل‌ها دانلود می‌شوند.</string>
-    <string name="premium_feature_backup_title">پشتیبان‌گیری ابری</string>
-    <string name="premium_feature_backup_desc">پشتیبان‌گیری روزانه روی سرور WebDAV خودت یا گوگل درایو، در صورت تمایل رمزگذاری‌شده با رمز.</string>
 </resources>

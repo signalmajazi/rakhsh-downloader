@@ -2,7 +2,6 @@ package ir.rakhsh.dl
 
 import android.content.Context
 import ir.rakhsh.dl.data.db.DownloadDao
-import ir.rakhsh.dl.billing.SubscriptionManager
 import ir.rakhsh.dl.cloud.CloudClient
 import ir.rakhsh.dl.data.backup.BackupManager
 import ir.rakhsh.dl.data.db.RakhshDatabase
@@ -28,7 +27,6 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.ConnectionPool
@@ -114,10 +112,7 @@ class AppContainer(context: Context) {
     /** Self-hosted upload + one-time 24h link server client. */
     val cloud: CloudClient by lazy { CloudClient(clients) }
 
-    /** Cafe Bazaar subscription state and checkout. */
-    val subscription: SubscriptionManager by lazy { SubscriptionManager(appContext, settings) }
-
-    /** In-app update check against the app's Cafe Bazaar page. */
+    /** In-app update check against the app's store page. */
     val updateChecker: UpdateChecker by lazy { UpdateChecker(clients) }
 
     val updater: UpdateCenter by lazy { UpdateCenter(updateChecker, settings, scope) }
@@ -174,7 +169,7 @@ class AppContainer(context: Context) {
         scope.launch {
             settings.settings.drop(1).collect { manager.pump() }
         }
-        // Ask Cafe Bazaar for the latest published version in the background at start-up,
+        // Ask the store for the latest published version in the background at start-up,
         // then keep checking while the process is alive. Switched off by default.
         if (Features.autoUpdate) {
             updater.checkOnStartup()
@@ -186,13 +181,6 @@ class AppContainer(context: Context) {
             while (isActive) {
                 runCatching { backup.autoBackupIfDue() }
                 delay(60L * 60L * 1000L)
-            }
-        }
-        // Restore the cached Plus entitlement before any billing round-trip happens.
-        if (Features.subscription) {
-            scope.launch {
-                val stored = settings.settings.first()
-                subscription.seed(stored.subscriptionActive, stored.subscriptionProduct)
             }
         }
     }

@@ -12,8 +12,8 @@ val keystoreProps = Properties().apply {
     if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) }
 }
 
-// Store-specific billing values come from gradle.properties or CI secrets; sensible defaults
-// keep debug builds compiling when the Bazaar panel has not been configured yet.
+// Server-backed feature values come from gradle.properties or CI secrets; sensible defaults
+// keep debug builds compiling when a service has not been configured yet.
 fun buildStringProp(prop: String, env: String, fallback: String = ""): String =
     (project.findProperty(prop) as String?)?.takeIf { it.isNotBlank() }
         ?: System.getenv(env)?.takeIf { it.isNotBlank() }
@@ -22,9 +22,6 @@ fun buildStringProp(prop: String, env: String, fallback: String = ""): String =
 fun quoted(value: String): String =
     "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
-val bazaarRsaKey = buildStringProp("rakhsh.bazaarRsaKey", "RAKHSH_BAZAAR_RSA_KEY")
-val subSkuMonthly = buildStringProp("rakhsh.subMonthly", "RAKHSH_SUB_MONTHLY", "rakhsh_plus_monthly")
-val subSkuYearly = buildStringProp("rakhsh.subYearly", "RAKHSH_SUB_YEARLY", "rakhsh_plus_yearly")
 val cloudBaseUrl = buildStringProp("rakhsh.cloudBaseUrl", "RAKHSH_CLOUD_BASE_URL")
 val driveClientId = buildStringProp("rakhsh.driveClientId", "RAKHSH_DRIVE_CLIENT_ID")
 // Google's installed-app redirect scheme is the reversed OAuth client id. It must be known at
@@ -41,7 +38,6 @@ fun buildBoolProp(prop: String, env: String, fallback: Boolean = false): Boolean
         ?: System.getenv(env)?.takeIf { it.isNotBlank() })?.equals("true", ignoreCase = true)
         ?: fallback
 
-val enableSubscription = buildBoolProp("rakhsh.enableSubscription", "RAKHSH_ENABLE_SUBSCRIPTION")
 val enableCloudHost = buildBoolProp("rakhsh.enableCloudHost", "RAKHSH_ENABLE_CLOUD_HOST")
 val enableDriveBackup = buildBoolProp("rakhsh.enableDriveBackup", "RAKHSH_ENABLE_DRIVE_BACKUP")
 val enableAutoUpdate = buildBoolProp("rakhsh.enableAutoUpdate", "RAKHSH_ENABLE_AUTO_UPDATE")
@@ -54,18 +50,14 @@ android {
         applicationId = "ir.rakhsh.dl"
         minSdk = 24
         targetSdk = 35
-        versionCode = 42
-        versionName = "1.11.0"
+        versionCode = 43
+        versionName = "1.11.1"
 
         resourceConfigurations += listOf("fa", "en")
         vectorDrawables.useSupportLibrary = true
 
-        buildConfigField("String", "BAZAAR_RSA_KEY", quoted(bazaarRsaKey))
-        buildConfigField("String", "SUB_SKU_MONTHLY", quoted(subSkuMonthly))
-        buildConfigField("String", "SUB_SKU_YEARLY", quoted(subSkuYearly))
         buildConfigField("String", "CLOUD_BASE_URL", quoted(cloudBaseUrl))
         buildConfigField("String", "DRIVE_CLIENT_ID", quoted(driveClientId))
-        buildConfigField("boolean", "ENABLE_SUBSCRIPTION", enableSubscription.toString())
         buildConfigField("boolean", "ENABLE_CLOUD_HOST", enableCloudHost.toString())
         buildConfigField("boolean", "ENABLE_DRIVE_BACKUP", enableDriveBackup.toString())
         buildConfigField("boolean", "ENABLE_AUTO_UPDATE", enableAutoUpdate.toString())
@@ -162,7 +154,6 @@ dependencies {
 
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.poolakey)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 

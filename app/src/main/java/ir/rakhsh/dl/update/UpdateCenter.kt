@@ -24,7 +24,7 @@ sealed interface UpdateState {
 }
 
 /**
- * Decides when to ask Cafe Bazaar for the published version and keeps the one-shot
+ * Decides when to ask Myket for the published version and keeps the one-shot
  * "new version" prompt in sync with what the user has already been shown.
  */
 class UpdateCenter(

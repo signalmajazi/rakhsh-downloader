@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 
-/** Result of comparing this build with the latest version listed on Cafe Bazaar. */
+/** Result of comparing this build with the latest version listed on Myket. */
 sealed interface UpdateResult {
     data class UpToDate(val current: String, val latest: String) : UpdateResult
     data class Available(val current: String, val latest: String) : UpdateResult
@@ -16,7 +16,7 @@ sealed interface UpdateResult {
 }
 
 /**
- * Reads the published version from the app's Cafe Bazaar page.
+ * Reads the published version from the app's Myket page.
  *
  * The page carries standard JSON-LD metadata (`SoftwareApplication.softwareVersion`). That
  * field is preferred; the visible "نسخه: …" footer is a fallback when metadata is absent.
@@ -57,7 +57,7 @@ class UpdateChecker(private val clients: ClientHolder) {
 
     companion object {
         /** The store listing the user asked the app to check and open. */
-        const val UPDATE_PAGE_URL = "http://cafebazaar.ir/app/?id=ir.rakhsh.dl&ref=share"
+        const val UPDATE_PAGE_URL = "https://myket.ir/app/ir.rakhsh.dl"
 
         // Some CDN edges reject unknown or empty clients; a normal browser UA is served.
         private const val BROWSER_UA =

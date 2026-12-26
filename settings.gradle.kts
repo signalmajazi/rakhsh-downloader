@@ -17,8 +17,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // Poolakey (Cafe Bazaar in-app billing) is published on JitPack.
-        maven { url = uri("https://jitpack.io") }
     }
 }
 

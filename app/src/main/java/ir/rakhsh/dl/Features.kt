@@ -9,9 +9,6 @@ package ir.rakhsh.dl
  * and stays available.
  */
 object Features {
-    /** Cafe Bazaar Plus subscription (Poolakey checkout, entitlement checks). */
-    val subscription: Boolean get() = BuildConfig.ENABLE_SUBSCRIPTION
-
     /** Upload to the companion host (server/rakhsh_host.py) and one-time 24h links. */
     val cloudHost: Boolean get() = BuildConfig.ENABLE_CLOUD_HOST
 

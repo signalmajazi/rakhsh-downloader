@@ -80,7 +80,6 @@ object SettingsRoutes {
     const val ABOUT = "settings/about"
     const val SECURITY = "settings/security"
     const val PRIVACY = "settings/privacy"
-    const val PREMIUM = "settings/premium"
     const val CLOUD = "settings/cloud"
 }
 
@@ -254,9 +253,6 @@ fun SettingsHomeScreen(
                 }
             }
 
-            if (Features.subscription) {
-                item { PlusCard(onClick = { onOpen(SettingsRoutes.PREMIUM) }) }
-            }
         }
     }
 }

@@ -108,9 +108,6 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_license">Open source · MIT</string>
 
-    <string name="special_badge">Plus</string>
-    <string name="special_title">Rakhsh Plus</string>
-    <string name="special_subtitle">24h one-time links, your own cloud host and support for development; tap to see plans.</string>
 
     <string name="permission_notif_title">Allow notifications?</string>
     <string name="permission_notif_body">Rakhsh needs them to show progress and finish alerts.</string>
@@ -543,15 +540,15 @@
     <string name="tag_charge_only">Charging only</string>
     <string name="detail_finished">Finished at</string>
     <string name="update_check_title">App update</string>
-    <string name="update_check_hint">Check the version published on Cafe Bazaar.</string>
+    <string name="update_check_hint">Check the version published on Myket.</string>
     <string name="update_check_action">Check for update</string>
-    <string name="update_checking">Checking Cafe Bazaar…</string>
+    <string name="update_checking">Checking Myket…</string>
     <string name="update_up_to_date">Version %1$s is the latest</string>
-    <string name="update_available">Version %1$s is available on Cafe Bazaar</string>
-    <string name="update_open_bazaar">Open Cafe Bazaar</string>
+    <string name="update_available">Version %1$s is available on Myket</string>
+    <string name="update_open_bazaar">Open Myket</string>
     <string name="update_failed">Could not check. Check your connection and try again.</string>
     <string name="update_dialog_title">New version available</string>
-    <string name="update_dialog_body">Version %1$s of Rakhsh is on Cafe Bazaar. Update from there to get the latest fixes.</string>
+    <string name="update_dialog_body">Version %1$s of Rakhsh is on Myket. Update from there to get the latest fixes.</string>
     <string name="update_later">Later</string>
 
     <!-- Download detail: connection map and collapsible part grid -->
@@ -583,45 +580,7 @@
     <string name="cloud_fail_server">The host returned an error. Try again later.</string>
     <string name="cloud_fail_network">Could not reach the host.</string>
     <string name="cloud_setup_host">Host settings</string>
-    <string name="cloud_locked_hint">Cloud upload and 24h links are part of Rakhsh Plus.</string>
-    <string name="cloud_locked_cta">See Rakhsh Plus</string>
 
-    <!-- Rakhsh Plus subscription -->
-    <string name="premium_title">Rakhsh Plus</string>
-    <string name="premium_subtitle">24h links, cloud host and support for Rakhsh</string>
-    <string name="premium_active">Plus is active</string>
-    <string name="premium_inactive">No active Plus subscription</string>
-    <string name="premium_checking">Checking subscription…</string>
-    <string name="premium_plan_monthly">Monthly</string>
-    <string name="premium_plan_monthly_desc">Renews every month</string>
-    <string name="premium_plan_yearly">Yearly</string>
-    <string name="premium_plan_yearly_desc">Best value; renews every year</string>
-    <string name="premium_price_unknown">Price on Cafe Bazaar</string>
-    <string name="premium_price_hint">The final price is shown on Cafe Bazaar’s checkout page.</string>
-    <string name="premium_subscribe">Pay with Cafe Bazaar</string>
-    <string name="premium_purchasing">Opening Bazaar checkout…</string>
-    <string name="premium_verify">Check subscription again</string>
-    <string name="premium_bazaar_hint">Payment goes through Cafe Bazaar and the subscription renews automatically; cancel anytime from Bazaar’s subscriptions.</string>
-    <string name="premium_features_title">Why Rakhsh Plus?</string>
-    <string name="premium_feature_links_title">24-hour one-time links</string>
-    <string name="premium_feature_links_desc">Share any finished download with a secure single-use link that expires after 24 hours or the first download.</string>
-    <string name="premium_feature_host_title">Your own download host</string>
-    <string name="premium_feature_host_desc">Upload to your own server with high capacity, no third-party service involved.</string>
-    <string name="premium_feature_support_title">Support development</string>
-    <string name="premium_feature_support_desc">Every subscription keeps Rakhsh and its future updates going.</string>
-    <string name="premium_cloud_section">Cloud host</string>
-    <string name="premium_cloud_configured">Host is configured</string>
-    <string name="premium_cloud_not_configured">No host configured yet</string>
-    <string name="premium_notice_activated">Subscription active. Thank you!</string>
-    <string name="premium_notice_restored">Subscription is active.</string>
-    <string name="premium_notice_not_active">No active subscription found.</string>
-    <string name="premium_notice_canceled">Payment was canceled.</string>
-    <string name="premium_notice_failed">Payment failed. Try again.</string>
-    <string name="premium_notice_unavailable">In-app payment only works in the Cafe Bazaar build.</string>
-    <string name="premium_plans_title">Choose a plan</string>
-    <string name="premium_bazaar_missing">Subscription sales are not configured for this build yet.</string>
-    <string name="premium_active_note">Active until you cancel it in Cafe Bazaar.</string>
-    <string name="premium_none_yet">No plans received from Cafe Bazaar yet; prices appear here once the Bazaar panel is set up.</string>
 
     <!-- Cloud host settings -->
     <string name="cloud_settings_title">Cloud host</string>
@@ -636,7 +595,6 @@
     <string name="cloud_settings_ok">Connected to the host.</string>
     <string name="cloud_settings_failed">Connection failed. Check the address and key.</string>
     <string name="menu_cloud_summary">Upload server address and key for 24h links</string>
-    <string name="menu_premium_summary">Plus subscription paid through Cafe Bazaar</string>
     <!-- Torrents -->
     <string name="tab_torrent">Torrent</string>
     <string name="torrent_title">Torrents</string>
@@ -684,8 +642,4 @@
     <string name="webdav_test_ok">Connection OK.</string>
     <string name="webdav_test_failed">Could not reach the server or the login was refused.</string>
     <string name="action_ok">OK</string>
-    <string name="premium_feature_torrent_title">Built-in torrent client</string>
-    <string name="premium_feature_torrent_desc">Magnet links and .torrent files download inside the app, next to your other files.</string>
-    <string name="premium_feature_backup_title">Cloud backup</string>
-    <string name="premium_feature_backup_desc">Daily backup to your own WebDAV server or Google Drive, optionally encrypted with a password.</string>
 </resources>

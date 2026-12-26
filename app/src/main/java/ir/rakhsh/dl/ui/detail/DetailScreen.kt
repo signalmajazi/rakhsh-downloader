@@ -110,7 +110,6 @@ fun DetailScreen(
     container: AppContainer,
     id: Long,
     onBack: () -> Unit,
-    onOpenPremium: () -> Unit = {},
     onOpenCloudSettings: () -> Unit = {},
 ) {
     val viewModel: DetailViewModel = viewModel(
@@ -121,14 +120,6 @@ fun DetailScreen(
     val live by viewModel.live.collectAsStateWithLifecycle()
     val checksum by viewModel.checksum.collectAsStateWithLifecycle()
     val cloudState by viewModel.cloud.collectAsStateWithLifecycle()
-    // One-time links need both the companion host and the Plus check; neither is built in
-    // by default, so the subscription manager is not even created when the host is off.
-    val premium = if (Features.cloudHost) {
-        container.subscription.state.collectAsStateWithLifecycle().value
-    } else {
-        null
-    }
-
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
     var showFileActions by remember { mutableStateOf(false) }
@@ -571,12 +562,10 @@ fun DetailScreen(
                 if (Features.cloudHost) {
                     Spacer(Modifier.height(16.dp))
                     CloudShareCard(
-                        premium = premium?.active == true,
                         state = cloudState,
                         onStart = viewModel::createOneTimeLink,
                         onRetry = viewModel::createOneTimeLink,
                         onReset = viewModel::resetCloudShare,
-                        onOpenPremium = onOpenPremium,
                         onOpenHost = onOpenCloudSettings,
                     )
                 }
@@ -801,12 +790,10 @@ private fun MapLegend(label: String, count: Int, color: androidx.compose.ui.grap
 
 @Composable
 private fun CloudShareCard(
-    premium: Boolean,
     state: CloudShareState,
     onStart: () -> Unit,
     onRetry: () -> Unit,
     onReset: () -> Unit,
-    onOpenPremium: () -> Unit,
     onOpenHost: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -826,28 +813,10 @@ private fun CloudShareCard(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
-                if (premium) {
-                    SoftPill(text = stringResource(R.string.special_badge))
-                }
             }
             Spacer(Modifier.height(8.dp))
-            when {
-                !premium -> {
-                    Text(
-                        text = stringResource(R.string.cloud_locked_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    SoftPrimaryButton(
-                        text = stringResource(R.string.cloud_locked_cta),
-                        height = 44.dp,
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = onOpenPremium,
-                    )
-                }
-
-                state is CloudShareState.Uploading -> {
+            when (state) {
+                is CloudShareState.Uploading -> {
                     val done = state.fraction >= 1f
                     Text(
                         text = if (done) {
