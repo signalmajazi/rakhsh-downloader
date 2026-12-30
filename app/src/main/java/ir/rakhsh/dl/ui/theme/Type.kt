@@ -17,22 +17,33 @@ val Vazirmatn = FontFamily(
 
 private val base = Typography()
 
-private fun TextStyle.vazir() = copy(fontFamily = Vazirmatn, letterSpacing = 0.sp)
+/**
+ * Vazirmatn everywhere, plus a few deliberate touches for Persian:
+ * headings sit at SemiBold (Bold was too heavy on glass cards), labels at Medium, and
+ * line heights are a little roomier than Material defaults so descenders and dots never clip.
+ */
+private fun TextStyle.vazir(weight: FontWeight, lineHeightSp: Float, sizeSp: Float) = copy(
+    fontFamily = Vazirmatn,
+    fontWeight = weight,
+    letterSpacing = 0.sp,
+    lineHeight = lineHeightSp.sp,
+    fontSize = sizeSp.sp,
+)
 
 val RakhshTypography = Typography(
-    displayLarge = base.displayLarge.vazir(),
-    displayMedium = base.displayMedium.vazir(),
-    displaySmall = base.displaySmall.vazir(),
-    headlineLarge = base.headlineLarge.vazir(),
-    headlineMedium = base.headlineMedium.vazir(),
-    headlineSmall = base.headlineSmall.vazir(),
-    titleLarge = base.titleLarge.vazir(),
-    titleMedium = base.titleMedium.vazir(),
-    titleSmall = base.titleSmall.vazir(),
-    bodyLarge = base.bodyLarge.vazir(),
-    bodyMedium = base.bodyMedium.vazir(),
-    bodySmall = base.bodySmall.vazir(),
-    labelLarge = base.labelLarge.vazir(),
-    labelMedium = base.labelMedium.vazir(),
-    labelSmall = base.labelSmall.vazir(),
+    displayLarge = base.displayLarge.vazir(FontWeight.SemiBold, 72f, 52f),
+    displayMedium = base.displayMedium.vazir(FontWeight.SemiBold, 60f, 42f),
+    displaySmall = base.displaySmall.vazir(FontWeight.SemiBold, 50f, 34f),
+    headlineLarge = base.headlineLarge.vazir(FontWeight.SemiBold, 44f, 30f),
+    headlineMedium = base.headlineMedium.vazir(FontWeight.SemiBold, 40f, 26f),
+    headlineSmall = base.headlineSmall.vazir(FontWeight.SemiBold, 36f, 24f),
+    titleLarge = base.titleLarge.vazir(FontWeight.SemiBold, 32f, 21f),
+    titleMedium = base.titleMedium.vazir(FontWeight.SemiBold, 26f, 16f),
+    titleSmall = base.titleSmall.vazir(FontWeight.Medium, 22f, 14f),
+    bodyLarge = base.bodyLarge.vazir(FontWeight.Normal, 26f, 16f),
+    bodyMedium = base.bodyMedium.vazir(FontWeight.Normal, 23f, 14f),
+    bodySmall = base.bodySmall.vazir(FontWeight.Normal, 19f, 12f),
+    labelLarge = base.labelLarge.vazir(FontWeight.SemiBold, 21f, 14f),
+    labelMedium = base.labelMedium.vazir(FontWeight.Medium, 18f, 12f),
+    labelSmall = base.labelSmall.vazir(FontWeight.Medium, 16f, 11f),
 )
