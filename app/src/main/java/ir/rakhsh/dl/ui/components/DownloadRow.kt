@@ -29,6 +29,8 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
@@ -99,6 +101,7 @@ fun DownloadRow(
     onShare: () -> Unit = {},
     onExtract: () -> Unit = {},
     onRename: () -> Unit = {},
+    onToggleLock: () -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
@@ -169,6 +172,16 @@ fun DownloadRow(
                         Icon(
                             imageVector = Icons.Rounded.PushPin,
                             contentDescription = stringResource(R.string.action_pin),
+                            tint = scheme.primary,
+                            modifier = Modifier
+                                .padding(end = 5.dp)
+                                .size(14.dp),
+                        )
+                    }
+                    if (item.locked) {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = stringResource(R.string.lock_file),
                             tint = scheme.primary,
                             modifier = Modifier
                                 .padding(end = 5.dp)
@@ -341,6 +354,15 @@ fun DownloadRow(
                                     onDelete()
                                 }
                             }
+                        }
+                        MenuItem(
+                            stringResource(
+                                if (item.locked) R.string.action_unlock_file else R.string.action_lock_file,
+                            ),
+                            icon = if (item.locked) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+                        ) {
+                            menuOpen = false
+                            onToggleLock()
                         }
                         MenuItem(
                             stringResource(

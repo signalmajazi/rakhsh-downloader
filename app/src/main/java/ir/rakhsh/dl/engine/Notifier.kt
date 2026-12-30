@@ -150,10 +150,13 @@ class Notifier(private val context: Context, private val lock: LockStore? = null
         mimeType: String? = null,
         openFile: Boolean = true,
         downloadId: Long = 0,
+        locked: Boolean = false,
     ) {
         if (!canNotify()) return
 
-        val openTarget = if (openFile) {
+        // A locked row never opens the file straight from the shade; the app PIN is asked
+        // first, so the tap only brings the app to the front.
+        val openTarget = if (openFile && !locked) {
             location?.let { viewIntent(it, mimeType, downloadId) }
         } else {
             null
@@ -191,7 +194,7 @@ class Notifier(private val context: Context, private val lock: LockStore? = null
         val notification = NotificationCompat.Builder(context, CHANNEL_DONE)
             .setSmallIcon(R.drawable.ic_stat_rakhsh)
             .setContentTitle(
-                if (lock?.settings?.hideNames == true) {
+                if (locked || lock?.settings?.hideNames == true) {
                     context.getString(R.string.notif_complete_generic)
                 } else {
                     context.getString(R.string.notif_complete_title, fileName)
@@ -204,14 +207,14 @@ class Notifier(private val context: Context, private val lock: LockStore? = null
             .setVibrate(if (vibrate) longArrayOf(0, 180) else null)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .apply {
-                if (downloadId > 0) {
+                if (downloadId > 0 && !locked) {
                     addAction(
                         R.drawable.ic_stat_rakhsh,
                         context.getString(R.string.action_show_in_folder),
                         showInFolder,
                     )
                 }
-                if (downloadId > 0 && location != null) {
+                if (downloadId > 0 && location != null && !locked) {
                     addAction(
                         R.drawable.ic_stat_rakhsh,
                         context.getString(R.string.action_share_file),

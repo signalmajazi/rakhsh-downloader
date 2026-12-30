@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -44,6 +47,8 @@ fun FileActionsSheet(
     locationLabel: String,
     onAction: (FileAction) -> Unit,
     onRename: () -> Unit = {},
+    onToggleLock: () -> Unit = {},
+    onShareQr: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -89,8 +94,19 @@ fun FileActionsSheet(
             FileActionRow(Icons.Rounded.ContentCopy, stringResource(R.string.action_copy_path)) {
                 onAction(FileAction.COPY_PATH)
             }
+            FileActionRow(Icons.Rounded.QrCode2, stringResource(R.string.action_share_qr)) {
+                onShareQr()
+            }
             FileActionRow(Icons.Rounded.Link, stringResource(R.string.action_copy_link)) {
                 onAction(FileAction.COPY_LINK)
+            }
+            FileActionRow(
+                if (entity.locked) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+                stringResource(
+                    if (entity.locked) R.string.action_unlock_file else R.string.action_lock_file,
+                ),
+            ) {
+                onToggleLock()
             }
         }
     }

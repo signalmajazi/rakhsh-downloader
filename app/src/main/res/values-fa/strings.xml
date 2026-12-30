@@ -735,4 +735,17 @@
     <string name="detail_schedule_1h">۱ ساعت</string>
     <string name="detail_schedule_3h">۳ ساعت</string>
     <string name="detail_schedule_morning">۸ صبح فردا</string>
+    <string name="lock_file">قفل‌شده</string>
+    <string name="action_lock_file">قفل با رمز</string>
+    <string name="action_unlock_file">باز کردن قفل</string>
+    <string name="lock_need_pin">اول در تنظیمات ← امنیت یک رمز تعیین کن</string>
+    <string name="lock_confirm_action">برای ادامه رمز را وارد کن</string>
+    <string name="action_share_qr">انتقال با QR</string>
+    <string name="qr_title">لینک QR</string>
+    <string name="qr_hint">کد به‌صورت آفلاین از لینک ساخته می‌شود؛ با دستگاه دیگر اسکن کن تا لینک منتقل شود.</string>
+    <string name="qr_copy_link">کپی لینک</string>
+    <string name="qr_copied">لینک کپی شد</string>
+    <string name="qr_failed">ساختن کد QR ممکن نشد</string>
+    <string name="detail_preview">پیش‌نمایش</string>
+    <string name="detail_preview_failed">برای این فایل پیش‌نمایشی نیست</string>
 </resources>

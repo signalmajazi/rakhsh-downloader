@@ -3,6 +3,7 @@ package ir.rakhsh.dl.ui.detail
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -32,6 +33,8 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Tune
@@ -59,6 +62,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -96,6 +101,8 @@ import ir.rakhsh.dl.ui.components.SpeedChart
 import ir.rakhsh.dl.ui.components.DeleteDownloadDialog
 import ir.rakhsh.dl.ui.components.RenameDialog
 import ir.rakhsh.dl.ui.components.FileActionsSheet
+import ir.rakhsh.dl.ui.components.PinVerifyDialog
+import ir.rakhsh.dl.ui.components.QrShareDialog
 import ir.rakhsh.dl.ui.components.IconTile
 import ir.rakhsh.dl.ui.components.fileTypeName
 import ir.rakhsh.dl.ui.components.errorLabel
@@ -126,6 +133,37 @@ fun DetailScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var showFileActions by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
+    var showQr by remember { mutableStateOf(false) }
+    // A locked row's action is parked here until the app PIN confirms it.
+    var pendingGate by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val lockSettings by container.lock.store.state.collectAsStateWithLifecycle()
+    val preview by viewModel.preview.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val missingText = stringResource(R.string.file_missing)
+    val noAppText = stringResource(R.string.file_no_app)
+    val copiedText = stringResource(R.string.folder_path_copied)
+    val apkFolderText = stringResource(R.string.apk_open_in_files)
+    val lockNeedPinText = stringResource(R.string.lock_need_pin)
+
+    fun guardLocked(locked: Boolean, action: () -> Unit) {
+        if (locked && lockSettings.hasPin) {
+            pendingGate = action
+        } else {
+            action()
+        }
+    }
+
+    fun toggleLock() {
+        val current = entity ?: return
+        if (current.locked) {
+            guardLocked(true) { viewModel.setLocked(false) }
+        } else if (!lockSettings.hasPin) {
+            scope.launch { snackbar.showSnackbar(lockNeedPinText) }
+        } else {
+            viewModel.setLocked(true)
+        }
+    }
     val renameResult by viewModel.renameResult.collectAsStateWithLifecycle()
     val renameDoneText = stringResource(R.string.rename_done)
     val renameInvalidText = stringResource(R.string.rename_invalid)
@@ -143,21 +181,17 @@ fun DetailScreen(
     }
     var showProfile by remember { mutableStateOf(false) }
     var partsExpanded by remember { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val missingText = stringResource(R.string.file_missing)
-    val noAppText = stringResource(R.string.file_no_app)
-    val copiedText = stringResource(R.string.folder_path_copied)
-    val apkFolderText = stringResource(R.string.apk_open_in_files)
 
     fun runFileAction(action: FileAction) {
         val current = entity ?: return
-        when (FileActions.perform(context, current, action)) {
-            is FileActionResult.Done -> Unit
-            is FileActionResult.Missing -> scope.launch { snackbar.showSnackbar(missingText) }
-            is FileActionResult.NoApp -> scope.launch { snackbar.showSnackbar(noAppText) }
-            is FileActionResult.Copied -> scope.launch { snackbar.showSnackbar(copiedText) }
-            is FileActionResult.OpenedFolder -> scope.launch { snackbar.showSnackbar(apkFolderText) }
+        guardLocked(current.locked) {
+            when (FileActions.perform(context, current, action)) {
+                is FileActionResult.Done -> Unit
+                is FileActionResult.Missing -> scope.launch { snackbar.showSnackbar(missingText) }
+                is FileActionResult.NoApp -> scope.launch { snackbar.showSnackbar(noAppText) }
+                is FileActionResult.Copied -> scope.launch { snackbar.showSnackbar(copiedText) }
+                is FileActionResult.OpenedFolder -> scope.launch { snackbar.showSnackbar(apkFolderText) }
+            }
         }
     }
 
@@ -204,6 +238,15 @@ fun DetailScreen(
                 }
                 Spacer(Modifier.width(8.dp))
                 SoftIconButton(
+                    onClick = { toggleLock() },
+                    icon = if (entity?.locked == true) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+                    contentDescription = stringResource(
+                        if (entity?.locked == true) R.string.action_unlock_file else R.string.action_lock_file,
+                    ),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(6.dp))
+                SoftIconButton(
                     onClick = { showProfile = true },
                     icon = Icons.Rounded.Tune,
                     contentDescription = stringResource(R.string.action_server_profile),
@@ -211,7 +254,7 @@ fun DetailScreen(
                 )
                 Spacer(Modifier.width(6.dp))
                 SoftIconButton(
-                    onClick = { confirmDelete = true },
+                    onClick = { guardLocked(entity?.locked == true) { confirmDelete = true } },
                     icon = Icons.Rounded.Delete,
                     contentDescription = stringResource(R.string.action_delete),
                     tint = MaterialTheme.colorScheme.error,
@@ -312,6 +355,12 @@ fun DetailScreen(
                     color = heroColor,
                     trackColor = heroColor.copy(alpha = 0.16f),
                 )
+            }
+
+            val previewState = preview
+            if (status == DownloadStatus.COMPLETED && previewState !is PreviewState.None) {
+                Spacer(Modifier.height(14.dp))
+                PreviewCard(previewState)
             }
 
             Spacer(Modifier.height(18.dp))
@@ -629,9 +678,25 @@ fun DetailScreen(
             },
             onRename = {
                 showFileActions = false
-                showRename = true
+                guardLocked(entity!!.locked) { showRename = true }
+            },
+            onToggleLock = {
+                showFileActions = false
+                toggleLock()
+            },
+            onShareQr = {
+                showFileActions = false
+                guardLocked(entity!!.locked) { showQr = true }
             },
             onDismiss = { showFileActions = false },
+        )
+    }
+
+    if (showQr && entity != null) {
+        QrShareDialog(
+            url = entity!!.url,
+            fileName = entity!!.fileName,
+            onDismiss = { showQr = false },
         )
     }
 
@@ -662,6 +727,55 @@ fun DetailScreen(
                 onBack()
             },
         )
+    }
+
+    pendingGate?.let { action ->
+        PinVerifyDialog(
+            container = container,
+            onDismiss = { pendingGate = null },
+            onVerified = {
+                pendingGate = null
+                action()
+            },
+            titleRes = R.string.lock_confirm_action,
+        )
+    }
+}
+
+@Composable
+private fun PreviewCard(state: PreviewState) {
+    SoftCard {
+        when (state) {
+            PreviewState.Loading -> Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
+            }
+
+            is PreviewState.Done -> Box(Modifier.padding(10.dp)) {
+                Image(
+                    bitmap = state.bitmap.asImageBitmap(),
+                    contentDescription = stringResource(R.string.detail_preview),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp)
+                        .clip(RoundedCornerShape(18.dp)),
+                )
+            }
+
+            PreviewState.Failed -> Text(
+                text = stringResource(R.string.detail_preview_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+
+            PreviewState.None -> Unit
+        }
     }
 }
 

@@ -107,6 +107,10 @@ interface DownloadDao {
     @Query("UPDATE downloads SET notBefore = :at WHERE id = :id")
     suspend fun updateNotBefore(id: Long, at: Long)
 
+    /** Locks or unlocks a single row; locked rows need the app PIN for file actions. */
+    @Query("UPDATE downloads SET locked = :locked WHERE id = :id")
+    suspend fun updateLocked(id: Long, locked: Boolean)
+
     @Query("UPDATE downloads SET status = 'QUEUED' WHERE status IN ('CONNECTING', 'DOWNLOADING')")
     suspend fun requeueStale()
 

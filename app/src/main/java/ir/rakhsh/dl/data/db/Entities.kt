@@ -47,6 +47,8 @@ data class DownloadEntity(
     val pinned: Boolean = false,
     /** Earliest start time in epoch millis; 0 means "as soon as the queue allows". */
     val notBefore: Long = 0,
+    /** Locked rows require the app PIN before the file can be opened, shared or deleted. */
+    val locked: Boolean = false,
 )
 
 @Entity(

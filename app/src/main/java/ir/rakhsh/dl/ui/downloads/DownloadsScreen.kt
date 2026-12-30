@@ -107,6 +107,7 @@ import ir.rakhsh.dl.ui.components.DownloadRow
 import ir.rakhsh.dl.ui.components.HeroHeader
 import ir.rakhsh.dl.ui.components.RenameDialog
 import ir.rakhsh.dl.ui.components.EmptyState
+import ir.rakhsh.dl.ui.components.PinVerifyDialog
 import ir.rakhsh.dl.ui.components.SoftActionDialog
 import ir.rakhsh.dl.ui.components.SoftActionStyle
 import ir.rakhsh.dl.ui.components.SoftCard
@@ -155,6 +156,19 @@ fun DownloadsScreen(
     var pendingDelete by remember { mutableStateOf<DownloadItem?>(null) }
     var pendingBulkDelete by remember { mutableStateOf<List<Long>?>(null) }
     var pendingRename by remember { mutableStateOf<DownloadItem?>(null) }
+    // A locked row's action is parked here until the app PIN confirms it.
+    var pendingGate by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val lockSettings by container.lock.store.state.collectAsStateWithLifecycle()
+
+    fun guardLocked(locked: Boolean, action: () -> Unit) {
+        if (locked && lockSettings.hasPin) {
+            pendingGate = action
+        } else {
+            action()
+        }
+    }
+
+    val lockNeedPinText = stringResource(R.string.lock_need_pin)
 
     // The free-space figure only changes when a file lands, so keying it on the finished count
     // avoids hitting the file system on every progress tick.
@@ -163,6 +177,16 @@ fun DownloadsScreen(
     val snackbar = remember { SnackbarHostState() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+
+    fun toggleLock(item: DownloadItem) {
+        if (item.locked) {
+            guardLocked(true) { viewModel.setLocked(item.id, false) }
+        } else if (!lockSettings.hasPin) {
+            scope.launch { snackbar.showSnackbar(lockNeedPinText) }
+        } else {
+            viewModel.setLocked(item.id, true)
+        }
+    }
 
     // A download that was just added belongs at the top of the screen, not only at the top
     // of the list: scroll there once, without fighting the user afterwards.
@@ -297,7 +321,9 @@ fun DownloadsScreen(
                             val ids = selection.toList()
                             selectionMode = false
                             selection.clear()
-                            viewModel.shareMany(ids)
+                            guardLocked(state.lockedIds.any { it in ids }) {
+                                viewModel.shareMany(ids)
+                            }
                         },
                         icon = Icons.Rounded.Share,
                         contentDescription = stringResource(R.string.action_share_file),
@@ -305,7 +331,12 @@ fun DownloadsScreen(
                     Spacer(Modifier.width(6.dp))
                     SoftIconButton(
                         enabled = selection.isNotEmpty(),
-                        onClick = { pendingBulkDelete = selection.toList() },
+                        onClick = {
+                            val ids = selection.toList()
+                            guardLocked(state.lockedIds.any { it in ids }) {
+                                pendingBulkDelete = ids
+                            }
+                        },
                         icon = Icons.Rounded.DeleteSweep,
                         contentDescription = stringResource(R.string.action_delete),
                         tint = MaterialTheme.colorScheme.error,
@@ -831,18 +862,31 @@ fun DownloadsScreen(
                         onRetry = { viewModel.retry(item.id) },
                         onRetryOriginal = { viewModel.retryFromOriginal(item.id) },
                         onCancel = { viewModel.cancel(item.id) },
-                        onDelete = { pendingDelete = item },
-                        onRedownload = { viewModel.redownload(item) },
+                        onDelete = {
+                            guardLocked(item.locked) { pendingDelete = item }
+                        },
+                        onRedownload = {
+                            guardLocked(item.locked) { viewModel.redownload(item) }
+                        },
                         onOpenFile = {
                             if (item.status == DownloadStatus.COMPLETED) {
-                                viewModel.openFile(item.id)
+                                guardLocked(item.locked) { viewModel.openFile(item.id) }
                             }
                         },
-                        onShowInFolder = { viewModel.showInFolder(item.id) },
-                        onShare = { viewModel.shareFile(item.id) },
-                        onExtract = { viewModel.extractZip(item.id) },
-                        onRename = { pendingRename = item },
+                        onShowInFolder = {
+                            guardLocked(item.locked) { viewModel.showInFolder(item.id) }
+                        },
+                        onShare = {
+                            guardLocked(item.locked) { viewModel.shareFile(item.id) }
+                        },
+                        onExtract = {
+                            guardLocked(item.locked) { viewModel.extractZip(item.id) }
+                        },
+                        onRename = {
+                            guardLocked(item.locked) { pendingRename = item }
+                        },
                         onTogglePin = { viewModel.togglePin(item.id, !item.pinned) },
+                        onToggleLock = { toggleLock(item) },
                         compact = state.compact,
                     )
                 }
@@ -873,14 +917,18 @@ fun DownloadsScreen(
                     style = SoftActionStyle.PRIMARY,
                 ) {
                     showCleanup = false
-                    viewModel.redownloadMissing(missing)
+                    guardLocked(state.lockedIds.any { it in missing }) {
+                        viewModel.redownloadMissing(missing)
+                    }
                 },
                 SoftDialogAction(
                     text = stringResource(R.string.missing_cleanup_delete),
                     style = SoftActionStyle.DANGER,
                 ) {
                     showCleanup = false
-                    viewModel.deleteMissing(missing)
+                    guardLocked(state.lockedIds.any { it in missing }) {
+                        viewModel.deleteMissing(missing)
+                    }
                 },
                 SoftDialogAction(
                     text = stringResource(R.string.action_cancel),
@@ -941,14 +989,18 @@ fun DownloadsScreen(
                     style = SoftActionStyle.PRIMARY,
                 ) {
                     confirmDeleteAll = false
-                    viewModel.deleteAll(deleteFiles = false)
+                    guardLocked(state.items.any { it.locked }) {
+                        viewModel.deleteAll(deleteFiles = false)
+                    }
                 },
                 SoftDialogAction(
                     text = stringResource(R.string.clear_completed_files),
                     style = SoftActionStyle.DANGER,
                 ) {
                     confirmDeleteAll = false
-                    viewModel.deleteAll(deleteFiles = true)
+                    guardLocked(state.items.any { it.locked }) {
+                        viewModel.deleteAll(deleteFiles = true)
+                    }
                 },
                 SoftDialogAction(
                     text = stringResource(R.string.action_cancel),
@@ -971,14 +1023,18 @@ fun DownloadsScreen(
                     style = SoftActionStyle.PRIMARY,
                 ) {
                     confirmClear = false
-                    viewModel.clearCompleted(deleteFiles = false)
+                    guardLocked(state.items.any { it.locked && it.status == DownloadStatus.COMPLETED }) {
+                        viewModel.clearCompleted(deleteFiles = false)
+                    }
                 },
                 SoftDialogAction(
                     text = stringResource(R.string.clear_completed_files),
                     style = SoftActionStyle.DANGER,
                 ) {
                     confirmClear = false
-                    viewModel.clearCompleted(deleteFiles = true)
+                    guardLocked(state.items.any { it.locked && it.status == DownloadStatus.COMPLETED }) {
+                        viewModel.clearCompleted(deleteFiles = true)
+                    }
                 },
                 SoftDialogAction(
                     text = stringResource(R.string.action_cancel),
@@ -987,6 +1043,18 @@ fun DownloadsScreen(
                     confirmClear = false
                 },
             ),
+        )
+    }
+
+    pendingGate?.let { action ->
+        PinVerifyDialog(
+            container = container,
+            onDismiss = { pendingGate = null },
+            onVerified = {
+                pendingGate = null
+                action()
+            },
+            titleRes = R.string.lock_confirm_action,
         )
     }
 }

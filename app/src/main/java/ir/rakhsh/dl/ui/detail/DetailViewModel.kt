@@ -1,5 +1,8 @@
 package ir.rakhsh.dl.ui.detail
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,21 +11,34 @@ import ir.rakhsh.dl.cloud.CloudFailure
 import ir.rakhsh.dl.cloud.CloudUploadResult
 import ir.rakhsh.dl.data.db.DownloadEntity
 import ir.rakhsh.dl.data.db.DownloadPartEntity
+import ir.rakhsh.dl.data.model.Category
+import ir.rakhsh.dl.data.model.DownloadStatus
 import ir.rakhsh.dl.data.model.LiveProgress
 import ir.rakhsh.dl.storage.FileActions
 import ir.rakhsh.dl.storage.RenameResult
 import ir.rakhsh.dl.util.Checksum
 import java.io.File
 import java.io.InputStream
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** A small decoded frame for the finished image or video shown on the detail page. */
+sealed interface PreviewState {
+    data object None : PreviewState
+    data object Loading : PreviewState
+    data class Done(val bitmap: Bitmap) : PreviewState
+    data object Failed : PreviewState
+}
 
 /** State of the optional integrity check for a finished file. */
 sealed interface ChecksumState {
@@ -61,6 +77,111 @@ class DetailViewModel(
 
     private val _cloud = MutableStateFlow<CloudShareState>(CloudShareState.Idle)
     val cloud: StateFlow<CloudShareState> = _cloud.asStateFlow()
+
+    private val _preview = MutableStateFlow<PreviewState>(PreviewState.None)
+    val preview: StateFlow<PreviewState> = _preview.asStateFlow()
+
+    init {
+        // A preview is decoded once the row is finished and unlocked; a locked row never
+        // leaks its picture before the PIN is checked.
+        viewModelScope.launch {
+            entity.collectLatest { current ->
+                if (current == null || current.status != DownloadStatus.COMPLETED || current.locked) {
+                    _preview.value = PreviewState.None
+                    return@collectLatest
+                }
+                if (!isPreviewable(current)) {
+                    _preview.value = PreviewState.None
+                    return@collectLatest
+                }
+                _preview.value = PreviewState.Loading
+                _preview.value = withContext(Dispatchers.IO) { loadPreview(current) }
+            }
+        }
+    }
+
+    private fun isPreviewable(entity: DownloadEntity): Boolean {
+        val mime = entity.mimeType?.lowercase().orEmpty()
+        return entity.category == Category.IMAGE ||
+            entity.category == Category.VIDEO ||
+            mime.startsWith("image/") ||
+            mime.startsWith("video/")
+    }
+
+    private fun loadPreview(entity: DownloadEntity): PreviewState {
+        val path = entity.localPath ?: return PreviewState.None
+        return runCatching {
+            val isVideo = entity.category == Category.VIDEO ||
+                entity.mimeType?.lowercase().orEmpty().startsWith("video/")
+            if (isVideo) decodeVideoFrame(path) else decodeImage(path)
+        }.getOrNull()?.let { PreviewState.Done(it) } ?: PreviewState.Failed
+    }
+
+    private fun decodeVideoFrame(path: String): Bitmap? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            if (path.startsWith("content:")) {
+                retriever.setDataSource(container.context, Uri.parse(path))
+            } else {
+                retriever.setDataSource(path)
+            }
+            val frame = retriever.getFrameAtTime(-1L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: retriever.frameAtTime
+                ?: return null
+            scaleDown(frame)
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    private fun decodeImage(path: String): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        openStream(path)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, MAX_PREVIEW_PX)
+        }
+        val decoded = openStream(path)?.use { BitmapFactory.decodeStream(it, null, options) }
+        return decoded?.let { scaleDown(it) }
+    }
+
+    private fun openStream(path: String): InputStream? = runCatching {
+        if (path.startsWith("content:")) {
+            container.context.contentResolver.openInputStream(Uri.parse(path))
+        } else {
+            File(path).inputStream()
+        }
+    }.getOrNull()
+
+    private fun sampleSize(width: Int, height: Int, target: Int): Int {
+        var sample = 1
+        var longest = maxOf(width, height)
+        while (longest / 2 >= target) {
+            longest /= 2
+            sample *= 2
+        }
+        return sample
+    }
+
+    private fun scaleDown(bitmap: Bitmap): Bitmap {
+        val longest = maxOf(bitmap.width, bitmap.height)
+        if (longest <= MAX_PREVIEW_PX) return bitmap
+        val ratio = MAX_PREVIEW_PX.toFloat() / longest
+        val scaled = Bitmap.createScaledBitmap(
+            bitmap,
+            (bitmap.width * ratio).toInt().coerceAtLeast(1),
+            (bitmap.height * ratio).toInt().coerceAtLeast(1),
+            true,
+        )
+        if (scaled !== bitmap) bitmap.recycle()
+        return scaled
+    }
+
+    /** Locks or unlocks this row; locked rows need the app PIN for file actions. */
+    fun setLocked(locked: Boolean) = viewModelScope.launch {
+        runCatching { container.dao.updateLocked(id, locked) }
+    }
 
     fun pause() = viewModelScope.launch { container.manager.pause(id) }
 
@@ -198,5 +319,10 @@ class DetailViewModel(
                 File(path).inputStream()
             }
         }.getOrNull()
+    }
+
+    private companion object {
+        /** Longest side of the preview bitmap; keeps the detail page light on memory. */
+        const val MAX_PREVIEW_PX = 720
     }
 }

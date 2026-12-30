@@ -78,6 +78,8 @@ data class DownloadsUiState(
     val showOnboarding: Boolean = false,
     /** Completed rows whose file no longer exists on the device. */
     val missingIds: Set<Long> = emptySet(),
+    /** Rows the user protected with the app PIN; file actions wait for that PIN. */
+    val lockedIds: Set<Long> = emptySet(),
 )
 
 class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
@@ -221,6 +223,7 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
             loading = false,
             showOnboarding = !settings.onboardingDone && all.isEmpty(),
             missingIds = missing,
+            lockedIds = all.filter { it.locked }.map { it.id }.toSet(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadsUiState())
 
@@ -268,6 +271,11 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
     /** Flips the pin flag; pinned rows stay on top of every sort order. */
     fun togglePin(id: Long, pinned: Boolean) = viewModelScope.launch {
         runCatching { container.dao.updatePinned(id, pinned) }
+    }
+
+    /** Protects one row with the app PIN; locked rows gate every file action. */
+    fun setLocked(id: Long, locked: Boolean) = viewModelScope.launch {
+        runCatching { container.dao.updateLocked(id, locked) }
     }
 
     fun openFile(id: Long) = performFileAction(id, FileAction.OPEN)

@@ -42,6 +42,8 @@ data class DownloadItem(
     val pinned: Boolean = false,
     /** Finished row whose file is no longer on the device (deleted or moved). */
     val fileMissing: Boolean = false,
+    /** Needs the app PIN before its file can be opened, shared or removed. */
+    val locked: Boolean = false,
     /** One entry per connection, in file order; empty until the engine has planned the split. */
     val parts: List<PartSlice> = emptyList(),
 ) {
@@ -77,6 +79,7 @@ data class DownloadItem(
             chargeOnly = entity.chargeOnly,
             queueName = entity.queueName,
             pinned = entity.pinned,
+            locked = entity.locked,
             parts = parts?.map { part ->
                 PartSlice(
                     progress = if (part.size > 0) {

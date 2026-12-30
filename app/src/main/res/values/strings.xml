@@ -735,4 +735,17 @@
     <string name="detail_schedule_1h">1 hour</string>
     <string name="detail_schedule_3h">3 hours</string>
     <string name="detail_schedule_morning">8 AM tomorrow</string>
+    <string name="lock_file">Locked</string>
+    <string name="action_lock_file">Lock with PIN</string>
+    <string name="action_unlock_file">Unlock</string>
+    <string name="lock_need_pin">Set a PIN in Settings → Security first</string>
+    <string name="lock_confirm_action">Enter the PIN to continue</string>
+    <string name="action_share_qr">Share as QR</string>
+    <string name="qr_title">Link QR</string>
+    <string name="qr_hint">Offline code generated from the link; scan it with another device to move the link across.</string>
+    <string name="qr_copy_link">Copy link</string>
+    <string name="qr_copied">Link copied</string>
+    <string name="qr_failed">Could not build the QR code</string>
+    <string name="detail_preview">Preview</string>
+    <string name="detail_preview_failed">No preview available for this file</string>
 </resources>

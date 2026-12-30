@@ -745,6 +745,7 @@ class DownloadManager(
                         mimeType = finalMime,
                         openFile = config.openAfterComplete,
                         downloadId = entity.id,
+                        locked = entity.locked,
                     )
                 }
             }
@@ -871,6 +872,7 @@ class DownloadManager(
                     mimeType = stream.mimeType,
                     openFile = config.openAfterComplete,
                     downloadId = entity.id,
+                    locked = entity.locked,
                 )
             }
         }

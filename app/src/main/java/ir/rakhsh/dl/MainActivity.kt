@@ -3,6 +3,7 @@ package ir.rakhsh.dl
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -253,6 +254,12 @@ class MainActivity : FragmentActivity() {
         if (id <= 0L) return
         lifecycleScope.launch {
             val entity = container.dao.getById(id) ?: return@launch
+            // A locked file never opens or shares straight from the shade; the user has to
+            // confirm the PIN on the detail page first.
+            if (entity.locked) {
+                Toast.makeText(this@MainActivity, R.string.lock_confirm_action, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
             ir.rakhsh.dl.storage.FileActions.perform(this@MainActivity, entity, action)
         }
     }

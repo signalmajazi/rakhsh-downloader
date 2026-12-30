@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [DownloadEntity::class, DownloadPartEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -22,7 +22,10 @@ abstract class RakhshDatabase : RoomDatabase() {
         fun build(context: Context): RakhshDatabase =
             Room.databaseBuilder(context, RakhshDatabase::class.java, "rakhsh.db")
                 // v2 added per-download speed limits and saved-tree paths; keep the list.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(
+                    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+                    MIGRATION_6_7, MIGRATION_7_8,
+                )
                 .build()
 
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -68,6 +71,13 @@ abstract class RakhshDatabase : RoomDatabase() {
         private val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE downloads ADD COLUMN notBefore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** v8 adds a per-file lock flag protected by the app PIN. */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE downloads ADD COLUMN locked INTEGER NOT NULL DEFAULT 0")
             }
         }
     }
