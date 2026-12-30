@@ -712,6 +712,14 @@
     <string name="rename_done">نام فایل عوض شد</string>
     <string name="rename_failed">تغییر نام فایل انجام نشد</string>
     <string name="status_file_missing">فایل پاک شده یا پیدا نشد</string>
+    <string name="missing_cleanup_title">%1$d فایل گم‌شده</string>
+    <string name="missing_cleanup_desc">این فایل‌ها حذف یا جابه‌جا شده‌اند. ردیف‌های مرده را پاک کن یا دوباره دانلود کن.</string>
+    <string name="missing_cleanup_action">پاک‌سازی</string>
+    <string name="missing_cleanup_body">با %1$d ردیفی که فایلشان دیگر روی گوشی نیست چه کنیم؟</string>
+    <string name="missing_cleanup_redownload">دانلود مجدد</string>
+    <string name="missing_cleanup_delete">حذف ردیف‌های مرده</string>
+    <string name="missing_cleanup_removed">ردیف‌های گم‌شده حذف شدند</string>
+    <string name="missing_cleanup_requeued">دوباره به صف اضافه شد</string>
     <string name="delete_group_line">%1$d فایل انتخاب‌شده</string>
     <string name="share_nothing_ready">هیچ‌کدام از موردهای انتخاب‌شده فایل آماده‌ای برای اشتراک ندارند.</string>
     <string name="shortcut_clipboard_short">از کلیپ‌بورد</string>

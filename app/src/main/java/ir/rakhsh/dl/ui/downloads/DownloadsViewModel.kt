@@ -76,6 +76,8 @@ data class DownloadsUiState(
     val loading: Boolean = true,
     /** Show the first-run tips card until the user dismisses it. */
     val showOnboarding: Boolean = false,
+    /** Completed rows whose file no longer exists on the device. */
+    val missingIds: Set<Long> = emptySet(),
 )
 
 class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
@@ -218,6 +220,7 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
             categoryCounts = all.groupingBy { it.category }.eachCount(),
             loading = false,
             showOnboarding = !settings.onboardingDone && all.isEmpty(),
+            missingIds = missing,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadsUiState())
 
@@ -380,6 +383,32 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
             RenameResult.INVALID -> _message.value = R.string.rename_invalid
             RenameResult.FAILED -> _message.value = R.string.rename_failed
         }
+    }
+
+    /** Drops the rows whose file is already gone; nothing left to delete on disk. */
+    fun deleteMissing(ids: List<Long>) = viewModelScope.launch {
+        ids.forEach { id ->
+            runCatching { container.manager.delete(id, deleteFile = false) }
+        }
+        _message.value = R.string.missing_cleanup_removed
+    }
+
+    /** Re-queues every missing row under its original address and name. */
+    fun redownloadMissing(ids: List<Long>) = viewModelScope.launch {
+        var queued = 0
+        ids.forEach { id ->
+            val entity = container.dao.getById(id) ?: return@forEach
+            runCatching { container.manager.delete(id, deleteFile = false) }
+            container.manager.enqueue(
+                DownloadRequest(
+                    url = entity.url,
+                    fileName = entity.fileName,
+                    category = entity.category,
+                ),
+            )
+            queued++
+        }
+        if (queued > 0) _message.value = R.string.missing_cleanup_requeued
     }
 
     /** Group delete from selection mode; rows or rows+files in one pass. */

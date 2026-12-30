@@ -3,6 +3,7 @@ package ir.rakhsh.dl.ui.downloads
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -144,6 +145,7 @@ fun DownloadsScreen(
     var sortOpen by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
+    var showCleanup by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptics = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
@@ -553,6 +555,58 @@ fun DownloadsScreen(
                 }
             }
 
+            // Finished rows whose file vanished can pile up silently; offer one place
+            // to either clear them or fetch them again.
+            if (state.missingIds.isNotEmpty() && !selectionMode) {
+                item(key = "missing-cleanup") {
+                    SoftCard(
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .clickable { showCleanup = true },
+                        shape = 20.dp,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CleaningServices,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.missing_cleanup_title,
+                                        state.missingIds.size,
+                                    ),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = stringResource(R.string.missing_cleanup_desc),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.missing_cleanup_action),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+            }
+
             if (state.waitingForNetwork && !selectionMode) {
                 item(key = "network") {
                     Surface(
@@ -804,6 +858,37 @@ fun DownloadsScreen(
                 pendingRename = null
                 viewModel.rename(item.id, newName)
             },
+        )
+    }
+
+    if (showCleanup && state.missingIds.isNotEmpty()) {
+        val missing = state.missingIds.toList()
+        SoftActionDialog(
+            onDismiss = { showCleanup = false },
+            title = stringResource(R.string.missing_cleanup_title, missing.size),
+            body = stringResource(R.string.missing_cleanup_body, missing.size),
+            actions = listOf(
+                SoftDialogAction(
+                    text = stringResource(R.string.missing_cleanup_redownload),
+                    style = SoftActionStyle.PRIMARY,
+                ) {
+                    showCleanup = false
+                    viewModel.redownloadMissing(missing)
+                },
+                SoftDialogAction(
+                    text = stringResource(R.string.missing_cleanup_delete),
+                    style = SoftActionStyle.DANGER,
+                ) {
+                    showCleanup = false
+                    viewModel.deleteMissing(missing)
+                },
+                SoftDialogAction(
+                    text = stringResource(R.string.action_cancel),
+                    style = SoftActionStyle.SECONDARY,
+                ) {
+                    showCleanup = false
+                },
+            ),
         )
     }
 

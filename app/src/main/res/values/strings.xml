@@ -712,6 +712,14 @@
     <string name="rename_done">File renamed</string>
     <string name="rename_failed">Could not rename the file</string>
     <string name="status_file_missing">File deleted or missing</string>
+    <string name="missing_cleanup_title">%1$d missing files</string>
+    <string name="missing_cleanup_desc">These files were deleted or moved. Remove the dead rows or download them again.</string>
+    <string name="missing_cleanup_action">Clean up</string>
+    <string name="missing_cleanup_body">What should happen to the %1$d rows whose file is no longer on the phone?</string>
+    <string name="missing_cleanup_redownload">Download again</string>
+    <string name="missing_cleanup_delete">Remove dead rows</string>
+    <string name="missing_cleanup_removed">Missing rows removed</string>
+    <string name="missing_cleanup_requeued">Re-added to the queue</string>
     <string name="delete_group_line">%1$d selected files</string>
     <string name="share_nothing_ready">None of the selected items has a ready file to share.</string>
     <string name="shortcut_clipboard_short">From clipboard</string>
