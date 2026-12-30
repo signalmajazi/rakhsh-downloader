@@ -145,10 +145,10 @@ class DownloadEngine(
 
         val canResume = existing != null &&
             canResume(savedParts, total, probed.ranges, entity, probed, existing.target)
-        var activeParts = if (canResume) {
-            savedParts.map { MutablePart(entity.id, it.idx, it.start, it.end, it.downloaded, it.done) }
+        var activeParts: MutableList<MutablePart> = if (canResume) {
+            savedParts.map { MutablePart(entity.id, it.idx, it.start, it.end, it.downloaded, it.done) }.toMutableList()
         } else {
-            planParts(total, probed.ranges, config, entity.id)
+            planParts(total, probed.ranges, config, entity.id).toMutableList()
         }
         var activeRanges = probed.ranges
 
@@ -197,7 +197,7 @@ class DownloadEngine(
                 // The server advertised byte ranges but refuses to honour them. Fall back to
                 // one plain stream from zero instead of trusting a partial or 416 answer.
                 activeRanges = false
-                val single = listOf(MutablePart(entity.id, 0, 0L, total - 1, 0L, false))
+                val single = mutableListOf(MutablePart(entity.id, 0, 0L, total - 1, 0L, false))
                 activeParts = single
                 moved.set(0)
                 handle.target.reset(total)
@@ -253,7 +253,7 @@ class DownloadEngine(
     private suspend fun runTransfer(
         entity: DownloadEntity,
         target: DownloadTarget,
-        parts: List<MutablePart>,
+        parts: MutableList<MutablePart>,
         ranges: Boolean,
         total: Long,
         config: EngineConfig,

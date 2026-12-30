@@ -171,7 +171,7 @@ fun RakhshTheme(
     }
 
     val density = LocalDensity.current
-    val scaled = density.copy(fontScale = (density.fontScale * fontScale).coerceIn(0.7f, 1.6f))
+    val scaled = Density(density.density, (density.fontScale * fontScale).coerceIn(0.7f, 1.6f))
     CompositionLocalProvider(LocalDensity provides scaled) {
         MaterialTheme(
             colorScheme = colorScheme,
