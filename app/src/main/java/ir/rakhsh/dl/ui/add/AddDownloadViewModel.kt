@@ -11,8 +11,10 @@ import ir.rakhsh.dl.util.extractLinks
 import ir.rakhsh.dl.util.fileNameFromUrl
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -36,6 +38,10 @@ class AddDownloadViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _duplicate = MutableStateFlow(false)
     val duplicate: StateFlow<Boolean> = _duplicate.asStateFlow()
+
+    /** Queue names already used, offered as one-tap suggestions. */
+    val queueNames: StateFlow<List<String>> = container.dao.observeQueueNames()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private var job: Job? = null
 
@@ -92,6 +98,7 @@ class AddDownloadViewModel(private val container: AppContainer) : ViewModel() {
         speedLimitKbps: Int = 0,
         wifiOnly: Boolean = false,
         chargeOnly: Boolean = false,
+        queueName: String? = null,
     ): Int {
         val links = extractLinks(raw)
         if (links.isEmpty()) return 0
@@ -114,6 +121,7 @@ class AddDownloadViewModel(private val container: AppContainer) : ViewModel() {
                         speedLimitKbps = speedLimitKbps,
                         wifiOnly = wifiOnly,
                         chargeOnly = chargeOnly,
+                        queueName = queueName?.trim()?.takeIf { it.isNotEmpty() },
                         knownLength = if (isFirst && hasKnown) known.sizeBytes else -1,
                         knownRanges = if (isFirst && hasKnown) known.resumeSupported else false,
                     ),

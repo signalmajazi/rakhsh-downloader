@@ -272,6 +272,12 @@ class BackupManager(
         put("scheduleStartHour", value.scheduleStartHour)
         put("scheduleEndHour", value.scheduleEndHour)
         put("chargeOnly", value.chargeOnly)
+        put("dynamicSplit", value.dynamicSplit)
+        put("removeAfterComplete", value.removeAfterComplete)
+        put("notifyOnComplete", value.notifyOnComplete)
+        put("fontScale", value.fontScale.toDouble())
+        put("proxyBypass", value.proxyBypass)
+        put("siteConnections", value.siteConnections)
     }
 
     private fun settingsFromJson(json: JSONObject): AppSettings {
@@ -313,6 +319,13 @@ class BackupManager(
             scheduleEndHour = json.optInt("scheduleEndHour", defaults.scheduleEndHour)
                 .coerceIn(0, 23),
             chargeOnly = json.optBoolean("chargeOnly", defaults.chargeOnly),
+            dynamicSplit = json.optBoolean("dynamicSplit", defaults.dynamicSplit),
+            removeAfterComplete = json.optBoolean("removeAfterComplete", defaults.removeAfterComplete),
+            notifyOnComplete = json.optBoolean("notifyOnComplete", defaults.notifyOnComplete),
+            fontScale = json.optDouble("fontScale", defaults.fontScale.toDouble())
+                .toFloat().coerceIn(0.85f, 1.3f).let { if (it.isNaN()) defaults.fontScale else it },
+            proxyBypass = json.optString("proxyBypass", defaults.proxyBypass).take(2000),
+            siteConnections = json.optString("siteConnections", defaults.siteConnections).take(4000),
         )
     }
 

@@ -643,4 +643,33 @@
     <string name="webdav_test_ok">اتصال برقرار است.</string>
     <string name="webdav_test_failed">به سرور نرسید یا نام کاربری/رمز پذیرفته نشد.</string>
     <string name="action_ok">باشه</string>
+
+    <!-- صف‌ها و تلاش دوباره -->
+    <string name="add_queue_label">صف (اختیاری)</string>
+    <string name="add_queue_placeholder">مثلاً درس‌ها</string>
+    <string name="action_retry_original">تلاش دوباره از لینک اصلی</string>
+
+    <!-- تنظیمات جدید -->
+    <string name="pref_dynamic_split">تقسیم پویا</string>
+    <string name="pref_dynamic_split_desc">اتصال‌های بی‌کار نصفهٔ بزرگ‌ترین بخش باقی‌مانده را برمی‌دارند تا سرورهای سریع زودتر تمام کنند.</string>
+    <string name="pref_remove_after">حذف فایل پس از تکمیل</string>
+    <string name="pref_remove_after_desc">پس از کامل شدن دانلود، فایل به‌طور خودکار از حافظه پاک می‌شود.</string>
+    <string name="pref_notify_on_complete">اعلان هنگام پایان دانلود</string>
+    <string name="pref_notify_on_complete_desc">وقتی فایل آماده شد، اعلان نمایش داده شود.</string>
+    <string name="pref_font_scale">اندازهٔ متن</string>
+    <string name="pref_font_scale_desc">اندازهٔ همهٔ متن‌های برنامه را تغییر می‌دهد.</string>
+    <string name="pref_proxy_bypass">عبور از پروکسی برای این میزبان‌ها</string>
+    <string name="pref_proxy_bypass_desc">هر خط یک میزبان؛ زیردامنه‌ها هم شامل می‌شوند.</string>
+    <string name="pref_proxy_bypass_hint">example.com\n*.local</string>
+    <string name="pref_site_connections">تعداد اتصال هر سایت</string>
+    <string name="pref_site_connections_desc">هر خط یک قانون: میزبان و عددی از ۱ تا ۳۲.</string>
+    <string name="pref_site_connections_hint">example.com 8</string>
+
+    <!-- آمار -->
+    <string name="stats_title">آمار</string>
+    <string name="stats_summary">دانلودهای کامل‌شده و حجم کل</string>
+    <string name="stats_today">امروز</string>
+    <string name="stats_week">۷ روز اخیر</string>
+    <string name="stats_total">کل</string>
+    <string name="stats_files">%d فایل</string>
 </resources>

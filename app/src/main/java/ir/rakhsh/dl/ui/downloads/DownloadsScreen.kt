@@ -114,6 +114,7 @@ fun DownloadsScreen(
     container: AppContainer,
     onOpenDetail: (Long) -> Unit,
     onAddClick: () -> Unit,
+    onOpenStats: () -> Unit = {},
     onQuickPaste: (String) -> Unit = {},
 ) {
     val viewModel: DownloadsViewModel = viewModel(
@@ -123,6 +124,7 @@ fun DownloadsScreen(
     val undo by viewModel.undo.collectAsStateWithLifecycle()
     val messageRes by viewModel.message.collectAsStateWithLifecycle()
     val finished by viewModel.justFinished.collectAsStateWithLifecycle()
+    val queueNames by viewModel.queueNames.collectAsStateWithLifecycle()
 
     var searchActive by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -401,6 +403,13 @@ fun DownloadsScreen(
                                 },
                             )
                             DropdownMenuItem(
+                                text = { Text(stringResource(R.string.stats_title)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onOpenStats()
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_clear_completed)) },
                                 onClick = {
                                     menuOpen = false
@@ -555,6 +564,14 @@ fun DownloadsScreen(
                                 modifier = Modifier.padding(bottom = 6.dp),
                             )
                         }
+                        if (queueNames.isNotEmpty() || state.queue != null) {
+                            QueueRow(
+                                names = queueNames,
+                                selected = state.queue,
+                                onSelect = viewModel::setQueue,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -636,6 +653,7 @@ fun DownloadsScreen(
                         onPause = { viewModel.pause(item.id) },
                         onResume = { viewModel.resume(item.id) },
                         onRetry = { viewModel.retry(item.id) },
+                        onRetryOriginal = { viewModel.retryFromOriginal(item.id) },
                         onCancel = { viewModel.cancel(item.id) },
                         onDelete = { pendingDelete = item },
                         onRedownload = { viewModel.redownload(item) },
@@ -869,6 +887,38 @@ private fun CategoryRow(
                     dotColor = color,
                 )
             }
+    }
+}
+
+/** Named queues show up only once something was queued with a name. */
+@Composable
+private fun QueueRow(
+    names: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SoftChoicePill(
+            text = stringResource(R.string.filter_all),
+            selected = selected == null,
+            onClick = { onSelect(null) },
+        )
+        names.forEach { name ->
+            SoftChoicePill(
+                text = name,
+                selected = selected == name,
+                onClick = { onSelect(name) },
+                dotColor = MaterialTheme.colorScheme.secondary,
+            )
+        }
     }
 }
 

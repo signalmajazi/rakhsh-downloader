@@ -37,6 +37,39 @@ object SiteConnections {
         return obj.toString()
     }
 
+    /** Human-friendly form for settings: one "host connections" pair per line. */
+    fun toLines(json: String): String {
+        if (json.isBlank()) return ""
+        return runCatching {
+            val obj = JSONObject(json)
+            obj.keys().asSequence()
+                .mapNotNull { key ->
+                    val value = obj.optInt(key, 0)
+                    if (value in 1..32) "$key $value" else null
+                }
+                .sorted()
+                .joinToString("\n")
+        }.getOrDefault("")
+    }
+
+    /** Parses "host connections" lines back into the stored JSON, ignoring bad lines. */
+    fun fromLines(text: String): String {
+        val obj = JSONObject()
+        text.lineSequence().forEach { raw ->
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith("#")) return@forEach
+            val parts = line.split(Regex("\\s+"))
+            if (parts.size < 2) return@forEach
+            val count = parts.last().toIntOrNull()?.takeIf { it in 1..32 } ?: return@forEach
+            val key = normalize(parts.dropLast(1).joinToString("")) ?: return@forEach
+            obj.put(key, count)
+        }
+        while (obj.length() > MAX_ENTRIES) {
+            obj.remove(obj.keys().next())
+        }
+        return if (obj.length() == 0) "" else obj.toString()
+    }
+
     private fun normalize(host: String?): String? =
         host?.trim()?.lowercase()?.trimEnd('.')?.takeIf { it.isNotEmpty() }
 }

@@ -225,6 +225,20 @@ fun DownloadSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     )
                     SoftDivider()
                     SwitchRow(
+                        title = stringResource(R.string.pref_dynamic_split),
+                        description = stringResource(R.string.pref_dynamic_split_desc),
+                        checked = settings.dynamicSplit,
+                        onChange = { viewModel.setDynamicSplit(it) },
+                    )
+                    SoftDivider()
+                    SwitchRow(
+                        title = stringResource(R.string.pref_remove_after),
+                        description = stringResource(R.string.pref_remove_after_desc),
+                        checked = settings.removeAfterComplete,
+                        onChange = { viewModel.setRemoveAfterComplete(it) },
+                    )
+                    SoftDivider()
+                    SwitchRow(
                         title = stringResource(R.string.pref_auto_resume),
                         description = stringResource(R.string.pref_auto_resume_desc),
                         checked = settings.autoResume,
@@ -331,6 +345,19 @@ fun AppearanceSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         description = stringResource(R.string.pref_amoled_desc),
                         checked = settings.amoled,
                         onChange = { viewModel.setAmoled(it) },
+                    )
+                    SoftDivider()
+                    SliderRow(
+                        title = stringResource(R.string.pref_font_scale),
+                        description = stringResource(R.string.pref_font_scale_desc),
+                        value = settings.fontScale,
+                        range = 0.85f..1.3f,
+                        steps = 8,
+                        valueLabel = "${(settings.fontScale * 100).roundToInt()}%",
+                        onChange = { raw ->
+                            val snapped = (Math.round(raw / 0.05f) * 0.05f)
+                            viewModel.setFontScale(snapped)
+                        },
                     )
                 }
             }
@@ -461,6 +488,13 @@ fun NotificationsSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         description = stringResource(R.string.pref_open_after_desc),
                         checked = settings.openAfterComplete,
                         onChange = { viewModel.setOpenAfterComplete(it) },
+                    )
+                    SoftDivider()
+                    SwitchRow(
+                        title = stringResource(R.string.pref_notify_on_complete),
+                        description = stringResource(R.string.pref_notify_on_complete_desc),
+                        checked = settings.notifyOnComplete,
+                        onChange = { viewModel.setNotifyOnComplete(it) },
                     )
                 }
             }
@@ -638,6 +672,30 @@ fun NetworkSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 ProxyCard(
                     initial = settings.proxy,
                     onSave = { viewModel.setProxy(it) },
+                )
+            }
+
+            item {
+                TextSettingCard(
+                    title = stringResource(R.string.pref_proxy_bypass),
+                    description = stringResource(R.string.pref_proxy_bypass_desc),
+                    placeholder = stringResource(R.string.pref_proxy_bypass_hint),
+                    initial = settings.proxyBypass,
+                    singleLine = false,
+                    onSave = { viewModel.setProxyBypass(it) },
+                )
+            }
+
+            item {
+                TextSettingCard(
+                    title = stringResource(R.string.pref_site_connections),
+                    description = stringResource(R.string.pref_site_connections_desc),
+                    placeholder = stringResource(R.string.pref_site_connections_hint),
+                    initial = ir.rakhsh.dl.util.SiteConnections.toLines(settings.siteConnections),
+                    singleLine = false,
+                    onSave = { text ->
+                        viewModel.setSiteConnections(ir.rakhsh.dl.util.SiteConnections.fromLines(text))
+                    },
                 )
             }
 
@@ -1750,6 +1808,45 @@ private fun UserAgentDialog(
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/** A titled multi-line text setting that only saves on the button, never mid-typing. */
+@Composable
+private fun TextSettingCard(
+    title: String,
+    description: String,
+    placeholder: String,
+    initial: String,
+    singleLine: Boolean,
+    onSave: (String) -> Unit,
+) {
+    var value by remember(initial) { mutableStateOf(initial) }
+    SettingsCard(title = title) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                shape = RoundedCornerShape(16.dp),
+                value = value,
+                onValueChange = { value = it },
+                singleLine = singleLine,
+                placeholder = { Text(placeholder) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                SoftSmallButton(
+                    text = stringResource(R.string.action_save),
+                    onClick = { onSave(value) },
+                    height = 40.dp,
+                )
+            }
+        }
     }
 }
 

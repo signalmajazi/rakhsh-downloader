@@ -76,6 +76,7 @@ import ir.rakhsh.dl.AppContainer
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.data.model.Category
 import ir.rakhsh.dl.ui.components.CategoryColors
+import ir.rakhsh.dl.ui.components.SoftChoicePill
 import ir.rakhsh.dl.ui.components.SoftPrimaryButton
 import ir.rakhsh.dl.ui.components.errorLabel
 import ir.rakhsh.dl.util.ClipboardLink
@@ -107,6 +108,7 @@ fun AddDownloadSheet(
     )
     val inspection by viewModel.inspection.collectAsStateWithLifecycle()
     val duplicate by viewModel.duplicate.collectAsStateWithLifecycle()
+    val queueNames by viewModel.queueNames.collectAsStateWithLifecycle()
 
     var url by remember(initialUrl) { mutableStateOf(initialUrl) }
     var name by remember { mutableStateOf("") }
@@ -117,6 +119,7 @@ fun AddDownloadSheet(
     var wifiOnly by remember { mutableStateOf(false) }
     var chargeOnly by remember { mutableStateOf(false) }
     var limitMb by remember { mutableStateOf(0f) }
+    var queueName by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
     /** True once the user has typed in the link field, so the clipboard never overwrites it. */
     var urlTyped by remember { mutableStateOf(false) }
@@ -377,6 +380,42 @@ fun AddDownloadSheet(
                 modifier = Modifier.padding(start = 2.dp),
             )
 
+            Spacer(Modifier.height(16.dp))
+
+            OutlinedTextField(
+                value = queueName,
+                onValueChange = { queueName = it },
+                label = { Text(stringResource(R.string.add_queue_label)) },
+                placeholder = { Text(stringResource(R.string.add_queue_placeholder)) },
+                singleLine = true,
+                shape = RoundedCornerShape(18.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (queueNames.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    queueNames.forEach { existing ->
+                        SoftChoicePill(
+                            text = existing,
+                            selected = queueName.trim() == existing,
+                            onClick = {
+                                queueName = if (queueName.trim() == existing) "" else existing
+                            },
+                        )
+                    }
+                }
+            }
+
             Spacer(Modifier.height(18.dp))
 
             Text(
@@ -563,6 +602,7 @@ fun AddDownloadSheet(
                                 speedLimitKbps = (limitMb * 1024).toInt(),
                                 wifiOnly = wifiOnly,
                                 chargeOnly = chargeOnly,
+                                queueName = queueName,
                             )
                             onDismiss()
                         }

@@ -37,6 +37,7 @@ private data class ViewFilters(
     val query: String,
     val category: Category?,
     val showCompleted: Boolean,
+    val queue: String?,
 )
 
 data class DownloadsUiState(
@@ -47,6 +48,7 @@ data class DownloadsUiState(
     val hiddenCompletedCount: Int = 0,
     val filterCounts: Map<DownloadFilter, Int> = emptyMap(),
     val category: Category? = null,
+    val queue: String? = null,
     val query: String = "",
     val activeCount: Int = 0,
     val totalSpeed: Long = 0,
@@ -70,6 +72,11 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
     private val query = MutableStateFlow("")
     private val category = MutableStateFlow<Category?>(null)
     private val showCompleted = MutableStateFlow(true)
+    private val queue = MutableStateFlow<String?>(null)
+
+    /** Distinct queue names in use, offered as chips on the list. */
+    val queueNames: StateFlow<List<String>> = container.dao.observeQueueNames()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _undo = MutableStateFlow<DownloadEntity?>(null)
     val undo: StateFlow<DownloadEntity?> = _undo
@@ -87,8 +94,8 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
         container.dao.observeActiveParts(),
     ) { rows, parts -> rows to parts.groupBy { it.downloadId } }
 
-    private val viewFilters = combine(filter, query, category, showCompleted) { f, q, c, s ->
-        ViewFilters(f, q, c, s)
+    private val viewFilters = combine(filter, query, category, showCompleted, queue) { f, q, c, s, queueName ->
+        ViewFilters(f, q, c, s, queueName)
     }
 
     val state: StateFlow<DownloadsUiState> = combine(
@@ -109,6 +116,7 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
         val currentQuery = filters.query
         val currentCategory = filters.category
         val currentShowCompleted = filters.showCompleted
+        val currentQueue = filters.queue
         val (rows, storedParts) = rowsAndParts
         val pausedAll = queue.pausedAll
         val liveParts = queue.parts
@@ -119,6 +127,7 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
         val matching = all
             .filter { matchesFilter(it, currentFilter) && matchesQuery(it, currentQuery) }
             .filter { currentCategory == null || it.category == currentCategory }
+            .filter { currentQueue == null || it.queueName == currentQueue }
 
         // One straight order, newest first: a download that was just added lands at the top,
         // not at the bottom under a pile of finished files. The sort menu still overrides it.
@@ -162,6 +171,7 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
             hiddenCompletedCount = hiddenCompleted,
             filterCounts = filterCounts,
             category = currentCategory,
+            queue = currentQueue,
             query = currentQuery,
             activeCount = all.count { it.status.isActive || it.status == DownloadStatus.QUEUED },
             totalSpeed = all.filter { it.status.isActive }.sumOf { it.speedBps },
@@ -198,6 +208,12 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setCategory(value: Category?) {
         category.value = if (category.value == value) null else value
+        if (category.value != null) queue.value = null
+    }
+
+    fun setQueue(value: String?) {
+        queue.value = if (queue.value == value) null else value
+        if (queue.value != null) category.value = null
     }
 
     fun setSortOrder(value: SortOrder) = viewModelScope.launch {
@@ -209,6 +225,9 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
     fun resume(id: Long) = viewModelScope.launch { container.manager.resume(id) }
 
     fun retry(id: Long) = viewModelScope.launch { container.manager.retry(id) }
+
+    /** Starts over from the saved link, discarding anything the failed attempt learned. */
+    fun retryFromOriginal(id: Long) = viewModelScope.launch { container.manager.retryFromOriginal(id) }
 
     fun cancel(id: Long) = viewModelScope.launch { container.manager.cancel(id) }
 

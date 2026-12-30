@@ -65,6 +65,30 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.settings.setSmartSplit(value)
     }
 
+    fun setDynamicSplit(value: Boolean) = viewModelScope.launch {
+        container.settings.setDynamicSplit(value)
+    }
+
+    fun setRemoveAfterComplete(value: Boolean) = viewModelScope.launch {
+        container.settings.setRemoveAfterComplete(value)
+    }
+
+    fun setNotifyOnComplete(value: Boolean) = viewModelScope.launch {
+        container.settings.setNotifyOnComplete(value)
+    }
+
+    fun setFontScale(value: Float) = viewModelScope.launch {
+        container.settings.setFontScale(value)
+    }
+
+    fun setProxyBypass(value: String) = viewModelScope.launch {
+        container.settings.setProxyBypass(value)
+    }
+
+    fun setSiteConnections(value: String) = viewModelScope.launch {
+        container.settings.setSiteConnections(value)
+    }
+
     fun setAutoResume(value: Boolean) = viewModelScope.launch {
         container.settings.setAutoResume(value)
     }

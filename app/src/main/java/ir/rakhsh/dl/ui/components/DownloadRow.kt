@@ -65,6 +65,7 @@ fun DownloadRow(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onRetry: () -> Unit,
+    onRetryOriginal: () -> Unit = {},
     onCancel: () -> Unit,
     onDelete: () -> Unit,
     onRedownload: () -> Unit = {},
@@ -168,7 +169,19 @@ fun DownloadRow(
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    val queue = item.queueName
+                    if (!queue.isNullOrBlank()) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "· $queue",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 if (item.status != DownloadStatus.COMPLETED) {
                     Spacer(Modifier.height(if (compact) 5.dp else 8.dp))
@@ -253,6 +266,10 @@ fun DownloadRow(
                                 MenuItem(stringResource(R.string.action_retry)) {
                                     menuOpen = false
                                     onRetry()
+                                }
+                                MenuItem(stringResource(R.string.action_retry_original)) {
+                                    menuOpen = false
+                                    onRetryOriginal()
                                 }
                                 MenuItem(stringResource(R.string.action_delete)) {
                                     menuOpen = false

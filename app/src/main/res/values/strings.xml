@@ -643,4 +643,33 @@
     <string name="webdav_test_ok">Connection OK.</string>
     <string name="webdav_test_failed">Could not reach the server or the login was refused.</string>
     <string name="action_ok">OK</string>
+
+    <!-- Named queues and retry -->
+    <string name="add_queue_label">Queue (optional)</string>
+    <string name="add_queue_placeholder">e.g. Lectures</string>
+    <string name="action_retry_original">Retry from original link</string>
+
+    <!-- New settings -->
+    <string name="pref_dynamic_split">Dynamic split</string>
+    <string name="pref_dynamic_split_desc">Idle connections take half of the largest unfinished part, so fast servers finish sooner.</string>
+    <string name="pref_remove_after">Delete the file when done</string>
+    <string name="pref_remove_after_desc">After a download completes, remove the file from storage automatically.</string>
+    <string name="pref_notify_on_complete">Notify when a download finishes</string>
+    <string name="pref_notify_on_complete_desc">Show a notification when the file is ready.</string>
+    <string name="pref_font_scale">Text size</string>
+    <string name="pref_font_scale_desc">Scale all text in the app.</string>
+    <string name="pref_proxy_bypass">Skip proxy for these hosts</string>
+    <string name="pref_proxy_bypass_desc">One host per line; subdomains match too.</string>
+    <string name="pref_proxy_bypass_hint">example.com\n*.local</string>
+    <string name="pref_site_connections">Connections per site</string>
+    <string name="pref_site_connections_desc">One rule per line: host and a number from 1 to 32.</string>
+    <string name="pref_site_connections_hint">example.com 8</string>
+
+    <!-- Statistics -->
+    <string name="stats_title">Statistics</string>
+    <string name="stats_summary">Completed downloads and total size</string>
+    <string name="stats_today">Today</string>
+    <string name="stats_week">Last 7 days</string>
+    <string name="stats_total">All time</string>
+    <string name="stats_files">%d files</string>
 </resources>

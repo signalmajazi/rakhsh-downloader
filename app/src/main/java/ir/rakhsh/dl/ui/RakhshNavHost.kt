@@ -72,6 +72,7 @@ import ir.rakhsh.dl.ui.settings.PrivacyPolicyScreen
 import ir.rakhsh.dl.ui.settings.ScheduleSettingsScreen
 import ir.rakhsh.dl.ui.settings.SecuritySettingsScreen
 import ir.rakhsh.dl.ui.settings.SettingsHomeScreen
+import ir.rakhsh.dl.ui.stats.StatsScreen
 import ir.rakhsh.dl.ui.settings.SettingsRoutes
 import ir.rakhsh.dl.ui.settings.StorageSettingsScreen
 import ir.rakhsh.dl.ui.torrent.TorrentScreen
@@ -86,6 +87,7 @@ private object Routes {
     const val BROWSER = "browser"
     const val TORRENT = "torrent"
     const val SETTINGS = "settings"
+    const val STATS = "stats"
     const val DETAIL = "detail/{id}"
 
     fun detail(id: Long) = "detail/$id"
@@ -270,6 +272,7 @@ fun RakhshNavHost(container: AppContainer) {
                         pendingUrl = ""
                         showAddSheet = true
                     },
+                    onOpenStats = { navController.navigate(Routes.STATS) },
                     onQuickPaste = { link ->
                         scope.launch {
                             container.manager.enqueue(
@@ -299,6 +302,10 @@ fun RakhshNavHost(container: AppContainer) {
                     container = container,
                     onOpen = { route -> navController.navigate(route) },
                 )
+            }
+
+            composable(Routes.STATS) {
+                StatsScreen(container, onBack = { navController.popBackStack() })
             }
 
             composable(SettingsRoutes.DOWNLOAD) {
