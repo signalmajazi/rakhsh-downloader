@@ -65,7 +65,7 @@ class DownloadService : Service() {
     private fun promoteToForeground() {
         notifier.ensureChannels()
         val live = manager.live.value
-        val torrentTasks = torrents.tasks.value.filter { it.active }
+        val torrentTasks = torrents.tasks.value.filter { it.busy }
         val notification = notifier.buildProgress(
             activeCount = live.size + torrentTasks.size,
             totalDownloaded = live.values.sumOf { it.downloaded } + torrentTasks.sumOf { it.downloaded },
@@ -91,10 +91,10 @@ class DownloadService : Service() {
             combine(manager.live, settings.settings, torrents.tasks) { live, config, tasks ->
                 Triple(live, config.notifyProgress, tasks)
             }.collect { (live, showProgress, tasks) ->
-                val torrentTasks = tasks.filter { it.active }
+                val torrentTasks = tasks.filter { it.busy }
                 if (live.isEmpty() && torrentTasks.isEmpty()) {
                     delay(2500)
-                    if (manager.live.value.isEmpty() && torrents.tasks.value.none { it.active }) {
+                    if (manager.live.value.isEmpty() && torrents.tasks.value.none { it.busy }) {
                         ServiceCompat.stopForeground(
                             this@DownloadService,
                             ServiceCompat.STOP_FOREGROUND_REMOVE,

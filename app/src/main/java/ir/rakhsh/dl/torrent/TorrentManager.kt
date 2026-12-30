@@ -1,11 +1,13 @@
 package ir.rakhsh.dl.torrent
 
 import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import ir.rakhsh.dl.data.model.Category
 import ir.rakhsh.dl.engine.ClientHolder
+import ir.rakhsh.dl.engine.RateLimiter
 import ir.rakhsh.dl.engine.DownloadService
 import ir.rakhsh.dl.storage.StorageManager
 import ir.rakhsh.dl.storage.TargetHandle
@@ -45,6 +47,16 @@ data class TorrentTask(
     val doneHex: String = "",
     val downloaded: Long = 0L,
     val speedBps: Long = 0L,
+    /** Bytes served back to peers while seeding. */
+    val uploaded: Long = 0L,
+    /** Peers seen or connected in the last round. */
+    val peers: Int = 0,
+    /** Keep serving finished pieces after the download completes. */
+    val seeding: Boolean = false,
+    /** Download cap for this torrent in KB/s; 0 means unlimited. */
+    val speedLimitKbps: Int = 0,
+    /** Upload cap while seeding in KB/s; 0 means unlimited. */
+    val uploadLimitKbps: Int = 0,
     val error: String? = null,
     val addedAt: Long = System.currentTimeMillis(),
     /** Where each file index was created, so a pause or restart writes to the same file. */
@@ -57,6 +69,9 @@ data class TorrentTask(
         get() = status == TorrentStatus.METADATA ||
             status == TorrentStatus.QUEUED ||
             status == TorrentStatus.DOWNLOADING
+
+    /** True while downloading or while a finished torrent is left seeding. */
+    val busy: Boolean get() = active || (status == TorrentStatus.DONE && seeding)
 }
 
 /**
@@ -172,6 +187,34 @@ class TorrentManager(
         start(id)
     }
 
+    /** Turns seeding on or off. Enabling on a finished task opens a background seed job. */
+    fun setSeeding(id: String, enabled: Boolean) {
+        val task = synchronized(stateLock) {
+            val current = _tasks.value.firstOrNull { it.id == id } ?: return
+            val next = current.copy(seeding = enabled)
+            updateLocked(next)
+            next
+        }
+        if (!enabled) {
+            jobs.remove(id)?.cancel()
+        } else if (task.status == TorrentStatus.DONE) {
+            start(id)
+        }
+    }
+
+    /** Per-torrent transfer caps in KB/s; 0 means unlimited. */
+    fun setLimits(id: String, speedLimitKbps: Int?, uploadLimitKbps: Int?) {
+        synchronized(stateLock) {
+            val current = _tasks.value.firstOrNull { it.id == id } ?: return
+            updateLocked(
+                current.copy(
+                    speedLimitKbps = (speedLimitKbps ?: current.speedLimitKbps).coerceIn(0, 1_000_000),
+                    uploadLimitKbps = (uploadLimitKbps ?: current.uploadLimitKbps).coerceIn(0, 1_000_000),
+                ),
+            )
+        }
+    }
+
     fun pauseAll() {
         _tasks.value.filter { it.active }.forEach { pause(it.id) }
     }
@@ -242,6 +285,11 @@ class TorrentManager(
         put("status", task.status.name)
         put("doneHex", task.doneHex)
         put("downloaded", task.downloaded)
+        put("uploaded", task.uploaded)
+        put("peers", task.peers)
+        put("seeding", task.seeding)
+        put("speedLimitKbps", task.speedLimitKbps)
+        put("uploadLimitKbps", task.uploadLimitKbps)
         put("error", task.error ?: "")
         put("addedAt", task.addedAt)
         put("trackers", JSONArray().apply {
@@ -279,6 +327,11 @@ class TorrentManager(
             trackers = trackers,
             doneHex = obj.optString("doneHex"),
             downloaded = obj.optLong("downloaded"),
+            uploaded = obj.optLong("uploaded"),
+            peers = obj.optInt("peers"),
+            seeding = obj.optBoolean("seeding"),
+            speedLimitKbps = obj.optInt("speedLimitKbps").coerceIn(0, 1_000_000),
+            uploadLimitKbps = obj.optInt("uploadLimitKbps").coerceIn(0, 1_000_000),
             error = obj.optString("error").takeIf { it.isNotBlank() },
             addedAt = obj.optLong("addedAt").takeIf { it > 0 } ?: System.currentTimeMillis(),
             locations = locations,
@@ -360,7 +413,8 @@ class TorrentManager(
     private fun resumePending() {
         _tasks.value.filter {
             it.status == TorrentStatus.DOWNLOADING || it.status == TorrentStatus.QUEUED ||
-                it.status == TorrentStatus.METADATA
+                it.status == TorrentStatus.METADATA ||
+                (it.status == TorrentStatus.DONE && it.seeding)
         }.forEach { start(it.id) }
     }
 
@@ -399,6 +453,10 @@ class TorrentManager(
                     locations = emptyMap(),
                 )
                 updateTask(task)
+            } else if (task.status == TorrentStatus.DONE && task.seeding) {
+                // Already complete: don't reopen or republish files just to start seeding.
+                seed(id, meta ?: return)
+                return
             } else {
                 task = task.copy(status = TorrentStatus.DOWNLOADING, error = null)
                 updateTask(task)
@@ -410,12 +468,14 @@ class TorrentManager(
             if (done.all { it } && resolved.pieceCount > 0) {
                 handles.values.forEach { runCatching { it.target.finish() } }
                 complete(task.id, resolved)
+                if (find(id)?.seeding == true) seed(task.id, resolved)
                 return
             }
             downloadAll(task.id, resolved, done, handles)
             if (done.all { it } && resolved.pieceCount > 0) {
                 handles.values.forEach { runCatching { it.target.finish() } }
                 complete(task.id, resolved)
+                if (find(id)?.seeding == true) seed(task.id, resolved)
             }
         } catch (e: CancellationException) {
             throw e
@@ -475,6 +535,7 @@ class TorrentManager(
         handles: Map<Int, TargetHandle>,
     ) {
         val inProgress = Collections.synchronizedSet(HashSet<Int>())
+        val downloadLimiter = RateLimiter { (find(taskId)?.speedLimitKbps ?: 0) * 1024L }
         var firstAnnounce = true
         var nextAnnounce = 0L
         var peers: List<PeerAddress> = emptyList()
@@ -488,6 +549,7 @@ class TorrentManager(
                 firstAnnounce = false
                 peers = found
                 nextAnnounce = now + interval * 1000L
+                updatePeers(taskId, found.size, delta = false)
                 if (peers.isEmpty()) {
                     delay(if (interval > 15) 5000 else 1500)
                     nextAnnounce = 0L
@@ -499,7 +561,7 @@ class TorrentManager(
             coroutineScope {
                 batch.forEach { peer ->
                     launch(Dispatchers.IO) {
-                        runPeer(peer, taskId, meta, done, inProgress, handles)
+                        runPeer(peer, taskId, meta, done, inProgress, handles, downloadLimiter)
                     }
                 }
             }
@@ -512,18 +574,22 @@ class TorrentManager(
         }
     }
 
-    private fun runPeer(
+    private suspend fun runPeer(
         peer: PeerAddress,
         taskId: String,
         meta: TorrentMeta,
         done: BooleanArray,
         inProgress: MutableSet<Int>,
         handles: Map<Int, TargetHandle>,
+        limiter: RateLimiter,
     ) {
         val conn = PeerConnection(peer, meta.infoHash, peerId)
         var pending: PieceDownload? = null
+        var connected = false
         try {
             conn.connect(6000)
+            connected = true
+            updatePeers(taskId, 1, delta = true)
             conn.setReadTimeout(12_000)
             if (done.any { it }) conn.sendBitfield(done)
             conn.send(PeerConnection.ID_INTERESTED)
@@ -565,6 +631,7 @@ class TorrentManager(
                         if (block.size != expectedBlock) continue
                         pd.blocks[slot] = block
                         pd.received++
+                        limiter.acquire(block.size)
                         if (pd.received >= pd.blockCount) {
                             val data = assemble(pd)
                             val valid = data != null &&
@@ -594,6 +661,161 @@ class TorrentManager(
         } finally {
             pending?.let { inProgress.remove(it.index) }
             conn.close()
+            if (connected) updatePeers(taskId, 1, delta = true)
+        }
+    }
+
+    /**
+     * Keeps the finished torrent available to other peers. Pieces are read straight from the
+     * saved files, and the upload cap is read on every block so it can change live.
+     */
+    private suspend fun seed(taskId: String, meta: TorrentMeta) {
+        val full = BooleanArray(meta.pieceCount) { true }
+        val uploadLimiter = RateLimiter { (find(taskId)?.uploadLimitKbps ?: 0) * 1024L }
+        var nextAnnounce = 0L
+        var event: String? = "completed"
+        while (coroutineContext.isActive) {
+            val current = find(taskId) ?: return
+            if (!current.seeding || current.status != TorrentStatus.DONE) return
+            val now = System.currentTimeMillis()
+            if (now >= nextAnnounce) {
+                val (found, interval) = announceAll(meta, full, event)
+                event = null
+                nextAnnounce = now + interval * 1000L
+                updatePeers(taskId, found.size, delta = false)
+                if (found.isEmpty()) {
+                    delay(5000)
+                    nextAnnounce = 0L
+                    continue
+                }
+                coroutineScope {
+                    found.shuffled().take(SEED_PEERS_PER_ROUND).forEach { peer ->
+                        launch(Dispatchers.IO) { runSeedPeer(taskId, meta, peer, uploadLimiter) }
+                    }
+                }
+            }
+            delay(1500)
+        }
+    }
+
+    private suspend fun runSeedPeer(
+        taskId: String,
+        meta: TorrentMeta,
+        peer: PeerAddress,
+        limiter: RateLimiter,
+    ) {
+        val conn = PeerConnection(peer, meta.infoHash, peerId)
+        var connected = false
+        try {
+            conn.connect(6000)
+            conn.setReadTimeout(15_000)
+            connected = true
+            updatePeers(taskId, 1, delta = true)
+            conn.sendBitfield(BooleanArray(meta.pieceCount) { true })
+            conn.send(PeerConnection.ID_UNCHOKE)
+            val deadline = System.currentTimeMillis() + SEED_PEER_MS
+            while (System.currentTimeMillis() < deadline) {
+                val current = find(taskId) ?: break
+                if (!current.seeding || current.status != TorrentStatus.DONE) break
+                val msg = try {
+                    conn.read()
+                } catch (e: SocketTimeoutException) {
+                    conn.sendKeepAlive()
+                    continue
+                }
+                when (msg.id) {
+                    PeerConnection.ID_REQUEST -> {
+                        if (msg.payload.size < 12) continue
+                        val index = readInt(msg.payload, 0)
+                        val begin = readInt(msg.payload, 4)
+                        val length = readInt(msg.payload, 8)
+                        if (index !in 0 until meta.pieceCount) continue
+                        if (begin < 0 || length <= 0 || length > 16 * 1024) continue
+                        if (begin + length > meta.pieceSize(index)) continue
+                        val data = readPiece(current, meta, index, begin, length) ?: continue
+                        limiter.acquire(data.size)
+                        val payload = ByteArray(8 + data.size)
+                        writeInt(payload, 0, index)
+                        writeInt(payload, 4, begin)
+                        data.copyInto(payload, 8)
+                        conn.send(PeerConnection.ID_PIECE, payload)
+                        addUpload(taskId, data.size.toLong())
+                    }
+                    PeerConnection.ID_INTERESTED -> conn.send(PeerConnection.ID_UNCHOKE)
+                    PeerConnection.ID_KEEP_ALIVE -> Unit
+                    else -> Unit
+                }
+            }
+        } catch (e: IOException) {
+            // Peer went away; the next announce round finds new ones.
+        } catch (e: Exception) {
+            // One bad peer must not stop seeding.
+        } finally {
+            conn.close()
+            if (connected) updatePeers(taskId, 1, delta = true)
+        }
+    }
+
+    private fun readPiece(task: TorrentTask, meta: TorrentMeta, index: Int, begin: Int, length: Int): ByteArray? {
+        val start = index.toLong() * meta.pieceLength + begin
+        val out = ByteArray(length)
+        var filled = 0
+        while (filled < length) {
+            val global = start + filled
+            val file = meta.files.firstOrNull { global >= it.offset && global < it.offset + it.length } ?: return null
+            val location = task.locations[file.index] ?: return null
+            val want = minOf((length - filled).toLong(), (file.offset + file.length) - global).toInt()
+            val chunk = readAt(location, global - file.offset, want) ?: return null
+            if (chunk.isEmpty()) return null
+            chunk.copyInto(out, filled)
+            filled += chunk.size
+            if (chunk.size < want) return null
+        }
+        return out
+    }
+
+    /** Reads up to [max] bytes at [offset] from a saved file, plain path or content URI. */
+    private fun readAt(location: String, offset: Long, max: Int): ByteArray? = runCatching {
+        val stream = if (location.startsWith("content:")) {
+            context.contentResolver.openInputStream(Uri.parse(location))
+        } else {
+            File(location).inputStream()
+        } ?: return null
+        stream.use { input ->
+            var skip = offset
+            while (skip > 0) {
+                val skipped = input.skip(skip)
+                if (skipped <= 0) {
+                    if (input.read() < 0) return null
+                    skip -= 1
+                } else {
+                    skip -= skipped
+                }
+            }
+            val buf = ByteArray(max)
+            var read = 0
+            while (read < max) {
+                val n = input.read(buf, read, max - read)
+                if (n <= 0) break
+                read += n
+            }
+            buf.copyOf(read)
+        }
+    }.getOrNull()
+
+    private fun updatePeers(taskId: String, count: Int, delta: Boolean) {
+        synchronized(stateLock) {
+            val current = _tasks.value.firstOrNull { it.id == taskId } ?: return
+            val next = if (delta) (current.peers + count).coerceAtLeast(0) else count.coerceAtLeast(0)
+            if (next == current.peers) return
+            updateLocked(current.copy(peers = next))
+        }
+    }
+
+    private fun addUpload(taskId: String, bytes: Long) {
+        synchronized(stateLock) {
+            val current = _tasks.value.firstOrNull { it.id == taskId } ?: return
+            updateLocked(current.copy(uploaded = current.uploaded + bytes))
         }
     }
 
@@ -816,6 +1038,8 @@ class TorrentManager(
         private const val BLOCK_SIZE = 16 * 1024
         private const val REQUEST_WINDOW = 16
         private const val MAX_PEERS_PER_ROUND = 6
+        private const val SEED_PEERS_PER_ROUND = 8
+        private const val SEED_PEER_MS = 120_000L
         private const val PEER_MAX_MS = 180_000L
 
         val DEFAULT_TRACKERS = listOf(

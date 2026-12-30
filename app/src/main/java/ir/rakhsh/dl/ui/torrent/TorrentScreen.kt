@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -84,6 +85,7 @@ fun TorrentScreen(container: AppContainer) {
     var magnet by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var deleteTarget by remember { mutableStateOf<TorrentTask?>(null) }
+    var settingsTarget by remember { mutableStateOf<TorrentTask?>(null) }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -222,6 +224,7 @@ fun TorrentScreen(container: AppContainer) {
                         task = task,
                         onPause = { container.torrents.pause(task.id) },
                         onResume = { container.torrents.resume(task.id) },
+                        onSettings = { settingsTarget = task },
                         onDelete = { deleteTarget = task },
                     )
                 }
@@ -297,6 +300,18 @@ fun TorrentScreen(container: AppContainer) {
         )
     }
 
+    settingsTarget?.let { task ->
+        TorrentSettingsDialog(
+            task = task,
+            onDismiss = { settingsTarget = null },
+            onSave = { seeding, down, up ->
+                container.torrents.setLimits(task.id, down, up)
+                container.torrents.setSeeding(task.id, seeding)
+                settingsTarget = null
+            },
+        )
+    }
+
     deleteTarget?.let { task ->
         SoftActionDialog(
             onDismiss = { deleteTarget = null },
@@ -334,6 +349,7 @@ private fun TorrentRow(
     task: TorrentTask,
     onPause: () -> Unit,
     onResume: () -> Unit,
+    onSettings: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -370,6 +386,16 @@ private fun TorrentRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (task.peers > 0 || task.uploaded > 0L || (task.status == TorrentStatus.DONE && task.seeding)) {
+                        Spacer(Modifier.height(1.dp))
+                        Text(
+                            text = statsLine(task),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 Spacer(Modifier.width(6.dp))
                 when (task.status) {
@@ -388,6 +414,12 @@ private fun TorrentRow(
                         size = 34.dp,
                     )
                 }
+                SoftIconButton(
+                    onClick = onSettings,
+                    icon = Icons.Rounded.Tune,
+                    contentDescription = stringResource(R.string.torrent_settings_title),
+                    size = 34.dp,
+                )
                 Spacer(Modifier.width(4.dp))
                 SoftIconButton(
                     onClick = onDelete,
@@ -446,8 +478,22 @@ private fun statusLine(task: TorrentTask): String = when (task.status) {
     TorrentStatus.QUEUED -> stringResource(R.string.torrent_status_queued)
     TorrentStatus.DOWNLOADING -> stringResource(R.string.torrent_status_downloading)
     TorrentStatus.PAUSED -> stringResource(R.string.torrent_status_paused)
-    TorrentStatus.DONE -> stringResource(R.string.torrent_status_done)
+    TorrentStatus.DONE -> if (task.seeding) {
+        stringResource(R.string.torrent_status_seeding)
+    } else {
+        stringResource(R.string.torrent_status_done)
+    }
     TorrentStatus.ERROR -> task.error ?: stringResource(R.string.torrent_status_error)
+}
+
+@Composable
+private fun statsLine(task: TorrentTask): String {
+    val peers = stringResource(R.string.torrent_peers, task.peers)
+    return if (task.uploaded > 0L) {
+        "↑ ${formatBytes(task.uploaded)}  ·  $peers"
+    } else {
+        peers
+    }
 }
 
 private fun progressLabel(task: TorrentTask): String {
