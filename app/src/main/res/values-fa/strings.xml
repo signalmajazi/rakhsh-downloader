@@ -708,4 +708,12 @@
     <string name="shortcut_folder_short">پوشهٔ دانلود</string>
     <string name="shortcut_folder_long">باز کردن پوشهٔ دانلود</string>
     <string name="action_cancel_all">لغو همه</string>
+    <string name="detail_schedule_title">زمان‌بندی شروع</string>
+    <string name="detail_schedule_desc">این دانلود در اولین فرصت مجاز صف شروع می‌شود.</string>
+    <string name="detail_schedule_at">شروع خودکار از %1$s</string>
+    <string name="detail_schedule_off">خاموش</string>
+    <string name="detail_schedule_30m">۳۰ دقیقه</string>
+    <string name="detail_schedule_1h">۱ ساعت</string>
+    <string name="detail_schedule_3h">۳ ساعت</string>
+    <string name="detail_schedule_morning">۸ صبح فردا</string>
 </resources>

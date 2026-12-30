@@ -70,6 +70,11 @@ class DetailViewModel(
 
     fun cancel() = viewModelScope.launch { container.manager.cancel(id) }
 
+    /** Holds the row until [at] (epoch millis); 0 clears the wait. */
+    fun setNotBefore(at: Long) = viewModelScope.launch {
+        container.manager.setNotBefore(id, at)
+    }
+
     /** Flips the per-download "Wi-Fi only" / "charging only" waits. */
     fun setWaitFlags(wifiOnly: Boolean, chargeOnly: Boolean) = viewModelScope.launch {
         container.manager.setWaitFlags(id, wifiOnly, chargeOnly)

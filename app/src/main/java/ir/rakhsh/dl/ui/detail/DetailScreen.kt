@@ -84,6 +84,7 @@ import ir.rakhsh.dl.ui.components.CategoryColors
 import ir.rakhsh.dl.ui.components.categoryVisual
 import ir.rakhsh.dl.ui.components.SegmentedProgress
 import ir.rakhsh.dl.ui.components.SoftCard
+import ir.rakhsh.dl.ui.components.SoftChoicePill
 import ir.rakhsh.dl.ui.components.SoftDivider
 import ir.rakhsh.dl.ui.components.SoftIconButton
 import ir.rakhsh.dl.ui.components.SoftPill
@@ -492,6 +493,11 @@ fun DetailScreen(
                             checked = entity!!.chargeOnly,
                             onChange = { viewModel.setWaitFlags(wifiOnly = entity!!.wifiOnly, chargeOnly = it) },
                         )
+                        SoftDivider()
+                        ScheduleBlock(
+                            notBefore = entity!!.notBefore,
+                            onPick = viewModel::setNotBefore,
+                        )
                     }
                 }
             }
@@ -716,6 +722,89 @@ private fun statusLabel(status: DownloadStatus): String = when (status) {
     DownloadStatus.COMPLETED -> stringResource(R.string.status_completed)
     DownloadStatus.FAILED -> stringResource(R.string.status_failed)
     DownloadStatus.CANCELED -> stringResource(R.string.status_canceled)
+}
+
+/**
+ * Per-download start time. Presets cover the common "later tonight / before bed" cases;
+ * 0 means the row starts as soon as the queue allows.
+ */
+@Composable
+private fun ScheduleBlock(
+    notBefore: Long,
+    onPick: (Long) -> Unit,
+) {
+    val now = System.currentTimeMillis()
+    val minute = 60_000L
+    val hour = 60 * minute
+    val morning = remember {
+        java.util.Calendar.getInstance().apply {
+            timeInMillis = now
+            add(java.util.Calendar.DAY_OF_YEAR, 1)
+            set(java.util.Calendar.HOUR_OF_DAY, 8)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(
+            text = stringResource(R.string.detail_schedule_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = if (notBefore > now) {
+                stringResource(R.string.detail_schedule_at, ltr(formatDate(notBefore)))
+            } else {
+                stringResource(R.string.detail_schedule_desc)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            SoftChoicePill(
+                text = stringResource(R.string.detail_schedule_off),
+                selected = notBefore <= now,
+                onClick = { onPick(0) },
+                modifier = Modifier.weight(1f),
+            )
+            SoftChoicePill(
+                text = stringResource(R.string.detail_schedule_30m),
+                selected = false,
+                onClick = { onPick(now + 30 * minute) },
+                modifier = Modifier.weight(1f),
+            )
+            SoftChoicePill(
+                text = stringResource(R.string.detail_schedule_1h),
+                selected = false,
+                onClick = { onPick(now + hour) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            SoftChoicePill(
+                text = stringResource(R.string.detail_schedule_3h),
+                selected = false,
+                onClick = { onPick(now + 3 * hour) },
+                modifier = Modifier.weight(1f),
+            )
+            SoftChoicePill(
+                text = stringResource(R.string.detail_schedule_morning),
+                selected = false,
+                onClick = { onPick(morning) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
 }
 
 @Composable

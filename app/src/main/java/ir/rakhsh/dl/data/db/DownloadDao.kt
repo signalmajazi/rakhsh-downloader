@@ -103,6 +103,10 @@ interface DownloadDao {
         cookies: String?,
     )
 
+    /** Sets (or clears, with 0) the earliest start time of a row. */
+    @Query("UPDATE downloads SET notBefore = :at WHERE id = :id")
+    suspend fun updateNotBefore(id: Long, at: Long)
+
     @Query("UPDATE downloads SET status = 'QUEUED' WHERE status IN ('CONNECTING', 'DOWNLOADING')")
     suspend fun requeueStale()
 

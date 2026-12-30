@@ -45,6 +45,8 @@ data class DownloadEntity(
     val queueName: String? = null,
     /** Pinned rows stay above the rest of the list no matter how the list is sorted. */
     val pinned: Boolean = false,
+    /** Earliest start time in epoch millis; 0 means "as soon as the queue allows". */
+    val notBefore: Long = 0,
 )
 
 @Entity(

@@ -306,6 +306,31 @@ class DownloadManager(
         dao.deleteCompleted()
     }
 
+    /**
+     * Holds a row back until [at] (epoch millis); 0 clears the wait. A running job is stopped
+     * first and left queued so the queue starts it by itself when the time comes.
+     */
+    suspend fun setNotBefore(id: Long, at: Long) {
+        val entity = dao.getById(id) ?: return
+        if (entity.status.isActive || entity.status == DownloadStatus.CONNECTING) {
+            jobs[id]?.cancelAndJoin()
+            jobs.remove(id)
+            latestParts.remove(id)
+            _parts.update { it - id }
+            _live.update { it - id }
+            withContext(NonCancellable) {
+                dbMutex.withLock {
+                    val still = dao.getById(id) ?: return@withLock
+                    if (still.status != DownloadStatus.COMPLETED) {
+                        dao.updateStatus(id, DownloadStatus.QUEUED)
+                    }
+                }
+            }
+        }
+        dao.updateNotBefore(id, at)
+        pump()
+    }
+
     suspend fun retry(id: Long) {
         jobs[id]?.cancelAndJoin()
         jobs.remove(id)
@@ -356,6 +381,7 @@ class DownloadManager(
                 // Re-read: the row may have been paused or re-flagged since pending() ran.
                 val fresh = dao.getById(entity.id) ?: continue
                 if (!fresh.isPending()) continue
+                if (fresh.notBefore > System.currentTimeMillis()) continue
                 if (!entityReady(fresh, unmetered, charging)) continue
                 launchJob(fresh, config)
                 running++
