@@ -19,11 +19,18 @@ data class HlsPlaylist(
     val variantUrl: String? = null,
 )
 
+/** One rendition listed in a master playlist. [height] is 0 when the label omits it. */
+data class HlsVariant(
+    val url: String,
+    val bandwidth: Int,
+    val height: Int,
+)
+
 /**
  * Minimal M3U8 reader: enough for the playlists real sites serve, without a media stack.
  *
- * Supports master playlists (picks the highest bandwidth variant), relative URIs, byte
- * ranges being ignored (segments are fetched whole) and AES-128 keys.
+ * Supports master playlists (highest bandwidth by default, or a height cap), relative URIs,
+ * byte ranges being ignored (segments are fetched whole) and AES-128 keys.
  */
 object HlsManifest {
 
@@ -32,14 +39,14 @@ object HlsManifest {
         return path.endsWith(".m3u8")
     }
 
-    fun parse(text: String, baseUrl: String): HlsPlaylist {
+    fun parse(text: String, baseUrl: String, maxHeight: Int = 0): HlsPlaylist {
         val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
         if (lines.firstOrNull()?.startsWith("#EXTM3U") != true) {
             throw IllegalArgumentException("Not an M3U8 playlist")
         }
 
         if (lines.any { it.startsWith("#EXT-X-STREAM-INF") }) {
-            return HlsPlaylist(segments = emptyList(), variantUrl = bestVariant(lines, baseUrl))
+            return HlsPlaylist(segments = emptyList(), variantUrl = bestVariant(lines, baseUrl, maxHeight))
         }
 
         val segments = ArrayList<HlsSegment>()
@@ -73,23 +80,42 @@ object HlsManifest {
         return HlsPlaylist(segments = segments)
     }
 
-    private fun bestVariant(lines: List<String>, baseUrl: String): String {
-        var bestBandwidth = -1
-        var bestUrl: String? = null
-
+    /** Lists every rendition named by a master playlist, in file order. */
+    fun variants(text: String, baseUrl: String): List<HlsVariant> {
+        val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+        val result = ArrayList<HlsVariant>()
         lines.forEachIndexed { index, line ->
             if (!line.startsWith("#EXT-X-STREAM-INF")) return@forEachIndexed
             val bandwidth = Regex("""BANDWIDTH=(\d+)""").find(line)?.groupValues?.get(1)
                 ?.toIntOrNull() ?: 0
+            val height = Regex("""RESOLUTION=\d+x(\d+)""").find(line)?.groupValues?.get(1)
+                ?.toIntOrNull() ?: 0
             val next = lines.drop(index + 1).firstOrNull { !it.startsWith("#") } ?: return@forEachIndexed
+            result += HlsVariant(resolve(baseUrl, next), bandwidth, height)
+        }
+        return result
+    }
 
-            if (bandwidth > bestBandwidth) {
-                bestBandwidth = bandwidth
-                bestUrl = resolve(baseUrl, next)
+    /**
+     * Picks a variant: with [maxHeight] set, the largest one that still fits under it (or the
+     * smallest available when all are taller); otherwise the highest bandwidth.
+     */
+    private fun bestVariant(lines: List<String>, baseUrl: String, maxHeight: Int): String {
+        val all = variants(lines.joinToString("\n"), baseUrl)
+        if (all.isEmpty()) throw IllegalArgumentException("No playable variant in the master playlist")
+
+        if (maxHeight > 0) {
+            val sized = all.filter { it.height > 0 }
+            if (sized.isNotEmpty()) {
+                val fitting = sized.filter { it.height <= maxHeight }
+                if (fitting.isNotEmpty()) {
+                    return fitting.maxByOrNull { it.height }!!.url
+                }
+                return sized.minByOrNull { it.height }!!.url
             }
         }
 
-        return bestUrl ?: throw IllegalArgumentException("No playable variant in the master playlist")
+        return all.maxByOrNull { it.bandwidth }!!.url
     }
 
     private fun parseKey(line: String, baseUrl: String): HlsKey? {

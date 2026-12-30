@@ -231,6 +231,24 @@ fun DownloadSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         onChange = { viewModel.setDynamicSplit(it) },
                     )
                     SoftDivider()
+                    ChoiceRow(
+                        title = stringResource(R.string.pref_hls_quality),
+                        options = listOf(
+                            0 to R.string.quality_best,
+                            1080 to R.string.quality_1080,
+                            720 to R.string.quality_720,
+                            480 to R.string.quality_480,
+                        ),
+                        selected = settings.hlsMaxHeight,
+                        onSelect = { viewModel.setHlsMaxHeight(it) },
+                    )
+                    Text(
+                        text = stringResource(R.string.pref_hls_quality_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    )
+                    SoftDivider()
                     SwitchRow(
                         title = stringResource(R.string.pref_remove_after),
                         description = stringResource(R.string.pref_remove_after_desc),

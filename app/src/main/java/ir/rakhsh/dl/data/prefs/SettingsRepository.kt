@@ -102,6 +102,8 @@ data class AppSettings(
     val siteConnections: String = "",
     /** Split a slow slice in two while the download runs. */
     val dynamicSplit: Boolean = false,
+    /** Highest rendition HLS keeps, in lines; 0 means the best one the playlist offers. */
+    val hlsMaxHeight: Int = 0,
     val notificationAsked: Boolean = false,
     /** The first-run tips card has been dismissed. */
     val onboardingDone: Boolean = false,
@@ -184,6 +186,7 @@ class SettingsRepository(private val context: Context) {
         val PROXY_BYPASS = stringPreferencesKey("proxy_bypass")
         val SITE_CONNECTIONS = stringPreferencesKey("site_connections")
         val DYNAMIC_SPLIT = booleanPreferencesKey("dynamic_split")
+        val HLS_MAX_HEIGHT = intPreferencesKey("hls_max_height")
         val NOTIF_ASKED = booleanPreferencesKey("notification_asked")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val CLIPBOARD = booleanPreferencesKey("clipboard_prompt")
@@ -251,6 +254,7 @@ class SettingsRepository(private val context: Context) {
                 proxyBypass = p[Keys.PROXY_BYPASS] ?: "",
                 siteConnections = p[Keys.SITE_CONNECTIONS] ?: "",
                 dynamicSplit = p[Keys.DYNAMIC_SPLIT] ?: false,
+                hlsMaxHeight = p[Keys.HLS_MAX_HEIGHT] ?: 0,
                 notificationAsked = p[Keys.NOTIF_ASKED] ?: false,
                 onboardingDone = p[Keys.ONBOARDING_DONE] ?: false,
                 clipboardPrompt = p[Keys.CLIPBOARD] ?: true,
@@ -350,6 +354,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setSiteConnections(json: String) = edit { it[Keys.SITE_CONNECTIONS] = json.take(4000) }
 
     suspend fun setDynamicSplit(value: Boolean) = edit { it[Keys.DYNAMIC_SPLIT] = value }
+
+    suspend fun setHlsMaxHeight(value: Int) = edit { it[Keys.HLS_MAX_HEIGHT] = value.coerceIn(0, 2160) }
 
     suspend fun setNotificationAsked(value: Boolean) = edit { it[Keys.NOTIF_ASKED] = value }
 
@@ -478,6 +484,7 @@ class SettingsRepository(private val context: Context) {
         p[Keys.PROXY_BYPASS] = value.proxyBypass
         p[Keys.SITE_CONNECTIONS] = value.siteConnections
         p[Keys.DYNAMIC_SPLIT] = value.dynamicSplit
+        p[Keys.HLS_MAX_HEIGHT] = value.hlsMaxHeight
         p[Keys.NOTIF_ASKED] = value.notificationAsked
         p[Keys.ONBOARDING_DONE] = value.onboardingDone
         p[Keys.CLIPBOARD] = value.clipboardPrompt

@@ -27,6 +27,7 @@ import ir.rakhsh.dl.util.PowerMonitor
 import ir.rakhsh.dl.util.WebDataCleaner
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.delay
@@ -95,7 +96,7 @@ class AppContainer(context: Context) {
     val manager: DownloadManager by lazy {
         DownloadManager(
             appContext, dao, settings, engine, storage, notifier, network, probe,
-            HlsDownloader(appContext, clients),
+            HlsDownloader(appContext, clients) { settings.settings.first().hlsMaxHeight },
             DashDownloader(appContext, clients),
             foreground = foreground,
         )

@@ -33,6 +33,8 @@ data class HlsProgress(
 class HlsDownloader(
     private val context: Context,
     private val clients: ClientHolder,
+    /** Highest rendition the user allows, read once per download; 0 keeps the best. */
+    private val maxHeight: suspend () -> Int = { 0 },
 ) {
 
     suspend fun download(
@@ -87,7 +89,7 @@ class HlsDownloader(
     /** Master playlists point at a media playlist; follow one level. */
     private suspend fun resolveMaster(url: String, userAgent: String?): String {
         val text = fetchText(url, userAgent)
-        val playlist = HlsManifest.parse(text, url)
+        val playlist = HlsManifest.parse(text, url, maxHeight())
         return playlist.variantUrl ?: url
     }
 

@@ -273,6 +273,7 @@ class BackupManager(
         put("scheduleEndHour", value.scheduleEndHour)
         put("chargeOnly", value.chargeOnly)
         put("dynamicSplit", value.dynamicSplit)
+        put("hlsMaxHeight", value.hlsMaxHeight)
         put("removeAfterComplete", value.removeAfterComplete)
         put("notifyOnComplete", value.notifyOnComplete)
         put("fontScale", value.fontScale.toDouble())
@@ -320,6 +321,7 @@ class BackupManager(
                 .coerceIn(0, 23),
             chargeOnly = json.optBoolean("chargeOnly", defaults.chargeOnly),
             dynamicSplit = json.optBoolean("dynamicSplit", defaults.dynamicSplit),
+            hlsMaxHeight = json.optInt("hlsMaxHeight", defaults.hlsMaxHeight),
             removeAfterComplete = json.optBoolean("removeAfterComplete", defaults.removeAfterComplete),
             notifyOnComplete = json.optBoolean("notifyOnComplete", defaults.notifyOnComplete),
             fontScale = json.optDouble("fontScale", defaults.fontScale.toDouble())

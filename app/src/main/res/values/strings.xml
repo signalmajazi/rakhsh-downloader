@@ -662,6 +662,12 @@
     <!-- New settings -->
     <string name="pref_dynamic_split">Dynamic split</string>
     <string name="pref_dynamic_split_desc">Idle connections take half of the largest unfinished part, so fast servers finish sooner.</string>
+    <string name="pref_hls_quality">HLS video quality</string>
+    <string name="pref_hls_quality_desc">Applies to streams with several renditions; the closest size at or below the chosen one is downloaded.</string>
+    <string name="quality_best">Best</string>
+    <string name="quality_1080">1080p</string>
+    <string name="quality_720">720p</string>
+    <string name="quality_480">480p</string>
     <string name="pref_remove_after">Delete the file when done</string>
     <string name="pref_remove_after_desc">After a download completes, remove the file from storage automatically.</string>
     <string name="pref_notify_on_complete">Notify when a download finishes</string>

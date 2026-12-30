@@ -662,6 +662,12 @@
     <!-- تنظیمات جدید -->
     <string name="pref_dynamic_split">تقسیم پویا</string>
     <string name="pref_dynamic_split_desc">اتصال‌های بی‌کار نصفهٔ بزرگ‌ترین بخش باقی‌مانده را برمی‌دارند تا سرورهای سریع زودتر تمام کنند.</string>
+    <string name="pref_hls_quality">کیفیت ویدیوی HLS</string>
+    <string name="pref_hls_quality_desc">برای پخش‌هایی که چند کیفیت دارند اعمال می‌شود؛ نزدیک‌ترین کیفیت هم‌اندازه یا پایین‌تر از گزینهٔ انتخاب‌شده دانلود می‌شود.</string>
+    <string name="quality_best">بهترین</string>
+    <string name="quality_1080">۱۰۸۰p</string>
+    <string name="quality_720">۷۲۰p</string>
+    <string name="quality_480">۴۸۰p</string>
     <string name="pref_remove_after">حذف فایل پس از تکمیل</string>
     <string name="pref_remove_after_desc">پس از کامل شدن دانلود، فایل به‌طور خودکار از حافظه پاک می‌شود.</string>
     <string name="pref_notify_on_complete">اعلان هنگام پایان دانلود</string>

@@ -141,6 +141,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.settings.setSound(value)
     }
 
+    fun setHlsMaxHeight(value: Int) = viewModelScope.launch {
+        container.settings.setHlsMaxHeight(value)
+    }
+
     fun setOpenAfterComplete(value: Boolean) = viewModelScope.launch {
         container.settings.setOpenAfterComplete(value)
     }
