@@ -401,7 +401,7 @@ private fun QuickAction(
         item.status == DownloadStatus.COMPLETED && item.fileMissing ->
             Triple(Icons.Rounded.Refresh, R.string.action_redownload, onRedownload)
 
-        item.status == DownloadStatus.CONNECTING, item.status == DownloadStatus.DOWNLOADING ->
+        item.status == DownloadStatus.CONNECTING || item.status == DownloadStatus.DOWNLOADING ->
             Triple(Icons.Rounded.Pause, R.string.action_pause, onPause)
 
         item.status == DownloadStatus.PAUSED ->

@@ -84,6 +84,7 @@ import ir.rakhsh.dl.data.model.PartSlice
 import ir.rakhsh.dl.storage.FileAction
 import ir.rakhsh.dl.storage.FileActions
 import ir.rakhsh.dl.storage.FileActionResult
+import ir.rakhsh.dl.storage.RenameResult
 import ir.rakhsh.dl.data.model.DownloadStatus
 import ir.rakhsh.dl.ui.components.CategoryColors
 import ir.rakhsh.dl.ui.components.categoryVisual
