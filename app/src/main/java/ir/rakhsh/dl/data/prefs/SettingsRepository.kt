@@ -185,6 +185,7 @@ class SettingsRepository(private val context: Context) {
         val SITE_CONNECTIONS = stringPreferencesKey("site_connections")
         val DYNAMIC_SPLIT = booleanPreferencesKey("dynamic_split")
         val NOTIF_ASKED = booleanPreferencesKey("notification_asked")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val CLIPBOARD = booleanPreferencesKey("clipboard_prompt")
         val SCHEDULE = booleanPreferencesKey("schedule_enabled")
         val SCHEDULE_START = intPreferencesKey("schedule_start_hour")

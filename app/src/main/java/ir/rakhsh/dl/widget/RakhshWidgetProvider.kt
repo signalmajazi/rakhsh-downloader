@@ -149,6 +149,7 @@ class RakhshWidgetProvider : AppWidgetProvider() {
                     center, center, inner,
                     intArrayOf(Color.argb(64, 45, 212, 191), Color.argb(12, 45, 212, 191), Color.TRANSPARENT),
                     floatArrayOf(0f, 0.7f, 1f),
+                    android.graphics.Shader.TileMode.CLAMP,
                 )
             }
             canvas.drawCircle(center, center, inner, glow)
