@@ -240,6 +240,12 @@ class DownloadManager(
         pump()
     }
 
+    /** Stops every running download and drops its row, matching the notification's cancel action. */
+    suspend fun cancelActive() {
+        jobs.keys.toList().forEach { cancel(it) }
+        pausedByAll.clear()
+    }
+
     suspend fun cancel(id: Long) {
         dao.updateStatus(id, DownloadStatus.CANCELED)
         jobs[id]?.cancelAndJoin()

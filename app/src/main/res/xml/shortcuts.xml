@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_stat_rakhsh"
+        android:shortcutId="clipboard_download"
+        android:shortcutLongLabel="@string/shortcut_clipboard_long"
+        android:shortcutShortLabel="@string/shortcut_clipboard_short">
+        <intent
+            android:action="ir.rakhsh.dl.CLIPBOARD_DOWNLOAD"
+            android:targetClass="ir.rakhsh.dl.MainActivity"
+            android:targetPackage="ir.rakhsh.dl" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_stat_rakhsh"
+        android:shortcutId="open_download_folder"
+        android:shortcutLongLabel="@string/shortcut_folder_long"
+        android:shortcutShortLabel="@string/shortcut_folder_short">
+        <intent
+            android:action="ir.rakhsh.dl.OPEN_DOWNLOAD_FOLDER"
+            android:targetClass="ir.rakhsh.dl.MainActivity"
+            android:targetPackage="ir.rakhsh.dl" />
+    </shortcut>
+</shortcuts>

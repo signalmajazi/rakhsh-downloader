@@ -85,6 +85,13 @@ class Notifier(private val context: Context, private val lock: LockStore? = null
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val cancelAll = PendingIntent.getService(
+            context,
+            6,
+            Intent(context, DownloadService::class.java).setAction(DownloadService.ACTION_CANCEL_ALL),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
         val content = buildString {
             if (paused) {
                 append(context.getString(R.string.notif_paused))
@@ -127,6 +134,7 @@ class Notifier(private val context: Context, private val lock: LockStore? = null
                     addAction(R.drawable.ic_stat_rakhsh, context.getString(R.string.action_resume_all), resumeAll)
                 } else {
                     addAction(R.drawable.ic_stat_rakhsh, context.getString(R.string.action_pause_all), pauseAll)
+                    addAction(R.drawable.ic_stat_rakhsh, context.getString(R.string.action_cancel_all), cancelAll)
                 }
             }
             .build()

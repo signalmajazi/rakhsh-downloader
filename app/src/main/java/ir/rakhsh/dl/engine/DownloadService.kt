@@ -52,6 +52,7 @@ class DownloadService : Service() {
         when (intent?.action) {
             ACTION_PAUSE_ALL -> scope.launch { manager.pauseAll() }
             ACTION_RESUME_ALL -> scope.launch { manager.resumeAll() }
+            ACTION_CANCEL_ALL -> scope.launch { manager.cancelActive() }
             // The system restarted a sticky service after the process was killed: pick the
             // interrupted queue back up instead of sitting in a foreground shell doing nothing.
             null -> manager.restore()
@@ -140,6 +141,7 @@ class DownloadService : Service() {
     companion object {
         const val ACTION_PAUSE_ALL = "ir.rakhsh.dl.PAUSE_ALL"
         const val ACTION_RESUME_ALL = "ir.rakhsh.dl.RESUME_ALL"
+        const val ACTION_CANCEL_ALL = "ir.rakhsh.dl.CANCEL_ALL"
 
         fun ensureRunning(context: Context) {
             runCatching {

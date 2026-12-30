@@ -703,4 +703,9 @@
     <string name="status_file_missing">File deleted or missing</string>
     <string name="delete_group_line">%1$d selected files</string>
     <string name="share_nothing_ready">None of the selected items has a ready file to share.</string>
+    <string name="shortcut_clipboard_short">From clipboard</string>
+    <string name="shortcut_clipboard_long">Add link from clipboard</string>
+    <string name="shortcut_folder_short">Download folder</string>
+    <string name="shortcut_folder_long">Open download folder</string>
+    <string name="action_cancel_all">Cancel all</string>
 </resources>

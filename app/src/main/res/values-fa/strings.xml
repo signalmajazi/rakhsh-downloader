@@ -703,4 +703,9 @@
     <string name="status_file_missing">فایل پاک شده یا پیدا نشد</string>
     <string name="delete_group_line">%1$d فایل انتخاب‌شده</string>
     <string name="share_nothing_ready">هیچ‌کدام از موردهای انتخاب‌شده فایل آماده‌ای برای اشتراک ندارند.</string>
+    <string name="shortcut_clipboard_short">از کلیپ‌بورد</string>
+    <string name="shortcut_clipboard_long">افزودن لینک از کلیپ‌بورد</string>
+    <string name="shortcut_folder_short">پوشهٔ دانلود</string>
+    <string name="shortcut_folder_long">باز کردن پوشهٔ دانلود</string>
+    <string name="action_cancel_all">لغو همه</string>
 </resources>

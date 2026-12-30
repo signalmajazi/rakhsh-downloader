@@ -224,6 +224,26 @@ class MainActivity : FragmentActivity() {
                 // Same idea for the share action: the system sheet opens right away.
                 runFileAction(intent, ir.rakhsh.dl.storage.FileAction.SHARE)
             }
+
+            ACTION_CLIPBOARD_DOWNLOAD -> {
+                // Launcher shortcut: the app is in the foreground now, so the clipboard can be
+                // read. With no link there the form still opens so a link can be pasted.
+                val link = ClipboardLink.read(this) ?: ""
+                lastOfferedClip = link.ifBlank { null }
+                container.linkInbox.trySend(link)
+            }
+
+            ACTION_OPEN_DOWNLOAD_FOLDER -> {
+                lifecycleScope.launch {
+                    val settings = container.settings.settings.first()
+                    val folder = settings.downloadFolder.ifBlank { "Rakhsh" }
+                    ir.rakhsh.dl.storage.DownloadsFolder.open(
+                        this@MainActivity,
+                        settings.downloadTreeUri,
+                        folder,
+                    )
+                }
+            }
         }
     }
 
@@ -246,6 +266,12 @@ class MainActivity : FragmentActivity() {
 
         /** Notification action: open the system share sheet for a finished file. */
         const val ACTION_SHARE_FILE = "ir.rakhsh.dl.SHARE_FILE"
+        /** Launcher shortcut: start the add form from a link in the clipboard. */
+        const val ACTION_CLIPBOARD_DOWNLOAD = "ir.rakhsh.dl.CLIPBOARD_DOWNLOAD"
+
+        /** Launcher shortcut: jump straight to the download folder. */
+        const val ACTION_OPEN_DOWNLOAD_FOLDER = "ir.rakhsh.dl.OPEN_DOWNLOAD_FOLDER"
+
         const val EXTRA_DOWNLOAD_ID = "download_id"
     }
 }
