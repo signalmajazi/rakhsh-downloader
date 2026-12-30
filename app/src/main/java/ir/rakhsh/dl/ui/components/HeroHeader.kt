@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
@@ -37,12 +36,12 @@ import ir.rakhsh.dl.util.formatSpeed
 import ir.rakhsh.dl.util.ltr
 
 /**
- * The status card at the top of the list, shaped after the NetGozar dashboard card: one large
- * glass panel with a round tick dial, the overall percentage in the middle, a short title,
- * a quiet info pill and the two pill buttons (a ghost and a gradient primary) underneath.
+ * Top status card for the downloads tab.
  *
- * The ring is always there — even when nothing is moving it reads "ready" with zero progress —
- * so the top of the app never turns into a thin strip that just states the free space.
+ * The ring dashboard only appears while there is active or queued work (including a scheduled
+ * wait): that is the only time the progress dial carries information. When nothing is pending
+ * the card collapses to a slim free-space strip, so the idle home screen is not dominated by
+ * an empty dial.
  */
 @Composable
 fun HeroHeader(
@@ -59,8 +58,45 @@ fun HeroHeader(
     onAddClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val busy = activeCount > 0 || waitingForSchedule
+    val busy = activeCount > 0 || queuedCount > 0 || waitingForSchedule
     val running = busy && !pausedAll && !waitingForSchedule
+
+    if (!busy) {
+        SoftCard(modifier = modifier, shape = 20.dp) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = scheme.surfaceVariant.copy(alpha = 0.45f),
+                border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.6f)),
+                tonalElevation = 0.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Storage,
+                        contentDescription = null,
+                        tint = scheme.primary,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.free_space_summary,
+                            ltr(formatBytes(freeSpaceBytes)),
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        return
+    }
 
     SoftCard(modifier = modifier, shape = 30.dp) {
         Column(
@@ -70,47 +106,30 @@ fun HeroHeader(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             RingProgress(
-                progress = if (busy) progress else 0f,
-                size = 204.dp,
+                progress = progress,
+                size = 176.dp,
                 strokeWidth = 7.dp,
-                startColor = if (busy && !running) scheme.outline else scheme.primary,
-                endColor = if (busy && !running) scheme.outline.copy(alpha = 0.7f) else scheme.secondary,
+                startColor = if (!running) scheme.outline else scheme.primary,
+                endColor = if (!running) scheme.outline.copy(alpha = 0.7f) else scheme.secondary,
             ) {
-                if (!busy) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Rounded.Download,
-                            contentDescription = null,
-                            tint = scheme.primary,
-                            modifier = Modifier.size(34.dp),
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.hero_ring_idle),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
-                } else {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = ltr("${(progress.coerceIn(0f, 1f) * 100).toInt()}%"),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.onSurface,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = when {
-                                waitingForSchedule -> stringResource(R.string.hero_waiting)
-                                pausedAll -> stringResource(R.string.hero_paused_caption)
-                                else -> formatSpeed(speedBps)
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = ltr("${(progress.coerceIn(0f, 1f) * 100).toInt()}%"),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = when {
+                            waitingForSchedule -> stringResource(R.string.hero_waiting)
+                            pausedAll -> stringResource(R.string.hero_paused_caption)
+                            else -> formatSpeed(speedBps)
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
                 }
             }
 
@@ -118,7 +137,6 @@ fun HeroHeader(
 
             Text(
                 text = when {
-                    !busy -> stringResource(R.string.hero_title_idle)
                     waitingForSchedule -> stringResource(R.string.hero_waiting)
                     pausedAll -> stringResource(R.string.hero_paused)
                     else -> stringResource(R.string.hero_title_active)
@@ -130,15 +148,11 @@ fun HeroHeader(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (busy) {
-                    stringResource(
-                        R.string.hero_sub_counts,
-                        activeCount - queuedCount,
-                        queuedCount,
-                    )
-                } else {
-                    stringResource(R.string.hero_idle_hint)
-                },
+                text = stringResource(
+                    R.string.hero_sub_counts,
+                    activeCount,
+                    queuedCount,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -146,7 +160,6 @@ fun HeroHeader(
 
             Spacer(Modifier.height(16.dp))
 
-            // The full-width quiet pill, mirroring the "smart connect" bar in the reference card.
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -160,12 +173,10 @@ fun HeroHeader(
                     horizontalArrangement = Arrangement.Center,
                 ) {
                     val (icon, text) = heroPill(
-                        busy = busy,
                         running = running,
                         waitingForSchedule = waitingForSchedule,
                         speedBps = speedBps,
                         etaSeconds = etaSeconds,
-                        freeSpaceBytes = freeSpaceBytes,
                     )
                     Icon(
                         imageVector = icon,
@@ -190,51 +201,35 @@ fun HeroHeader(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (busy) {
-                    if (onAddClick != null) {
-                        SoftSecondaryButton(
-                            text = stringResource(R.string.action_add),
-                            onClick = onAddClick,
-                            icon = Icons.Rounded.Add,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    SoftPrimaryButton(
-                        text = stringResource(
-                            if (pausedAll) R.string.action_resume_all else R.string.action_pause_all,
-                        ),
-                        onClick = onTogglePause,
-                        icon = if (pausedAll) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                if (onAddClick != null) {
+                    SoftSecondaryButton(
+                        text = stringResource(R.string.action_add),
+                        onClick = onAddClick,
+                        icon = Icons.Rounded.Add,
                         modifier = Modifier.weight(1f),
                     )
-                } else {
-                    SoftPrimaryButton(
-                        text = stringResource(R.string.action_add),
-                        onClick = { onAddClick?.invoke() },
-                        icon = Icons.Rounded.Add,
-                        enabled = onAddClick != null,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
+                SoftPrimaryButton(
+                    text = stringResource(
+                        if (pausedAll) R.string.action_resume_all else R.string.action_pause_all,
+                    ),
+                    onClick = onTogglePause,
+                    icon = if (pausedAll) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
 }
 
-/** Icon and text for the info pill under the ring. */
+/** Icon and text for the info pill under the ring; shown only while a download is active. */
 @Composable
 private fun heroPill(
-    busy: Boolean,
     running: Boolean,
     waitingForSchedule: Boolean,
     speedBps: Long,
     etaSeconds: Long?,
-    freeSpaceBytes: Long,
 ): Pair<ImageVector, String> = when {
-    !busy -> Icons.Rounded.Storage to stringResource(
-        R.string.free_space_summary,
-        ltr(formatBytes(freeSpaceBytes)),
-    )
     waitingForSchedule -> Icons.Rounded.Schedule to stringResource(R.string.hero_pill_waiting)
     running -> {
         val eta = etaSeconds?.takeIf { it > 0 }?.let { formatDuration(it) }

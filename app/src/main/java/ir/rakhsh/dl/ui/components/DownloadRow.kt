@@ -2,12 +2,12 @@ package ir.rakhsh.dl.ui.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +22,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Pause
@@ -244,74 +257,74 @@ fun DownloadRow(
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         when (item.status) {
                             DownloadStatus.CONNECTING, DownloadStatus.DOWNLOADING -> {
-                                MenuItem(stringResource(R.string.action_pause)) {
+                                MenuItem(stringResource(R.string.action_pause), icon = Icons.Outlined.Pause) {
                                     menuOpen = false
                                     onPause()
                                 }
-                                MenuItem(stringResource(R.string.action_cancel)) {
+                                MenuItem(stringResource(R.string.action_cancel), icon = Icons.Outlined.Close) {
                                     menuOpen = false
                                     onCancel()
                                 }
                             }
 
                             DownloadStatus.QUEUED -> {
-                                MenuItem(stringResource(R.string.action_cancel)) {
+                                MenuItem(stringResource(R.string.action_cancel), icon = Icons.Outlined.Close) {
                                     menuOpen = false
                                     onCancel()
                                 }
                             }
 
                             DownloadStatus.PAUSED -> {
-                                MenuItem(stringResource(R.string.action_resume)) {
+                                MenuItem(stringResource(R.string.action_resume), icon = Icons.Outlined.PlayArrow) {
                                     menuOpen = false
                                     onResume()
                                 }
-                                MenuItem(stringResource(R.string.action_delete)) {
+                                MenuItem(stringResource(R.string.action_delete), icon = Icons.Outlined.Delete) {
                                     menuOpen = false
                                     onDelete()
                                 }
                             }
 
                             DownloadStatus.FAILED, DownloadStatus.CANCELED -> {
-                                MenuItem(stringResource(R.string.action_retry)) {
+                                MenuItem(stringResource(R.string.action_retry), icon = Icons.Outlined.Refresh) {
                                     menuOpen = false
                                     onRetry()
                                 }
-                                MenuItem(stringResource(R.string.action_retry_original)) {
+                                MenuItem(stringResource(R.string.action_retry_original), icon = Icons.Outlined.History) {
                                     menuOpen = false
                                     onRetryOriginal()
                                 }
-                                MenuItem(stringResource(R.string.action_delete)) {
+                                MenuItem(stringResource(R.string.action_delete), icon = Icons.Outlined.Delete) {
                                     menuOpen = false
                                     onDelete()
                                 }
                             }
 
                             DownloadStatus.COMPLETED -> {
-                                MenuItem(stringResource(R.string.action_open)) {
+                                MenuItem(stringResource(R.string.action_open), icon = Icons.Outlined.OpenInNew) {
                                     menuOpen = false
                                     onOpenFile()
                                 }
-                                MenuItem(stringResource(R.string.action_show_in_folder)) {
+                                MenuItem(stringResource(R.string.action_show_in_folder), icon = Icons.Outlined.FolderOpen) {
                                     menuOpen = false
                                     onShowInFolder()
                                 }
-                                MenuItem(stringResource(R.string.action_share_file)) {
+                                MenuItem(stringResource(R.string.action_share_file), icon = Icons.Outlined.Share) {
                                     menuOpen = false
                                     onShare()
                                 }
                                 if (ir.rakhsh.dl.storage.ZipExtractor.isZip(item.fileName)) {
-                                    MenuItem(stringResource(R.string.action_extract_zip)) {
+                                    MenuItem(stringResource(R.string.action_extract_zip), icon = Icons.Outlined.Archive) {
                                         menuOpen = false
                                         onExtract()
                                     }
                                 }
-                                MenuItem(stringResource(R.string.action_redownload)) {
+                                MenuItem(stringResource(R.string.action_redownload), icon = Icons.Outlined.Download) {
                                     menuOpen = false
                                     onRedownload()
                                 }
                                 // One delete entry only; the dialog asks about the file.
-                                MenuItem(stringResource(R.string.action_delete), destructive = true) {
+                                MenuItem(stringResource(R.string.action_delete), icon = Icons.Outlined.Delete, destructive = true) {
                                     menuOpen = false
                                     onDelete()
                                 }
@@ -321,11 +334,12 @@ fun DownloadRow(
                             stringResource(
                                 if (item.pinned) R.string.action_unpin else R.string.action_pin,
                             ),
+                            icon = Icons.Outlined.PushPin,
                         ) {
                             menuOpen = false
                             onTogglePin()
                         }
-                        MenuItem(stringResource(R.string.action_copy_link)) {
+                        MenuItem(stringResource(R.string.action_copy_link), icon = Icons.Outlined.Link) {
                             menuOpen = false
                             clipboard.setText(
                                 androidx.compose.ui.text.AnnotatedString(item.url),
@@ -452,8 +466,27 @@ private fun SelectionMark(selected: Boolean) {
 }
 
 @Composable
-private fun MenuItem(label: String, destructive: Boolean = false, onClick: () -> Unit) {
+private fun MenuItem(
+    label: String,
+    icon: ImageVector? = null,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+) {
     DropdownMenuItem(
+        leadingIcon = icon?.let { vector ->
+            {
+                Icon(
+                    imageVector = vector,
+                    contentDescription = null,
+                    tint = if (destructive) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
         text = {
             Text(
                 text = label,

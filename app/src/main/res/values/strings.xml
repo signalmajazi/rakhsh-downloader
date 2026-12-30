@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Rakhsh</string>
-    <string name="app_tagline">Fast, quiet, never loses a download</string>
 
     <string name="tab_downloads">Downloads</string>
     <string name="tab_settings">Settings</string>
@@ -384,12 +383,9 @@
     <string name="hero_stat_active">Downloading</string>
     <string name="hero_stat_queued">Queued</string>
     <string name="hero_stat_free">Free</string>
-    <string name="hero_title_idle">No active downloads</string>
     <string name="hero_sub_counts">%1$d downloading · %2$d queued</string>
     <string name="hero_pill_speed">Speed %1$s · %2$s left</string>
     <string name="hero_pill_waiting">Waiting for the schedule to start</string>
-    <string name="hero_idle_hint">Copy a link or tap Add download</string>
-    <string name="hero_ring_idle">Ready</string>
     <string name="stats_week_chart">Last 7 days</string>
     <string name="show_finished">Show %1$d finished download(s)</string>
     <string name="filter_with_count">%1$s · %2$d</string>
@@ -696,4 +692,5 @@
     <string name="onboarding_tip_paste">Copy a link and open Rakhsh — the link lands in the New Download form automatically.</string>
     <string name="onboarding_tip_share">Or tap Share in any app and choose Rakhsh.</string>
     <string name="onboarding_tip_ring">The ring on each card shows the progress; split downloads fill one arc per connection.</string>
+    <string name="about_made_by">Made with ❤️ by Signal Majazi</string>
 </resources>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">رخش</string>
-    <string name="app_tagline">سریع، بی‌صدا، هیچ دانلودی را گم نمی‌کند</string>
 
     <string name="tab_downloads">دانلودها</string>
     <string name="tab_settings">تنظیمات</string>
@@ -384,12 +383,9 @@
     <string name="hero_stat_active">در حال دانلود</string>
     <string name="hero_stat_queued">در صف</string>
     <string name="hero_stat_free">آزاد</string>
-    <string name="hero_title_idle">دانلود فعالی نیست</string>
     <string name="hero_sub_counts">%1$d در حال دانلود · %2$d در صف</string>
     <string name="hero_pill_speed">سرعت %1$s · %2$s باقی‌مانده</string>
     <string name="hero_pill_waiting">منتظر شروع زمان‌بندی</string>
-    <string name="hero_idle_hint">لینک را کپی کن یا دانلود جدید بزن</string>
-    <string name="hero_ring_idle">آماده</string>
     <string name="stats_week_chart">۷ روز گذشته</string>
     <string name="show_finished">نمایش %1$d دانلود تمام‌شده</string>
     <string name="filter_with_count">%1$s · %2$d</string>
@@ -696,4 +692,5 @@
     <string name="onboarding_tip_paste">لینک را کپی کنید و رخش را باز کنید؛ لینک خودکار داخل فرم «دانلود تازه» می‌آید.</string>
     <string name="onboarding_tip_share">یا در هر برنامه‌ای «اشتراک‌گذاری» را بزنید و رخش را انتخاب کنید.</string>
     <string name="onboarding_tip_ring">حلقهٔ هر کارت پیشرفت دانلود را نشان می‌دهد؛ دانلود چندبخشی به تعداد اتصال‌ها قوس دارد.</string>
+    <string name="about_made_by">ساخته شده با❤️ توسط سیگنال مجازی</string>
 </resources>

@@ -40,6 +40,52 @@ class BrowserLinksTest {
     }
 
     @Test
+    fun `unsafe schemes are refused instead of loaded`() {
+        assertFalse(isSafeBrowserUrl("file:///sdcard/secret.txt"))
+        assertFalse(isSafeBrowserUrl("content://com.android.providers/1"))
+        assertFalse(isSafeBrowserUrl("javascript:alert(1)"))
+        assertFalse(isSafeBrowserUrl("data:text/html,<b>x</b>"))
+        assertFalse(isSafeBrowserUrl("intent://scan/#Intent;scheme=zxing;end"))
+        assertFalse(isSafeBrowserUrl("about:blank"))
+        assertTrue(isSafeBrowserUrl("https://example.com/page"))
+        assertTrue(isSafeBrowserUrl("  HTTP://EXAMPLE.COM/"))
+        assertTrue(isSafeBrowserUrl("Http://example.com"))
+    }
+
+    @Test
+    fun `scheme parsing ignores leading space and controls`() {
+        assertEquals("https", urlScheme("https://example.com"))
+        assertEquals("javascript", urlScheme("\u0000 javascript:alert(1)"))
+        assertTrue(isBlockedUrlScheme("\u0000 javascript:alert(1)"))
+        assertTrue(isBlockedUrlScheme("FILE:///etc/hosts"))
+        assertTrue(isBlockedUrlScheme("data:text/html,x"))
+        assertNull(urlScheme("example.com/no-scheme"))
+        assertNull(urlScheme(":missing"))
+        assertNull(urlScheme("1http://example.com"))
+    }
+
+    @Test
+    fun `address bar never turns local schemes into pages or searches`() {
+        assertNull(normalizeUrl("file:///etc/passwd"))
+        assertNull(normalizeUrl("file:///sdcard/a.mp4"))
+        assertNull(normalizeUrl("javascript:alert(1)"))
+        assertNull(normalizeUrl("JAVASCRIPT:alert(1)"))
+        assertNull(normalizeUrl("about:blank"))
+        assertNull(normalizeUrl("data:text/html,hi"))
+        assertEquals("https://example.com", normalizeUrl("example.com"))
+        assertEquals("https://example.com/a b", normalizeUrl("https://example.com/a b"))
+        assertTrue(normalizeUrl("hello world")!!.startsWith("https://www.google.com/search?q="))
+    }
+
+    @Test
+    fun `file detection accepts only web links`() {
+        assertFalse(looksLikeFile("file:///sdcard/movie.mp4"))
+        assertFalse(looksLikeFile("content://media/external/images/1.jpg"))
+        assertFalse(looksLikeFile("ftp://a.com/file.zip"))
+        assertTrue(looksLikeFile("https://a.com/file.zip"))
+    }
+
+    @Test
     fun `the detected name is the decoded last segment`() {
         val link = DetectedLink("https://a.com/videos/%D9%81%DB%8C%D9%84%D9%85.mp4?x=1", LinkKind.VIDEO)
         assertEquals("فیلم.mp4", link.name)

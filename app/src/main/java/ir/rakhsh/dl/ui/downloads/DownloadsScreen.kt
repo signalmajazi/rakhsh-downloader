@@ -44,6 +44,14 @@ import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SortByAlpha
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -375,6 +383,17 @@ fun DownloadsScreen(
                                 DropdownMenuItem(
                                     text = { Text(stringResource(sortLabel(order))) },
                                     leadingIcon = {
+                                        Icon(
+                                            imageVector = when (order) {
+                                                SortOrder.NEWEST -> Icons.Outlined.Schedule
+                                                SortOrder.OLDEST -> Icons.Outlined.History
+                                                SortOrder.NAME -> Icons.Outlined.SortByAlpha
+                                                SortOrder.SIZE -> Icons.Outlined.Storage
+                                            },
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    trailingIcon = {
                                         if (state.sortOrder == order) {
                                             Icon(Icons.Rounded.Check, contentDescription = null)
                                         }
@@ -398,7 +417,7 @@ fun DownloadsScreen(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_open_download_folder)) },
                                 leadingIcon = {
-                                    Icon(Icons.Rounded.FolderOpen, contentDescription = null)
+                                    Icon(Icons.Outlined.FolderOpen, contentDescription = null)
                                 },
                                 onClick = {
                                     menuOpen = false
@@ -407,6 +426,9 @@ fun DownloadsScreen(
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.stats_title)) },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.BarChart, contentDescription = null)
+                                },
                                 onClick = {
                                     menuOpen = false
                                     onOpenStats()
@@ -414,6 +436,9 @@ fun DownloadsScreen(
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_clear_completed)) },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.CleaningServices, contentDescription = null)
+                                },
                                 onClick = {
                                     menuOpen = false
                                     confirmClear = true
@@ -421,6 +446,9 @@ fun DownloadsScreen(
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_delete_all)) },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.DeleteSweep, contentDescription = null)
+                                },
                                 onClick = {
                                     menuOpen = false
                                     confirmDeleteAll = true

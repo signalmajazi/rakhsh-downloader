@@ -131,3 +131,22 @@ jobs:
           files: |
             dist/rakhsh-release.apk
           fail_on_unmatched_files: true
+
+      # Keep the roadmap's build log current without scanning the source tree: the script
+      # reads only the version fields and writes one small generated table. The commit is
+      # marked [skip ci] so recording the build never starts another build.
+      - name: Update roadmap build log
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          python3 tools/update-roadmap.py
+          if git diff --quiet -- docs/ROADMAP.md; then
+            echo "roadmap already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ROADMAP.md
+          VERSION="$(grep -m1 'versionName' app/build.gradle.kts | cut -d'"' -f2)"
+          git commit -m "docs: record build ${VERSION} in roadmap [skip ci]"
+          git pull --rebase origin main
+          git push

@@ -212,7 +212,7 @@ fun BrowserScreen(
                 builtInZoomControls = true
                 displayZoomControls = false
                 setSupportMultipleWindows(true)
-                javaScriptCanOpenWindowsAutomatically = true
+                javaScriptCanOpenWindowsAutomatically = false
                 setGeolocationEnabled(false)
                 allowFileAccess = false
                 allowContentAccess = false
@@ -227,9 +227,24 @@ fun BrowserScreen(
     val popupView = remember {
         WebView(context).apply {
             settings.javaScriptEnabled = true
+            // The popup helper runs with the same restrictions as the main view: it exists
+            // only to read the URL a page tried to open in a new window.
+            settings.apply {
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                allowFileAccess = false
+                allowContentAccess = false
+                javaScriptCanOpenWindowsAutomatically = false
+                setGeolocationEnabled(false)
+            }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    popupUrl = request.url.toString()
+                    val url = request.url.toString()
+                    val scheme = runCatching { request.url.scheme }.getOrNull().orEmpty().lowercase()
+                    // Only real web links may take over the tab; every other scheme is dropped
+                    // instead of being handed to another app.
+                    if (scheme == "http" || scheme == "https") {
+                        popupUrl = url
+                    }
                     return true
                 }
             }
@@ -243,6 +258,7 @@ fun BrowserScreen(
     val openExternal: (String) -> Unit = remember(context) { { url -> openExternally(context, url) } }
 
     fun go(target: String) {
+        if (!isSafeBrowserUrl(target)) return
         loadError = null
         currentUrl = target
         address = target
@@ -318,15 +334,17 @@ fun BrowserScreen(
                 request: WebResourceRequest,
             ): Boolean {
                 val url = request.url.toString()
+                val scheme = runCatching { request.url.scheme }.getOrNull().orEmpty().lowercase()
+                // The view may only ever render http(s) and its own blank document. file:,
+                // content:, data:, javascript: and intent: are never loaded and never leave
+                // the app unless the external allowlist explicitly accepts them.
+                if (scheme != "http" && scheme != "https") {
+                    if (url != "about:blank") openExternal(url)
+                    return true
+                }
                 // A direct file link has nothing to render, so hand it to the engine instead.
                 if (looksLikeFile(url)) {
                     captureRef.value(CapturedLink(url, view.settings.userAgentString, null, -1, null))
-                    return true
-                }
-                // Non-web schemes belong to another app: tg://, market://, mailto:, intent://…
-                val scheme = runCatching { request.url.scheme }.getOrNull().orEmpty().lowercase()
-                if (scheme.isNotEmpty() && scheme !in WEB_SCHEMES) {
-                    openExternal(url)
                     return true
                 }
                 return false
@@ -368,6 +386,9 @@ fun BrowserScreen(
                 isUserGesture: Boolean,
                 resultMsg: android.os.Message,
             ): Boolean {
+                // A page must not be able to open windows on its own: popups (ads, redirect
+                // chains) are only read when the user tapped something that opened them.
+                if (!isUserGesture) return false
                 val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
                 transport.webView = popupView
                 resultMsg.sendToTarget()
@@ -749,9 +770,11 @@ fun BrowserScreen(
                         onPaste = {
                             val text = clipboard.getText()?.text?.trim().orEmpty()
                             if (text.isNotBlank()) {
-                                val url = normalizeUrl(text, engine) ?: text
-                                address = url
-                                go(url)
+                                val url = normalizeUrl(text, engine)
+                                if (url != null) {
+                                    address = url
+                                    go(url)
+                                }
                             }
                         },
                         onClearHistory = {
@@ -1268,17 +1291,45 @@ private fun kindLabel(kind: LinkKind): String = when (kind) {
 internal fun normalizeUrl(raw: String, engine: SearchEngine = SearchEngine.GOOGLE): String? {
     val text = raw.trim()
     if (text.isEmpty()) return null
-    val query = engine.template.replace("%s", Uri.encode(text))
+    // An address bar entry must never open a local file or run script: those schemes are
+    // refused instead of being turned into a search query either.
+    if (isBlockedUrlScheme(text)) return null
+    fun query() = engine.template.replace("%s", encodeQuery(text))
     return when {
         text.startsWith("http://", ignoreCase = true) ||
             text.startsWith("https://", ignoreCase = true) -> text
 
-        text.startsWith("about:") || text.startsWith("file://") -> text
-        text.contains(' ') -> query
+        text.contains(' ') -> query()
         text.contains('.') && !text.contains('/') -> "https://$text"
         text.contains('.') -> "https://$text"
-        else -> query
+        else -> query()
     }
+}
+
+/** Percent-encodes a search query; spaces become %20 like the browser address field. */
+private fun encodeQuery(text: String): String =
+    java.net.URLEncoder.encode(text, "UTF-8").replace("+", "%20")
+
+/**
+ * Extracts the scheme of [url] with the same tolerance browsers use: leading spaces and
+ * control characters are ignored, and a scheme must be a letter followed by letters, digits,
+ * `+`, `-` or `.` up to the colon. Returns lower-case or null when there is no scheme.
+ */
+internal fun urlScheme(url: String): String? {
+    var i = 0
+    while (i < url.length && url[i] <= ' ') i++
+    val start = i
+    while (i < url.length) {
+        val c = url[i]
+        if (c == ':') {
+            return if (i > start) url.substring(start, i).lowercase() else null
+        }
+        val letter = c in 'a'..'z' || c in 'A'..'Z'
+        val rest = c in '0'..'9' || c == '+' || c == '-' || c == '.'
+        if (!(letter || (i > start && rest))) return null
+        i++
+    }
+    return null
 }
 
 private const val DETECTED_LIMIT = 60
@@ -1287,7 +1338,19 @@ private const val DESKTOP_AGENT =
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) " +
         "Chrome/124.0.0.0 Safari/537.36"
 
-private val WEB_SCHEMES = setOf("http", "https", "about", "javascript", "blob", "data", "file", "content")
+/** Only real web pages may be loaded into the browser view. */
+internal fun isSafeBrowserUrl(url: String): Boolean {
+    val scheme = urlScheme(url)
+    return scheme == "http" || scheme == "https"
+}
+
+/** Local or executable schemes that must never be loaded or turned into a search query. */
+internal fun isBlockedUrlScheme(url: String): Boolean =
+    urlScheme(url) in BLOCKED_SCHEMES
+
+private val BLOCKED_SCHEMES = setOf(
+    "file", "content", "javascript", "data", "about", "intent", "blob", "vbscript",
+)
 
 private val FILE_EXTENSIONS = setOf(
     "zip", "rar", "7z", "tar", "gz", "apk", "apks", "xapk", "exe", "msi",
@@ -1299,8 +1362,9 @@ private val FILE_EXTENSIONS = setOf(
     "jpg", "jpeg", "png", "gif", "webp", "iso", "dmg",
 )
 
-/** A link that ends in a known file extension is treated as a download, not a page. */
+/** A web link that ends in a known file extension is treated as a download, not a page. */
 internal fun looksLikeFile(url: String): Boolean {
+    if (!isSafeBrowserUrl(url)) return false
     val path = url.substringBefore('#').substringBefore('?')
     val extension = path.substringAfterLast('.', "").lowercase()
     return extension in FILE_EXTENSIONS
@@ -1317,8 +1381,18 @@ private fun shareUrl(context: android.content.Context, url: String) {
     }
 }
 
+/** Schemes a web page is allowed to hand over to another app. */
+private val EXTERNAL_SCHEMES = setOf(
+    "http", "https", "mailto", "tel", "sms", "magnet", "market", "tg", "whatsapp",
+)
+
 private fun openExternally(context: android.content.Context, url: String) {
     if (url.isBlank()) return
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return
+    val scheme = uri.scheme?.lowercase().orEmpty()
+    // Never forward intent:, file:, content:, data: or javascript: to the system: a page must
+    // not be able to launch arbitrary components or probe local files through this path.
+    if (scheme !in EXTERNAL_SCHEMES) return
+    val intent = Intent(Intent.ACTION_VIEW, uri)
     runCatching { context.startActivity(intent) }
 }
