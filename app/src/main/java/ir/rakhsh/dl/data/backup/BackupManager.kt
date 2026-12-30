@@ -279,6 +279,7 @@ class BackupManager(
         put("fontScale", value.fontScale.toDouble())
         put("proxyBypass", value.proxyBypass)
         put("siteConnections", value.siteConnections)
+        put("siteHeaders", value.siteHeaders)
     }
 
     private fun settingsFromJson(json: JSONObject): AppSettings {
@@ -328,6 +329,7 @@ class BackupManager(
                 .toFloat().coerceIn(0.85f, 1.3f).let { if (it.isNaN()) defaults.fontScale else it },
             proxyBypass = json.optString("proxyBypass", defaults.proxyBypass).take(2000),
             siteConnections = json.optString("siteConnections", defaults.siteConnections).take(4000),
+            siteHeaders = json.optString("siteHeaders", defaults.siteHeaders).take(20000),
         )
     }
 

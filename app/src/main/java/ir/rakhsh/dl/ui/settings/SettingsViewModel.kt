@@ -89,6 +89,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.settings.setSiteConnections(value)
     }
 
+    fun setSiteHeaders(value: String) = viewModelScope.launch {
+        container.settings.setSiteHeaders(value)
+    }
+
     fun setAutoResume(value: Boolean) = viewModelScope.launch {
         container.settings.setAutoResume(value)
     }

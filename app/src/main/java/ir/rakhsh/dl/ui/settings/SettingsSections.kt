@@ -718,6 +718,19 @@ fun NetworkSettingsScreen(container: AppContainer, onBack: () -> Unit) {
             }
 
             item {
+                TextSettingCard(
+                    title = stringResource(R.string.pref_site_headers),
+                    description = stringResource(R.string.pref_site_headers_desc),
+                    placeholder = stringResource(R.string.pref_site_headers_hint),
+                    initial = ir.rakhsh.dl.util.SiteHeaders.toLines(settings.siteHeaders),
+                    singleLine = false,
+                    onSave = { text ->
+                        viewModel.setSiteHeaders(ir.rakhsh.dl.util.SiteHeaders.fromLines(text))
+                    },
+                )
+            }
+
+            item {
                 SettingsCard(title = stringResource(R.string.section_capture)) {
                     SwitchRow(
                         title = stringResource(R.string.pref_quick_capture),

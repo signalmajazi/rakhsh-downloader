@@ -100,6 +100,8 @@ data class AppSettings(
     val proxyBypass: String = "",
     /** Extra connections for heavy sites, remembered per host as JSON. */
     val siteConnections: String = "",
+    /** Per-host User-Agent / Referer rules stored as JSON. */
+    val siteHeaders: String = "",
     /** Split a slow slice in two while the download runs. */
     val dynamicSplit: Boolean = false,
     /** Highest rendition HLS keeps, in lines; 0 means the best one the playlist offers. */
@@ -185,6 +187,7 @@ class SettingsRepository(private val context: Context) {
         val FONT_SCALE = floatPreferencesKey("font_scale")
         val PROXY_BYPASS = stringPreferencesKey("proxy_bypass")
         val SITE_CONNECTIONS = stringPreferencesKey("site_connections")
+        val SITE_HEADERS = stringPreferencesKey("site_headers")
         val DYNAMIC_SPLIT = booleanPreferencesKey("dynamic_split")
         val HLS_MAX_HEIGHT = intPreferencesKey("hls_max_height")
         val NOTIF_ASKED = booleanPreferencesKey("notification_asked")
@@ -253,6 +256,7 @@ class SettingsRepository(private val context: Context) {
                 fontScale = (p[Keys.FONT_SCALE] ?: 1f).coerceIn(0.85f, 1.3f),
                 proxyBypass = p[Keys.PROXY_BYPASS] ?: "",
                 siteConnections = p[Keys.SITE_CONNECTIONS] ?: "",
+                siteHeaders = p[Keys.SITE_HEADERS] ?: "",
                 dynamicSplit = p[Keys.DYNAMIC_SPLIT] ?: false,
                 hlsMaxHeight = p[Keys.HLS_MAX_HEIGHT] ?: 0,
                 notificationAsked = p[Keys.NOTIF_ASKED] ?: false,
@@ -352,6 +356,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setProxyBypass(value: String) = edit { it[Keys.PROXY_BYPASS] = value.take(2000) }
 
     suspend fun setSiteConnections(json: String) = edit { it[Keys.SITE_CONNECTIONS] = json.take(4000) }
+    suspend fun setSiteHeaders(json: String) = edit { it[Keys.SITE_HEADERS] = json.take(20000) }
 
     suspend fun setDynamicSplit(value: Boolean) = edit { it[Keys.DYNAMIC_SPLIT] = value }
 
@@ -483,6 +488,7 @@ class SettingsRepository(private val context: Context) {
         p[Keys.FONT_SCALE] = value.fontScale
         p[Keys.PROXY_BYPASS] = value.proxyBypass
         p[Keys.SITE_CONNECTIONS] = value.siteConnections
+        p[Keys.SITE_HEADERS] = value.siteHeaders
         p[Keys.DYNAMIC_SPLIT] = value.dynamicSplit
         p[Keys.HLS_MAX_HEIGHT] = value.hlsMaxHeight
         p[Keys.NOTIF_ASKED] = value.notificationAsked

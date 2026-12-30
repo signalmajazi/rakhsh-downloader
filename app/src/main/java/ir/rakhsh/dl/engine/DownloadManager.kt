@@ -20,6 +20,7 @@ import ir.rakhsh.dl.util.NetworkState
 import ir.rakhsh.dl.util.PowerState
 import ir.rakhsh.dl.util.SchedulePolicy
 import ir.rakhsh.dl.util.SiteConnections
+import ir.rakhsh.dl.util.SiteHeaders
 import ir.rakhsh.dl.util.SpeedEstimator
 import ir.rakhsh.dl.util.WaitPolicy
 import ir.rakhsh.dl.util.categoryFor
@@ -152,7 +153,9 @@ class DownloadManager(
         val probed = if (known) {
             null
         } else {
-            runCatching { probe.probe(request.url, config.userAgent) }.getOrNull()
+            runCatching {
+                probe.probe(request.url, SiteHeaders.forUrl(config.siteHeaders, request.url)?.userAgent ?: config.userAgent)
+            }.getOrNull()
         }
 
         val name = request.fileName?.takeIf { it.isNotBlank() }
@@ -664,6 +667,8 @@ class DownloadManager(
                             retryAttempts = config.retryAttempts,
                             bufferSize = config.bufferSizeKb * 1024,
                             userAgent = config.userAgent,
+                            siteUserAgent = siteHeaderFor(config, entityForRun.url)?.userAgent,
+                            siteReferer = siteHeaderFor(config, entityForRun.url)?.referer,
                             partSizeBytes = config.partSizeKb * 1024L,
                             backgroundSpeedLimitBps = config.backgroundSpeedLimitKbps * 1024L,
                             isForeground = { foreground.isForeground },
@@ -877,6 +882,8 @@ class DownloadManager(
         }
     }
 
+    private fun siteHeaderFor(config: AppSettings, url: String) = SiteHeaders.forUrl(config.siteHeaders, url)
+
     /** Remembered connection count for a host, or the global default. */
     private fun siteConnectionsFor(config: AppSettings, url: String): Int {
         val host = runCatching { java.net.URI(url).host }.getOrNull() ?: return config.connectionsPerDownload
@@ -926,6 +933,9 @@ class DownloadManager(
         config: AppSettings,
         isDash: Boolean,
     ): StreamResult {
+        val streamUa = entity.userAgent?.takeIf { it.isNotBlank() }
+            ?: siteHeaderFor(config, entity.url)?.userAgent
+            ?: config.userAgent
         clearStreamingSpeed(entity.id)
         updateStreamingStatus(entity.id, DownloadStatus.DOWNLOADING)
 
@@ -937,7 +947,7 @@ class DownloadManager(
         if (isDash) {
             val (file, ext) = dash.download(
                 url = entity.url,
-                userAgent = config.userAgent,
+                userAgent = streamUa,
                 connections = connections,
             ) { progress ->
                 updateStreamingProgress(
@@ -953,7 +963,7 @@ class DownloadManager(
         } else {
             merged = hls.download(
                 url = entity.url,
-                userAgent = config.userAgent,
+                userAgent = streamUa,
                 connections = connections,
             ) { progress ->
                 updateStreamingProgress(

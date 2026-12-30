@@ -249,6 +249,9 @@
     <string name="menu_backup_summary">خروجی یا بازیابی تنظیمات</string>
     <string name="pref_notify_desc">نمایش پیشرفت در پنل اعلان‌ها.</string>
     <string name="schedule_hint">بازه‌ای که از نیمه‌شب می‌گذرد، مثل ۲۲:۰۰ تا ۰۶:۰۰، درست کار می‌کند.</string>
+    <string name="pref_site_headers">قوانین هر سایت</string>
+    <string name="pref_site_headers_desc">هر خط یک سایت: دامنه | User-Agent | Referer. هر فیلد را خالی بگذارید تا مقدار پیش‌فرض برنامه بماند.</string>
+    <string name="pref_site_headers_hint">example.com | Mozilla/5.0 … | https://example.com/page</string>
     <string name="ua_hint">بعضی سرورها کلاینت ناشناس را رد می‌کنند. کروم دسکتاپ معمولاً جواب می‌دهد.</string>
     <string name="folder_hint">فایل‌ها داخل این پوشه در Downloads ذخیره می‌شوند. فقط حرف، رقم، خط تیره و زیرخط.</string>
     <string name="folder_name">نام پوشه</string>
@@ -631,6 +634,14 @@
     <string name="torrent_status_paused">متوقف</string>
     <string name="torrent_status_done">کامل شد</string>
     <string name="torrent_status_error">ناموفق</string>
+    <string name="torrent_status_seeding">در حال سید</string>
+    <string name="torrent_peers">%1$d همتا</string>
+    <string name="torrent_settings_title">تنظیمات تورنت</string>
+    <string name="torrent_seed_title">سید پس از دانلود</string>
+    <string name="torrent_seed_desc">فایل‌های تمام‌شده را با همتاهای دیگر به اشتراک بگذار.</string>
+    <string name="torrent_download_limit">سقف سرعت دانلود</string>
+    <string name="torrent_upload_limit">سقف سرعت آپلود</string>
+    <string name="torrent_limit_hint">نامحدود</string>
     <!-- Cloud backup -->
     <string name="section_backup_auto">پشتیبان‌گیری خودکار</string>
     <string name="backup_auto_title">پشتیبان‌گیری خودکار روزانه</string>

@@ -31,6 +31,9 @@ data class EngineConfig(
     val retryAttempts: Int = 4,
     val bufferSize: Int = 64 * 1024,
     val userAgent: String? = null,
+    /** Per-site fallback used when the download itself has no profile. */
+    val siteUserAgent: String? = null,
+    val siteReferer: String? = null,
     /** Smallest slice a range-capable file is cut into. */
     val partSizeBytes: Long = PartPlanner.MIN_CHUNK_BYTES,
     /** Lower cap applied while the app is in the background; 0 means "same as foreground". */
@@ -453,9 +456,12 @@ class DownloadEngine(
             val builder = Request.Builder().url(entity.url)
             // A per-download profile wins over the global one; that is what lets a link from a
             // logged-in page keep working.
-            (entity.userAgent?.takeIf { it.isNotBlank() } ?: config.userAgent)
+            (entity.userAgent?.takeIf { it.isNotBlank() }
+                ?: config.siteUserAgent?.takeIf { it.isNotBlank() }
+                ?: config.userAgent)
                 ?.let { builder.header("User-Agent", it) }
-            entity.referer?.takeIf { it.isNotBlank() }?.let { builder.header("Referer", it) }
+            (entity.referer?.takeIf { it.isNotBlank() } ?: config.siteReferer?.takeIf { it.isNotBlank() })
+                ?.let { builder.header("Referer", it) }
             entity.cookies?.takeIf { it.isNotBlank() }?.let { builder.header("Cookie", it) }
             // Range offsets refer to the raw bytes; a compressed body would shift every offset.
             builder.header("Accept-Encoding", "identity")

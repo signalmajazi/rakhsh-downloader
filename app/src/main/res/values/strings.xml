@@ -249,6 +249,9 @@
     <string name="menu_backup_summary">Export or restore your setup</string>
     <string name="pref_notify_desc">Show progress in the notification shade.</string>
     <string name="schedule_hint">A window that crosses midnight, like 22:00 to 06:00, works as expected.</string>
+    <string name="pref_site_headers">Site rules</string>
+    <string name="pref_site_headers_desc">One line per site: host | User-Agent | Referer. Leave a field empty to keep the app default.</string>
+    <string name="pref_site_headers_hint">example.com | Mozilla/5.0 … | https://example.com/page</string>
     <string name="ua_hint">Some servers refuse unknown clients. Desktop Chrome usually works.</string>
     <string name="folder_hint">Files are saved in Downloads inside this folder. Letters, digits, dash and underscore only.</string>
     <string name="folder_name">Folder name</string>
@@ -631,6 +634,14 @@
     <string name="torrent_status_paused">Paused</string>
     <string name="torrent_status_done">Completed</string>
     <string name="torrent_status_error">Failed</string>
+    <string name="torrent_status_seeding">Seeding</string>
+    <string name="torrent_peers">%1$d peers</string>
+    <string name="torrent_settings_title">Torrent settings</string>
+    <string name="torrent_seed_title">Seed after download</string>
+    <string name="torrent_seed_desc">Keep sharing finished files with other peers.</string>
+    <string name="torrent_download_limit">Download limit</string>
+    <string name="torrent_upload_limit">Upload limit</string>
+    <string name="torrent_limit_hint">Unlimited</string>
     <!-- Cloud backup -->
     <string name="section_backup_auto">Automatic backup</string>
     <string name="backup_auto_title">Daily automatic backup</string>
