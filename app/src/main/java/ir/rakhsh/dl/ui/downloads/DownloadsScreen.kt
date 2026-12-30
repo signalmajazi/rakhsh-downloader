@@ -497,9 +497,11 @@ fun DownloadsScreen(
                         freeSpaceBytes = freeSpace,
                         pausedAll = state.pausedAll,
                         waitingForSchedule = state.waitingForSchedule,
+                        etaSeconds = state.activeEtaSeconds,
                         onTogglePause = {
                             if (state.pausedAll) viewModel.resumeAll() else viewModel.pauseAll()
                         },
+                        onAddClick = onAddClick,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp),
                     )
                 }

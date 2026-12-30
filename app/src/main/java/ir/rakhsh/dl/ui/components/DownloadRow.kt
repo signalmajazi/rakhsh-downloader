@@ -185,39 +185,19 @@ fun DownloadRow(
                 }
                 if (item.status != DownloadStatus.COMPLETED) {
                     Spacer(Modifier.height(if (compact) 5.dp else 8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) {
-                            if (item.parts.size > 1) {
-                                // One cell per connection, so the split itself is visible in the list.
-                                SegmentedProgress(
-                                    parts = item.parts,
-                                    height = if (compact) 7.dp else 8.dp,
-                                )
-                            } else {
-                                LinearProgressIndicator(
-                                    progress = { item.progress },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(4.dp)
-                                        .clip(RoundedCornerShape(2.dp)),
-                                    color = if (item.status == DownloadStatus.PAUSED) {
-                                        scheme.outline
-                                    } else {
-                                        scheme.primary
-                                    },
-                                    trackColor = scheme.surfaceVariant,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "${(item.progress * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = scheme.onSurfaceVariant,
+                    if (item.parts.size > 1) {
+                        // One cell per connection, so the split itself is visible in the list.
+                        SegmentedProgress(
+                            parts = item.parts,
+                            height = if (compact) 6.dp else 7.dp,
                         )
                     }
                 }
+            }
+
+            if (!selecting && item.status != DownloadStatus.COMPLETED) {
+                Spacer(Modifier.width(6.dp))
+                RowProgressRing(item, compact)
             }
 
             if (!selecting) {
@@ -344,6 +324,39 @@ private fun QuickAction(
         size = 36.dp,
         highlighted = true,
     )
+}
+
+/**
+ * The compact round dial on each download row: same language as the big header ring, but
+ * without the outer ticks so it stays legible at 44dp. Paused rows fade the sweep to the
+ * outline colour and failed rows use the error colour, so the state reads at a glance.
+ */
+@Composable
+private fun RowProgressRing(item: DownloadItem, compact: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val size = if (compact) 42.dp else 48.dp
+    val color = when (item.status) {
+        DownloadStatus.PAUSED -> scheme.outline
+        DownloadStatus.FAILED, DownloadStatus.CANCELED -> scheme.error
+        DownloadStatus.QUEUED -> scheme.outline
+        else -> scheme.primary
+    }
+    RingProgress(
+        progress = item.progress,
+        size = size,
+        strokeWidth = 4.dp,
+        showTicks = false,
+        startColor = color,
+        endColor = if (item.status == DownloadStatus.DOWNLOADING) scheme.secondary else color,
+        trackColor = scheme.surfaceVariant,
+    ) {
+        Text(
+            text = "${(item.progress.coerceIn(0f, 1f) * 100).toInt()}",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = scheme.onSurface,
+        )
+    }
 }
 
 @Composable

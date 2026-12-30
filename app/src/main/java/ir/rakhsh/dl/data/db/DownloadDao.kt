@@ -139,6 +139,13 @@ interface DownloadDao {
     )
     fun observeCompletedSince(since: Long): Flow<StatsRow>
 
+    /** One row per finished download since [since], used to draw the seven-day bar chart. */
+    @Query(
+        "SELECT completedAt AS completedAt, totalBytes AS bytes FROM downloads " +
+            "WHERE status = 'COMPLETED' AND completedAt IS NOT NULL AND completedAt >= :since",
+    )
+    fun observeCompletedPoints(since: Long): Flow<List<CompletedPoint>>
+
     @Query(
         "SELECT COUNT(*) AS count, COALESCE(SUM(totalBytes), 0) AS bytes FROM downloads " +
             "WHERE status = 'COMPLETED'",
@@ -158,6 +165,12 @@ interface DownloadDao {
     )
     suspend fun resetForRetry(id: Long)
 }
+
+/** One finished file with its completion time; source rows for the weekly chart. */
+data class CompletedPoint(
+    @androidx.room.ColumnInfo(name = "completedAt") val completedAt: Long = 0L,
+    @androidx.room.ColumnInfo(name = "bytes") val bytes: Long = 0L,
+)
 
 /** Row shape for the two aggregate stats queries. */
 data class StatsRow(

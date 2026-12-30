@@ -20,6 +20,7 @@ import ir.rakhsh.dl.util.NetworkState
 import ir.rakhsh.dl.util.PowerState
 import ir.rakhsh.dl.util.SchedulePolicy
 import ir.rakhsh.dl.util.SiteConnections
+import ir.rakhsh.dl.util.SpeedEstimator
 import ir.rakhsh.dl.util.WaitPolicy
 import ir.rakhsh.dl.util.categoryFor
 import ir.rakhsh.dl.util.fileNameFromUrl
@@ -75,6 +76,8 @@ class DownloadManager(
     private val latestParts = ConcurrentHashMap<Long, List<DownloadPartEntity>>()
     private val lastPersist = ConcurrentHashMap<Long, Long>()
     private val lastPersistParts = ConcurrentHashMap<Long, List<DownloadPartEntity>>()
+    /** One speed estimator per streaming (HLS/DASH) download, keyed by row id. */
+    private val streamSpeeds = ConcurrentHashMap<Long, SpeedEstimator>()
     private val dbMutex = Mutex()
     private val pumpMutex = Mutex()
     private var scheduleTicker: Job? = null
@@ -891,6 +894,7 @@ class DownloadManager(
         config: AppSettings,
         isDash: Boolean,
     ): StreamResult {
+        clearStreamingSpeed(entity.id)
         updateStreamingStatus(entity.id, DownloadStatus.DOWNLOADING)
 
         val connections = config.connectionsPerDownload.coerceAtMost(6)
@@ -991,15 +995,24 @@ class DownloadManager(
     }
 
     private fun updateStreamingProgress(id: Long, bytes: Long, done: Int, total: Int) {
+        val estimator = streamSpeeds.getOrPut(id) { SpeedEstimator() }
+        val smoothed = estimator.update(bytes, System.currentTimeMillis())
+        val totalBytes = if (total > 0) bytes else 0L
         _live.update {
             it + (id to LiveProgress(
                 downloaded = bytes,
-                total = bytes,
-                speedBps = 0,
+                // A stream's size is only known once it is merged; reporting bytes as the total
+                // made every streaming download look 100% complete from the first tick.
+                total = totalBytes,
+                speedBps = smoothed,
                 partsDone = done,
                 partsTotal = total,
             ))
         }
+    }
+
+    private fun clearStreamingSpeed(id: Long) {
+        streamSpeeds.remove(id)
     }
 
     private companion object {

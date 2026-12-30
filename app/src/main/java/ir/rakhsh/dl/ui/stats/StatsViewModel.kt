@@ -14,6 +14,8 @@ data class StatsUiState(
     val today: StatsRow = StatsRow(),
     val week: StatsRow = StatsRow(),
     val total: StatsRow = StatsRow(),
+    /** Bytes finished on each of the last seven days, oldest first. */
+    val weekDays: List<Long> = emptyList(),
 )
 
 class StatsViewModel(container: AppContainer) : ViewModel() {
@@ -25,8 +27,14 @@ class StatsViewModel(container: AppContainer) : ViewModel() {
         container.dao.observeCompletedSince(todayStart),
         container.dao.observeCompletedSince(weekStart),
         container.dao.observeCompletedTotal(),
-    ) { today, week, total ->
-        StatsUiState(today = today, week = week, total = total)
+        container.dao.observeCompletedPoints(weekStart),
+    ) { today, week, total, points ->
+        val buckets = LongArray(7)
+        points.forEach { point ->
+            val day = ((point.completedAt - weekStart) / DAY_MS).toInt()
+            if (day in 0..6) buckets[day] += point.bytes
+        }
+        StatsUiState(today = today, week = week, total = total, weekDays = buckets.toList())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatsUiState())
 
     private companion object {

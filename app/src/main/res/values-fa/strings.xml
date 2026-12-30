@@ -384,6 +384,13 @@
     <string name="hero_stat_active">در حال دانلود</string>
     <string name="hero_stat_queued">در صف</string>
     <string name="hero_stat_free">آزاد</string>
+    <string name="hero_title_idle">دانلود فعالی نیست</string>
+    <string name="hero_sub_counts">%1$d در حال دانلود · %2$d در صف</string>
+    <string name="hero_pill_speed">سرعت %1$s · %2$s باقی‌مانده</string>
+    <string name="hero_pill_waiting">منتظر شروع زمان‌بندی</string>
+    <string name="hero_idle_hint">لینک را کپی کن یا دانلود جدید بزن</string>
+    <string name="hero_ring_idle">آماده</string>
+    <string name="stats_week_chart">۷ روز گذشته</string>
     <string name="show_finished">نمایش %1$d دانلود تمام‌شده</string>
     <string name="filter_with_count">%1$s · %2$d</string>
     <string name="action_select_all">انتخاب همه</string>

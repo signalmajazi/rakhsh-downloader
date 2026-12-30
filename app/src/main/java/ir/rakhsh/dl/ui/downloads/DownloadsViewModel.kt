@@ -62,6 +62,8 @@ data class DownloadsUiState(
     val completedCount: Int = 0,
     val completedBytes: Long = 0,
     val activeProgress: Float = 0f,
+    /** Whole seconds left for the running downloads, or null while the speed is unknown. */
+    val activeEtaSeconds: Long? = null,
     val categoryCounts: Map<Category, Int> = emptyMap(),
     val loading: Boolean = true,
 )
@@ -188,6 +190,11 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
                 (activeDownloaded.toFloat() / activeTotal).coerceIn(0f, 1f)
             } else {
                 0f
+            },
+            activeEtaSeconds = run {
+                val remaining = activeTotal - activeDownloaded
+                val speed = all.filter { it.status.isActive }.sumOf { it.speedBps }
+                if (remaining > 0 && speed > 0) remaining / speed else null
             },
             categoryCounts = all.groupingBy { it.category }.eachCount(),
             loading = false,

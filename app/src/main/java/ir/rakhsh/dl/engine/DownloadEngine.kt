@@ -6,6 +6,7 @@ import ir.rakhsh.dl.data.model.DownloadStatus
 import ir.rakhsh.dl.data.model.LiveProgress
 import ir.rakhsh.dl.storage.DownloadTarget
 import ir.rakhsh.dl.storage.StorageManager
+import ir.rakhsh.dl.util.SpeedEstimator
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.min
@@ -312,16 +313,18 @@ class DownloadEngine(
             }
 
             val ticker = launch(Dispatchers.Default) {
-                var lastBytes = moved.get()
-                var lastAt = System.currentTimeMillis()
+                // Speed comes from the byte counter the workers bump, never from the part
+                // snapshots: a dynamic split or a stream reset can make the sum of parts dip
+                // for one tick, which used to surface as a permanent zero speed ("—").
+                val estimator = SpeedEstimator()
+                estimator.update(moved.get(), System.currentTimeMillis())
                 while (isActive) {
                     delay(PROGRESS_INTERVAL_MS)
-                    val at = System.currentTimeMillis()
-                    val elapsed = (at - lastAt).coerceAtLeast(1)
-                    val snapshot: List<DownloadPartEntity>
-                    val now: Long
-                    val done: Int
-                    val totalParts: Int
+                    val smoothed = estimator.update(moved.get(), System.currentTimeMillis())
+                    var snapshot: List<DownloadPartEntity>
+                    var now: Long
+                    var done: Int
+                    var totalParts: Int
                     synchronized(lock) {
                         // Cheap in-memory snapshot: the row draws one cell per connection.
                         snapshot = parts.sortedBy { it.start }.map { it.snapshot() }
@@ -333,14 +336,12 @@ class DownloadEngine(
                         LiveProgress(
                             downloaded = now,
                             total = total,
-                            speedBps = ((now - lastBytes) * 1000 / elapsed).coerceAtLeast(0),
+                            speedBps = smoothed,
                             partsDone = done,
                             partsTotal = totalParts,
                         ),
                     )
                     callbacks.onParts(snapshot)
-                    lastBytes = now
-                    lastAt = at
                 }
             }
 
