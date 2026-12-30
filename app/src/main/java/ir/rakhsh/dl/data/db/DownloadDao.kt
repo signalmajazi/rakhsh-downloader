@@ -118,4 +118,49 @@ interface DownloadDao {
 
     @Query("UPDATE downloads SET wifiOnly = :wifiOnly, chargeOnly = :chargeOnly WHERE id = :id")
     suspend fun updateWaitFlags(id: Long, wifiOnly: Boolean, chargeOnly: Boolean)
+
+    // ---- Named queues ----------------------------------------------------------------
+
+    @Query("SELECT DISTINCT queueName FROM downloads WHERE queueName IS NOT NULL AND queueName != ''")
+    fun observeQueueNames(): Flow<List<String>>
+
+    @Query("UPDATE downloads SET queueName = :name WHERE id = :id")
+    suspend fun updateQueueName(id: Long, name: String?)
+
+    // ---- Completion stats -------------------------------------------------------------
+
+    /**
+     * Completed counts and bytes since [since] (exclusive). A row with no completedAt (finished
+     * before that column existed) only counts toward the all-time query, never toward a day.
+     */
+    @Query(
+        "SELECT COUNT(*) AS count, COALESCE(SUM(totalBytes), 0) AS bytes FROM downloads " +
+            "WHERE status = 'COMPLETED' AND completedAt IS NOT NULL AND completedAt >= :since",
+    )
+    fun observeCompletedSince(since: Long): Flow<StatsRow>
+
+    @Query(
+        "SELECT COUNT(*) AS count, COALESCE(SUM(totalBytes), 0) AS bytes FROM downloads " +
+            "WHERE status = 'COMPLETED'",
+    )
+    fun observeCompletedTotal(): Flow<StatsRow>
+
+    // ---- Retry from the original link --------------------------------------------------
+
+    /**
+     * Wipes everything the last attempt learned so the next run starts clean from the link:
+     * no saved slices, no offsets, no old validators, and a fresh destination file.
+     */
+    @Query(
+        "UPDATE downloads SET status = 'QUEUED', errorMessage = NULL, downloadedBytes = 0, " +
+            "completedAt = NULL, localPath = NULL, totalBytes = -1, etag = NULL, " +
+            "lastModified = NULL, supportsRanges = 0 WHERE id = :id",
+    )
+    suspend fun resetForRetry(id: Long)
 }
+
+/** Row shape for the two aggregate stats queries. */
+data class StatsRow(
+    @androidx.room.ColumnInfo(name = "count") val count: Int = 0,
+    @androidx.room.ColumnInfo(name = "bytes") val bytes: Long = 0L,
+)

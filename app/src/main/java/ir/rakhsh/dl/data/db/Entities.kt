@@ -41,6 +41,8 @@ data class DownloadEntity(
     val wifiOnly: Boolean = false,
     /** Wait for the charger before this one starts, independent of the schedule. */
     val chargeOnly: Boolean = false,
+    /** Optional named queue; null means "default queue". */
+    val queueName: String? = null,
 )
 
 @Entity(

@@ -80,6 +80,7 @@ class MainActivity : FragmentActivity() {
                 dynamicColor = settings.dynamicColor,
                 amoled = settings.amoled,
                 accent = settings.accent,
+                fontScale = settings.fontScale,
             ) {
                 Box(Modifier.fillMaxSize()) {
                     ir.rakhsh.dl.ui.components.GlassBackground(Modifier.matchParentSize())

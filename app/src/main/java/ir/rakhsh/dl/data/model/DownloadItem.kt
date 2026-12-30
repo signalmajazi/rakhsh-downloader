@@ -36,6 +36,8 @@ data class DownloadItem(
     val completedAt: Long? = null,
     val wifiOnly: Boolean = false,
     val chargeOnly: Boolean = false,
+    /** Named queue this row is filed under, or null for the default queue. */
+    val queueName: String? = null,
     /** One entry per connection, in file order; empty until the engine has planned the split. */
     val parts: List<PartSlice> = emptyList(),
 ) {
@@ -69,6 +71,7 @@ data class DownloadItem(
             completedAt = entity.completedAt,
             wifiOnly = entity.wifiOnly,
             chargeOnly = entity.chargeOnly,
+            queueName = entity.queueName,
             parts = parts?.map { part ->
                 PartSlice(
                     progress = if (part.size > 0) {
@@ -108,4 +111,6 @@ data class DownloadRequest(
     /** Per-link waits: start only on Wi-Fi / only while charging. */
     val wifiOnly: Boolean = false,
     val chargeOnly: Boolean = false,
+    /** Optional named queue to file the new row under. */
+    val queueName: String? = null,
 )

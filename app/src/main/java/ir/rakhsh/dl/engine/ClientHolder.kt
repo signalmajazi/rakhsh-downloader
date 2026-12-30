@@ -5,6 +5,7 @@ import java.net.Proxy
 import ir.rakhsh.dl.data.prefs.ProxyConfig
 import ir.rakhsh.dl.data.prefs.ProxyType
 import ir.rakhsh.dl.data.prefs.SettingsRepository
+import ir.rakhsh.dl.util.ProxyBypass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +29,9 @@ class ClientHolder(
     private var proxy: ProxyConfig = ProxyConfig()
 
     @Volatile
+    private var bypass: String = ""
+
+    @Volatile
     private var client: OkHttpClient = base
 
     init {
@@ -35,11 +39,14 @@ class ClientHolder(
         scope.launch {
             settings.settings.collect { current ->
                 applyProxy(current.proxy)
+                bypass = current.proxyBypass
             }
         }
         scope.launch {
             // Seed synchronously enough for the first download started immediately after launch.
-            applyProxy(settings.settings.first().proxy)
+            val first = settings.settings.first()
+            applyProxy(first.proxy)
+            bypass = first.proxyBypass
         }
     }
 
@@ -71,10 +78,18 @@ class ClientHolder(
     fun get(): OkHttpClient = client
 
     /**
+     * The right client for a host: the proxy one, unless the host is on the user's bypass
+     * list. The bypass client is the untouched base, so it never dials the proxy.
+     */
+    fun forUrl(host: String?): OkHttpClient =
+        if (ProxyBypass.matches(host, bypass)) base else client
+
+    /**
      * Called when the phone switches network. Sockets opened on the old network are dead even
      * though they look open, so keep-alive entries are dropped; new requests dial fresh ones.
      */
     fun onNetworkChanged() {
         runCatching { client.connectionPool.evictAll() }
+        runCatching { base.connectionPool.evictAll() }
     }
 }

@@ -11,6 +11,9 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -152,6 +155,7 @@ fun RakhshTheme(
     dynamicColor: Boolean = true,
     amoled: Boolean = false,
     accent: AccentColor = AccentColor.BRAND,
+    fontScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -166,10 +170,14 @@ fun RakhshTheme(
         else -> LightScheme.withAccent(palette, dark = false)
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = RakhshTypography,
-        shapes = RakhshShapes,
-        content = content,
-    )
+    val density = LocalDensity.current
+    val scaled = density.copy(fontScale = (density.fontScale * fontScale).coerceIn(0.7f, 1.6f))
+    CompositionLocalProvider(LocalDensity provides scaled) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = RakhshTypography,
+            shapes = RakhshShapes,
+            content = content,
+        )
+    }
 }

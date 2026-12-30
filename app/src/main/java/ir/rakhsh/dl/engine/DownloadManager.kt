@@ -19,6 +19,7 @@ import ir.rakhsh.dl.util.ForegroundState
 import ir.rakhsh.dl.util.NetworkState
 import ir.rakhsh.dl.util.PowerState
 import ir.rakhsh.dl.util.SchedulePolicy
+import ir.rakhsh.dl.util.SiteConnections
 import ir.rakhsh.dl.util.WaitPolicy
 import ir.rakhsh.dl.util.categoryFor
 import ir.rakhsh.dl.util.fileNameFromUrl
@@ -178,6 +179,7 @@ class DownloadManager(
                 cookies = request.cookies?.takeIf { it.isNotBlank() },
                 wifiOnly = request.wifiOnly,
                 chargeOnly = request.chargeOnly,
+                queueName = request.queueName?.trim()?.takeIf { it.isNotEmpty() },
             ),
         )
         pump()
@@ -502,6 +504,19 @@ class DownloadManager(
             }
 
             override suspend fun onMetadata(metadata: EngineMetadata) {
+                // Remember hosts that refuse byte ranges, so the next file from them starts
+                // with one connection instead of probing and falling back again.
+                if (!metadata.supportsRanges) {
+                    runCatching {
+                        val host = java.net.URI(entity.url).host
+                        if (!host.isNullOrBlank()) {
+                            val current = settings.settings.first().siteConnections
+                            if (SiteConnections.get(current, host) == null) {
+                                settings.setSiteConnections(SiteConnections.put(current, host, 1))
+                            }
+                        }
+                    }
+                }
                 dbMutex.withLock {
                     runCatching {
                         dao.updateMetadata(
@@ -520,6 +535,20 @@ class DownloadManager(
 
             override suspend fun onPlan(parts: List<DownloadPartEntity>) {
                 latestParts[entity.id] = parts
+                _parts.update { it + (entity.id to parts) }
+                withContext(NonCancellable) {
+                    dbMutex.withLock {
+                        runCatching {
+                            dao.clearParts(entity.id)
+                            dao.insertParts(parts)
+                        }
+                    }
+                }
+            }
+
+            override suspend fun onReplan(parts: List<DownloadPartEntity>) {
+                latestParts[entity.id] = parts
+                if (settled.get()) return
                 _parts.update { it + (entity.id to parts) }
                 withContext(NonCancellable) {
                     dbMutex.withLock {
@@ -592,8 +621,9 @@ class DownloadManager(
                         entity = entityForRun,
                         savedParts = savedForRun,
                         config = EngineConfig(
-                            connections = config.connectionsPerDownload,
+                            connections = siteConnectionsFor(config, entityForRun.url),
                             smartSplit = config.smartSplit,
+                            dynamicSplit = config.dynamicSplit,
                             speedLimitBps = (entityForRun.speedLimitKbps.takeIf { it > 0 }
                                 ?: config.speedLimitKbps).toLong() * 1024L,
                             retryAttempts = config.retryAttempts,
@@ -664,19 +694,27 @@ class DownloadManager(
                 }
             }
             // A notification problem must never turn a finished file back into "failed".
-            runCatching {
-                notifier.notifyCompleted(
-                    fileName = finalName,
-                    size = finished.totalBytes,
-                    sound = config.sound,
-                    vibrate = config.vibrate,
-                    location = finished.location,
-                    mimeType = finalMime,
-                    openFile = config.openAfterComplete,
-                    downloadId = entity.id,
-                )
+            if (config.notifyOnComplete) {
+                runCatching {
+                    notifier.notifyCompleted(
+                        fileName = finalName,
+                        size = finished.totalBytes,
+                        sound = config.sound,
+                        vibrate = config.vibrate,
+                        location = finished.location,
+                        mimeType = finalMime,
+                        openFile = config.openAfterComplete,
+                        downloadId = entity.id,
+                    )
+                }
             }
             _completed.tryEmit(FinishedDownload(entity.id, finalName, finished.totalBytes))
+            if (config.removeAfterComplete) {
+                // The file stays on disk; only the finished row leaves the list.
+                withContext(NonCancellable) {
+                    dbMutex.withLock { runCatching { dao.deleteById(entity.id) } }
+                }
+            }
         } catch (cancelled: CancellationException) {
             val parts = latestParts[entity.id]
             withContext(NonCancellable) {
@@ -782,19 +820,56 @@ class DownloadManager(
                 }
             }
         }
-        runCatching {
-            notifier.notifyCompleted(
-                fileName = stream.fileName,
-                size = stream.size,
-                sound = config.sound,
-                vibrate = config.vibrate,
-                location = stream.location,
-                mimeType = stream.mimeType,
-                openFile = config.openAfterComplete,
-                downloadId = entity.id,
-            )
+        if (config.notifyOnComplete) {
+            runCatching {
+                notifier.notifyCompleted(
+                    fileName = stream.fileName,
+                    size = stream.size,
+                    sound = config.sound,
+                    vibrate = config.vibrate,
+                    location = stream.location,
+                    mimeType = stream.mimeType,
+                    openFile = config.openAfterComplete,
+                    downloadId = entity.id,
+                )
+            }
         }
         _completed.tryEmit(FinishedDownload(entity.id, stream.fileName, stream.size))
+        if (config.removeAfterComplete) {
+            withContext(NonCancellable) {
+                dbMutex.withLock { runCatching { dao.deleteById(entity.id) } }
+            }
+        }
+    }
+
+    /** Remembered connection count for a host, or the global default. */
+    private fun siteConnectionsFor(config: AppSettings, url: String): Int {
+        val host = runCatching { java.net.URI(url).host }.getOrNull() ?: return config.connectionsPerDownload
+        val remembered = SiteConnections.get(config.siteConnections, host) ?: return config.connectionsPerDownload
+        return remembered.coerceIn(1, 32)
+    }
+
+    /**
+     * Throws away every saved slice and validator of a failed row and starts it again from
+     * its original link, as if it had just been added.
+     */
+    suspend fun retryFromOriginal(id: Long) {
+        jobs[id]?.cancelAndJoin()
+        jobs.remove(id)
+        latestParts.remove(id)
+        _parts.update { it - id }
+        _live.update { it - id }
+        lastPersist.remove(id)
+        lastPersistParts.remove(id)
+        withContext(NonCancellable) {
+            dbMutex.withLock {
+                runCatching {
+                    dao.clearParts(id)
+                    dao.resetForRetry(id)
+                }
+            }
+        }
+        pump()
     }
 
     private data class StreamResult(

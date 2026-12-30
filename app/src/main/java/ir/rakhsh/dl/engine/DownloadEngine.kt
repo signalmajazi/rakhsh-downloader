@@ -7,8 +7,6 @@ import ir.rakhsh.dl.data.model.LiveProgress
 import ir.rakhsh.dl.storage.DownloadTarget
 import ir.rakhsh.dl.storage.StorageManager
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.min
 import kotlinx.coroutines.CancellationException
@@ -36,6 +34,8 @@ data class EngineConfig(
     val partSizeBytes: Long = PartPlanner.MIN_CHUNK_BYTES,
     /** Lower cap applied while the app is in the background; 0 means "same as foreground". */
     val backgroundSpeedLimitBps: Long = 0,
+    /** Let an idle connection take half of the largest remaining slice while running. */
+    val dynamicSplit: Boolean = false,
     val isForeground: () -> Boolean = { true },
 )
 
@@ -67,6 +67,8 @@ interface EngineCallbacks {
     suspend fun onPlan(parts: List<DownloadPartEntity>)
     suspend fun onProgress(progress: LiveProgress)
     suspend fun onParts(parts: List<DownloadPartEntity>)
+    /** The slice plan changed while running (dynamic split); replaces the stored parts. */
+    suspend fun onReplan(parts: List<DownloadPartEntity>) {}
 }
 
 data class EngineResult(
@@ -224,9 +226,6 @@ class DownloadEngine(
             if (activeParts.sumOf { it.size } != total) {
                 throw IOException("The download plan was not the expected file size")
             }
-            if (moved.get() != total) {
-                throw IOException("The download did not finish complete")
-            }
             if (handle.target.size() < total) {
                 throw IOException("The file is shorter than expected")
             }
@@ -263,17 +262,34 @@ class DownloadEngine(
         callbacks: EngineCallbacks,
     ) {
         coroutineScope {
-            val cursor = AtomicInteger(0)
-            val inFlight = ConcurrentHashMap.newKeySet<Int>()
-            val workers = min(config.connections.coerceAtLeast(1), parts.size)
+            val lock = Any()
+            val queue = ArrayDeque<MutablePart>(parts.filter { !it.done })
+            val connections = config.connections.coerceAtLeast(1)
+            // With dynamic split, idle workers stay around so they can take half of a long
+            // slice once the initial parts are handed out.
+            val workers = if (config.dynamicSplit && ranges) {
+                connections.coerceAtMost(PartPlanner.MAX_CHUNKS)
+            } else {
+                min(connections, parts.size.coerceAtLeast(1))
+            }
             val jobs = (0 until workers).map {
                 launch(Dispatchers.IO) {
                     while (isActive) {
-                        val index = cursor.getAndIncrement()
-                        if (index >= parts.size) break
-                        val part = parts[index]
+                        var split = false
+                        val part: MutablePart? = synchronized(lock) {
+                            val queued = queue.removeFirstOrNull()
+                            if (queued != null) {
+                                queued
+                            } else {
+                                if (ranges) trySplitLocked(parts, config)?.also { split = true } else null
+                            }
+                        }
+                        if (part == null) break
+                        if (split) {
+                            val updated = synchronized(lock) { parts.sortedBy { it.start }.map { it.snapshot() } }
+                            runCatching { callbacks.onReplan(updated) }
+                        }
                         if (part.done) continue
-                        inFlight.add(index)
                         try {
                             downloadPart(
                                 entity = entity,
@@ -287,9 +303,10 @@ class DownloadEngine(
                                 moved.addAndGet(bytes)
                             }
                         } finally {
-                            inFlight.remove(index)
+                            synchronized(lock) {
+                                part.done = part.downloaded >= part.size
+                            }
                         }
-                        part.done = part.downloaded >= part.size
                     }
                 }
             }
@@ -299,20 +316,29 @@ class DownloadEngine(
                 var lastAt = System.currentTimeMillis()
                 while (isActive) {
                     delay(PROGRESS_INTERVAL_MS)
-                    val now = moved.get()
                     val at = System.currentTimeMillis()
                     val elapsed = (at - lastAt).coerceAtLeast(1)
+                    val snapshot: List<DownloadPartEntity>
+                    val now: Long
+                    val done: Int
+                    val totalParts: Int
+                    synchronized(lock) {
+                        // Cheap in-memory snapshot: the row draws one cell per connection.
+                        snapshot = parts.sortedBy { it.start }.map { it.snapshot() }
+                        now = snapshot.sumOf { it.downloaded }
+                        done = snapshot.count { it.done }
+                        totalParts = snapshot.size
+                    }
                     callbacks.onProgress(
                         LiveProgress(
                             downloaded = now,
                             total = total,
                             speedBps = ((now - lastBytes) * 1000 / elapsed).coerceAtLeast(0),
-                            partsDone = parts.count { it.done },
-                            partsTotal = parts.size,
+                            partsDone = done,
+                            partsTotal = totalParts,
                         ),
                     )
-                    // Cheap in-memory snapshot: the row draws one cell per connection.
-                    callbacks.onParts(parts.map { it.snapshot() })
+                    callbacks.onParts(snapshot)
                     lastBytes = now
                     lastAt = at
                 }
@@ -324,6 +350,34 @@ class DownloadEngine(
                 ticker.cancelAndJoin()
             }
         }
+    }
+
+    /**
+     * Gives an idle worker half of the largest unfinished slice. The old slice keeps its start
+     * and its bytes already on disk, but ends at the midpoint; the new slice covers the rest.
+     * Called with [lock] held. Returns the fresh slice (the worker takes it right away), or
+     * null when splitting is off or there is nothing worth splitting.
+     */
+    private fun trySplitLocked(
+        parts: MutableList<MutablePart>,
+        config: EngineConfig,
+    ): MutablePart? {
+        if (!config.dynamicSplit) return null
+        if (parts.size >= PartPlanner.MAX_CHUNKS) return null
+        if (parts.count { !it.done } >= config.connections.coerceAtLeast(1)) return null
+        val floor = maxOf(config.partSizeBytes, PartPlanner.SMALLEST_CHUNK_BYTES) * 2
+        val candidate = parts.filter { !it.done }
+            .maxByOrNull { it.size - it.downloaded } ?: return null
+        val remaining = candidate.size - candidate.downloaded
+        if (remaining <= floor) return null
+        val splitPoint = candidate.start + candidate.downloaded + remaining / 2
+        if (splitPoint <= candidate.start + candidate.downloaded || splitPoint > candidate.end) return null
+        val oldEnd = candidate.end
+        candidate.end = splitPoint - 1
+        val fresh = MutablePart(candidate.downloadId, 0, splitPoint, oldEnd, 0, false)
+        parts += fresh
+        parts.sortedBy { it.start }.forEachIndexed { index, p -> p.idx = index }
+        return fresh
     }
 
     private fun canResume(
@@ -492,7 +546,7 @@ class DownloadEngine(
         limiter: RateLimiter,
         onBytes: (Long) -> Unit,
     ): Long {
-        val call = clients.get().newCall(request)
+        val call = clients.forUrl(request.url.host).newCall(request)
         // Cancelling the coroutine must close the socket too, otherwise a paused download
         // keeps a connection open until its read timeout.
         return runCancellable(call) {
@@ -564,22 +618,24 @@ class DownloadEngine(
         val body = res.body ?: throw IOException("Empty response")
         val source = body.source()
         var position = startPosition
-        while (position <= limitEnd) {
+        // part.end can shrink while reading (dynamic split), so read it fresh on every pass.
+        while (position <= minOf(limitEnd, part.end)) {
+            val liveEnd = minOf(limitEnd, part.end)
             // The socket is closed on cancellation; stop before writing a partial read.
             if (!currentCoroutineContext().isActive) {
-                part.downloaded = position - part.start
+                part.downloaded = minOf(position - part.start, part.size)
                 throw CancellationException("Download cancelled")
             }
-            val want = min(buffer.size.toLong(), limitEnd - position + 1).toInt()
+            val want = min(buffer.size.toLong(), liveEnd - position + 1).coerceAtLeast(1).toInt()
             val read = try {
                 source.read(buffer, 0, want)
             } catch (io: IOException) {
-                part.downloaded = position - part.start
+                part.downloaded = minOf(position - part.start, part.size)
                 if (!currentCoroutineContext().isActive) throw CancellationException("Download cancelled")
                 throw io
             }
             if (read <= 0) {
-                part.downloaded = position - part.start
+                part.downloaded = minOf(position - part.start, part.size)
                 throw IOException("The connection dropped before the part was complete")
             }
             limiter.acquire(read)
@@ -589,7 +645,7 @@ class DownloadEngine(
                 throw TargetWriteException(io)
             }
             position += read
-            part.downloaded = position - part.start
+            part.downloaded = minOf(position - part.start, part.size)
             onBytes(read.toLong())
         }
         return position
@@ -612,10 +668,10 @@ class DownloadEngine(
     private fun backoffMs(attempt: Int): Long = (1000L shl (attempt - 1).coerceIn(0, 4)).coerceAtMost(15_000)
 
     private class MutablePart(
-        private val downloadId: Long,
-        val idx: Int,
+        val downloadId: Long,
+        @Volatile var idx: Int,
         val start: Long,
-        val end: Long,
+        @Volatile var end: Long,
         @Volatile var downloaded: Long,
         @Volatile var done: Boolean,
     ) {

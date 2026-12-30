@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -89,6 +90,18 @@ data class AppSettings(
     val vibrate: Boolean = true,
     val sound: Boolean = true,
     val openAfterComplete: Boolean = true,
+    /** Take a finished file off the list (the file itself stays on disk). */
+    val removeAfterComplete: Boolean = false,
+    /** Post a "download finished" notification; separate from per-progress updates. */
+    val notifyOnComplete: Boolean = true,
+    /** Whole-app text scale; 1 is the default. */
+    val fontScale: Float = 1f,
+    /** Hosts (one per line, *.wildcards allowed) that skip the manual proxy. */
+    val proxyBypass: String = "",
+    /** Extra connections for heavy sites, remembered per host as JSON. */
+    val siteConnections: String = "",
+    /** Split a slow slice in two while the download runs. */
+    val dynamicSplit: Boolean = false,
     val notificationAsked: Boolean = false,
     val clipboardPrompt: Boolean = true,
     val scheduleEnabled: Boolean = false,
@@ -163,6 +176,12 @@ class SettingsRepository(private val context: Context) {
         val VIBRATE = booleanPreferencesKey("vibrate")
         val SOUND = booleanPreferencesKey("sound")
         val OPEN_AFTER = booleanPreferencesKey("open_after_complete")
+        val REMOVE_AFTER = booleanPreferencesKey("remove_after_complete")
+        val NOTIFY_ON_COMPLETE = booleanPreferencesKey("notify_on_complete")
+        val FONT_SCALE = floatPreferencesKey("font_scale")
+        val PROXY_BYPASS = stringPreferencesKey("proxy_bypass")
+        val SITE_CONNECTIONS = stringPreferencesKey("site_connections")
+        val DYNAMIC_SPLIT = booleanPreferencesKey("dynamic_split")
         val NOTIF_ASKED = booleanPreferencesKey("notification_asked")
         val CLIPBOARD = booleanPreferencesKey("clipboard_prompt")
         val SCHEDULE = booleanPreferencesKey("schedule_enabled")
@@ -223,6 +242,12 @@ class SettingsRepository(private val context: Context) {
                 vibrate = p[Keys.VIBRATE] ?: true,
                 sound = p[Keys.SOUND] ?: true,
                 openAfterComplete = p[Keys.OPEN_AFTER] ?: true,
+                removeAfterComplete = p[Keys.REMOVE_AFTER] ?: false,
+                notifyOnComplete = p[Keys.NOTIFY_ON_COMPLETE] ?: true,
+                fontScale = (p[Keys.FONT_SCALE] ?: 1f).coerceIn(0.85f, 1.3f),
+                proxyBypass = p[Keys.PROXY_BYPASS] ?: "",
+                siteConnections = p[Keys.SITE_CONNECTIONS] ?: "",
+                dynamicSplit = p[Keys.DYNAMIC_SPLIT] ?: false,
                 notificationAsked = p[Keys.NOTIF_ASKED] ?: false,
                 clipboardPrompt = p[Keys.CLIPBOARD] ?: true,
                 scheduleEnabled = p[Keys.SCHEDULE] ?: false,
@@ -309,6 +334,18 @@ class SettingsRepository(private val context: Context) {
     suspend fun setSound(value: Boolean) = edit { it[Keys.SOUND] = value }
 
     suspend fun setOpenAfterComplete(value: Boolean) = edit { it[Keys.OPEN_AFTER] = value }
+
+    suspend fun setRemoveAfterComplete(value: Boolean) = edit { it[Keys.REMOVE_AFTER] = value }
+
+    suspend fun setNotifyOnComplete(value: Boolean) = edit { it[Keys.NOTIFY_ON_COMPLETE] = value }
+
+    suspend fun setFontScale(value: Float) = edit { it[Keys.FONT_SCALE] = value.coerceIn(0.85f, 1.3f) }
+
+    suspend fun setProxyBypass(value: String) = edit { it[Keys.PROXY_BYPASS] = value.take(2000) }
+
+    suspend fun setSiteConnections(json: String) = edit { it[Keys.SITE_CONNECTIONS] = json.take(4000) }
+
+    suspend fun setDynamicSplit(value: Boolean) = edit { it[Keys.DYNAMIC_SPLIT] = value }
 
     suspend fun setNotificationAsked(value: Boolean) = edit { it[Keys.NOTIF_ASKED] = value }
 
@@ -429,6 +466,12 @@ class SettingsRepository(private val context: Context) {
         p[Keys.VIBRATE] = value.vibrate
         p[Keys.SOUND] = value.sound
         p[Keys.OPEN_AFTER] = value.openAfterComplete
+        p[Keys.REMOVE_AFTER] = value.removeAfterComplete
+        p[Keys.NOTIFY_ON_COMPLETE] = value.notifyOnComplete
+        p[Keys.FONT_SCALE] = value.fontScale
+        p[Keys.PROXY_BYPASS] = value.proxyBypass
+        p[Keys.SITE_CONNECTIONS] = value.siteConnections
+        p[Keys.DYNAMIC_SPLIT] = value.dynamicSplit
         p[Keys.NOTIF_ASKED] = value.notificationAsked
         p[Keys.CLIPBOARD] = value.clipboardPrompt
         p[Keys.SCHEDULE] = value.scheduleEnabled
