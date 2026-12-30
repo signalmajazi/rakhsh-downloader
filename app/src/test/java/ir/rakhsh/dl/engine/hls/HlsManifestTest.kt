@@ -46,6 +46,35 @@ class HlsManifestTest {
     }
 
     @Test
+    fun `height cap picks the largest rendition that fits`() {
+        val text = """
+            #EXTM3U
+            #EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360
+            360/index.m3u8
+            #EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080
+            1080/index.m3u8
+            #EXT-X-STREAM-INF:BANDWIDTH=2400000,RESOLUTION=1280x720
+            720/index.m3u8
+        """.trimIndent()
+        val base = "https://cdn.example.com/master.m3u8"
+
+        assertEquals(3, HlsManifest.variants(text, base).size)
+        assertEquals(
+            "https://cdn.example.com/720/index.m3u8",
+            HlsManifest.parse(text, base, maxHeight = 720).variantUrl,
+        )
+        assertEquals(
+            "https://cdn.example.com/360/index.m3u8",
+            HlsManifest.parse(text, base, maxHeight = 480).variantUrl,
+        )
+        // Everything is taller than the cap: fall back to the smallest one available.
+        assertEquals(
+            "https://cdn.example.com/360/index.m3u8",
+            HlsManifest.parse(text, base, maxHeight = 240).variantUrl,
+        )
+    }
+
+    @Test
     fun `media sequence shifts the numbering`() {
         val text = """
             #EXTM3U
