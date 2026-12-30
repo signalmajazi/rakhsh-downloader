@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.DropdownMenu
@@ -103,6 +104,7 @@ import ir.rakhsh.dl.ui.components.CategoryColors
 import ir.rakhsh.dl.ui.components.DeleteDownloadDialog
 import ir.rakhsh.dl.ui.components.DownloadRow
 import ir.rakhsh.dl.ui.components.HeroHeader
+import ir.rakhsh.dl.ui.components.RenameDialog
 import ir.rakhsh.dl.ui.components.EmptyState
 import ir.rakhsh.dl.ui.components.SoftActionDialog
 import ir.rakhsh.dl.ui.components.SoftActionStyle
@@ -150,6 +152,7 @@ fun DownloadsScreen(
     var selectionMode by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<DownloadItem?>(null) }
     var pendingBulkDelete by remember { mutableStateOf<List<Long>?>(null) }
+    var pendingRename by remember { mutableStateOf<DownloadItem?>(null) }
 
     // The free-space figure only changes when a file lands, so keying it on the finished count
     // avoids hitting the file system on every progress tick.
@@ -284,6 +287,18 @@ fun DownloadsScreen(
                         },
                         icon = Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(R.string.action_resume),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    SoftIconButton(
+                        enabled = selection.isNotEmpty(),
+                        onClick = {
+                            val ids = selection.toList()
+                            selectionMode = false
+                            selection.clear()
+                            viewModel.shareMany(ids)
+                        },
+                        icon = Icons.Rounded.Share,
+                        contentDescription = stringResource(R.string.action_share_file),
                     )
                     Spacer(Modifier.width(6.dp))
                     SoftIconButton(
@@ -772,6 +787,7 @@ fun DownloadsScreen(
                         onShowInFolder = { viewModel.showInFolder(item.id) },
                         onShare = { viewModel.shareFile(item.id) },
                         onExtract = { viewModel.extractZip(item.id) },
+                        onRename = { pendingRename = item },
                         onTogglePin = { viewModel.togglePin(item.id, !item.pinned) },
                         compact = state.compact,
                     )
@@ -780,37 +796,36 @@ fun DownloadsScreen(
         }
     }
 
+    pendingRename?.let { item ->
+        RenameDialog(
+            fileName = item.fileName,
+            onDismiss = { pendingRename = null },
+            onConfirm = { newName ->
+                pendingRename = null
+                viewModel.rename(item.id, newName)
+            },
+        )
+    }
+
     pendingBulkDelete?.let { ids ->
-        SoftActionDialog(
+        val selectedItems = state.items.filter { it.id in ids }
+        DeleteDownloadDialog(
+            fileName = selectedItems.firstOrNull()?.fileName.orEmpty(),
+            fileCount = ids.size,
+            hasFile = selectedItems.any { it.status == DownloadStatus.COMPLETED },
             onDismiss = { pendingBulkDelete = null },
-            title = stringResource(R.string.delete_title),
-            body = stringResource(R.string.delete_bulk_body, ids.size),
-            actions = listOf(
-                SoftDialogAction(
-                    text = stringResource(R.string.delete_row_only),
-                    style = SoftActionStyle.PRIMARY,
-                ) {
-                    ids.forEach { viewModel.delete(it) }
-                    pendingBulkDelete = null
-                    selectionMode = false
-                    selection.clear()
-                },
-                SoftDialogAction(
-                    text = stringResource(R.string.delete_with_file),
-                    style = SoftActionStyle.DANGER,
-                ) {
-                    ids.forEach { viewModel.deleteWithFile(it) }
-                    pendingBulkDelete = null
-                    selectionMode = false
-                    selection.clear()
-                },
-                SoftDialogAction(
-                    text = stringResource(R.string.action_cancel),
-                    style = SoftActionStyle.SECONDARY,
-                ) {
-                    pendingBulkDelete = null
-                },
-            ),
+            onRowOnly = {
+                pendingBulkDelete = null
+                viewModel.deleteMany(ids, deleteFile = false)
+                selectionMode = false
+                selection.clear()
+            },
+            onWithFile = {
+                pendingBulkDelete = null
+                viewModel.deleteMany(ids, deleteFile = true)
+                selectionMode = false
+                selection.clear()
+            },
         )
     }
 

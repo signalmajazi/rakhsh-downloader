@@ -14,12 +14,14 @@ import ir.rakhsh.dl.engine.FinishedDownload
 import ir.rakhsh.dl.storage.FileAction
 import ir.rakhsh.dl.storage.FileActions
 import ir.rakhsh.dl.storage.FileActionResult
+import ir.rakhsh.dl.storage.RenameResult
 import ir.rakhsh.dl.storage.ZipExtractor
 import ir.rakhsh.dl.util.SearchText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -39,6 +41,11 @@ private data class ViewFilters(
     val category: Category?,
     val showCompleted: Boolean,
     val queue: String?,
+)
+
+private data class FilterState(
+    val filters: ViewFilters,
+    val missingIds: Set<Long>,
 )
 
 data class DownloadsUiState(
@@ -90,6 +97,9 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
     private val _message = MutableStateFlow<Int?>(null)
     val message: StateFlow<Int?> = _message
 
+    /** Completed rows whose file no longer exists, refreshed whenever the list changes. */
+    private val missingIds = MutableStateFlow<Set<Long>>(emptySet())
+
     /** The newest finished download, shown as an in-app banner with an open action. */
     private val _justFinished = MutableStateFlow<FinishedDownload?>(null)
     val justFinished: StateFlow<FinishedDownload?> = _justFinished
@@ -103,10 +113,14 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
         ViewFilters(f, q, c, s, queueName)
     }
 
+    private val filterState = viewFilters.combine(missingIds) { filters, missing ->
+        FilterState(filters, missing)
+    }
+
     val state: StateFlow<DownloadsUiState> = combine(
         rowsAndParts,
         container.manager.live,
-        viewFilters,
+        filterState,
         combine(
             container.manager.pausedAll,
             container.manager.parts,
@@ -116,18 +130,20 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
         ) { paused, liveParts, settings, waiting, waitingNet ->
             QueueState(paused, liveParts, settings, waiting, waitingNet)
         },
-    ) { rowsAndParts, live, filters, queue ->
-        val currentFilter = filters.filter
-        val currentQuery = filters.query
-        val currentCategory = filters.category
-        val currentShowCompleted = filters.showCompleted
-        val currentQueue = filters.queue
+    ) { rowsAndParts, live, filterState, queue ->
+        val currentFilter = filterState.filters.filter
+        val currentQuery = filterState.filters.query
+        val currentCategory = filterState.filters.category
+        val currentShowCompleted = filterState.filters.showCompleted
+        val currentQueue = filterState.filters.queue
+        val missing = filterState.missingIds
         val (rows, storedParts) = rowsAndParts
         val pausedAll = queue.pausedAll
         val liveParts = queue.parts
         val settings = queue.settings
         val all = rows.map { entity ->
             DownloadItem.from(entity, live[entity.id], liveParts[entity.id] ?: storedParts[entity.id])
+                .copy(fileMissing = entity.id in missing)
         }
         val matching = all
             .filter { matchesFilter(it, currentFilter) && matchesQuery(it, currentQuery) }
@@ -285,6 +301,20 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             container.manager.completed.collect { _justFinished.value = it }
         }
+        // A finished row whose file was deleted or moved outside the app must not pretend
+        // it can still open it. Re-checked off the main thread whenever the list changes.
+        viewModelScope.launch {
+            rowsAndParts.collectLatest { (rows, _) ->
+                kotlinx.coroutines.delay(250)
+                val finished = rows.filter { it.status == DownloadStatus.COMPLETED }
+                missingIds.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    finished
+                        .filterNot { FileActions.exists(container.context, it) }
+                        .map { it.id }
+                        .toSet()
+                }
+            }
+        }
     }
 
     /**
@@ -306,6 +336,10 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Queues the same address again, e.g. after the file was deleted or changed upstream. */
     fun redownload(item: DownloadItem) = viewModelScope.launch {
+        // A dead row only points at a file that is gone; drop it so the list stays clean.
+        if (item.fileMissing) {
+            runCatching { container.manager.delete(item.id, deleteFile = false) }
+        }
         container.manager.enqueue(
             DownloadRequest(
                 url = item.url,
@@ -322,6 +356,56 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
     fun deleteWithFile(id: Long) = viewModelScope.launch {
         container.manager.delete(id, deleteFile = true)
         _undo.value = null
+    }
+
+    /** Renames a finished file in place and moves the row to its new location. */
+    fun rename(id: Long, requested: String) = viewModelScope.launch {
+        val entity = container.dao.getById(id) ?: return@launch
+        val outcome = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            FileActions.rename(container.context, entity, requested)
+        }
+        when (outcome.result) {
+            RenameResult.OK -> {
+                container.dao.updateFileLocation(
+                    id = id,
+                    name = outcome.fileName,
+                    localPath = outcome.localPath,
+                    treeUri = outcome.treeUri,
+                    treePath = outcome.treePath,
+                )
+                _message.value = R.string.rename_done
+            }
+            RenameResult.UNCHANGED -> Unit
+            RenameResult.MISSING -> _message.value = R.string.file_missing
+            RenameResult.INVALID -> _message.value = R.string.rename_invalid
+            RenameResult.FAILED -> _message.value = R.string.rename_failed
+        }
+    }
+
+    /** Group delete from selection mode; rows or rows+files in one pass. */
+    fun deleteMany(ids: List<Long>, deleteFile: Boolean) = viewModelScope.launch {
+        ids.forEach { id ->
+            runCatching { container.manager.delete(id, deleteFile = deleteFile) }
+        }
+        if (deleteFile) _undo.value = null
+    }
+
+    /** Group share from selection mode; finished files are sent together. */
+    fun shareMany(ids: List<Long>) = viewModelScope.launch {
+        kotlinx.coroutines.delay(180)
+        val entities = ids.mapNotNull { container.dao.getById(it) }
+            .filter { it.status == DownloadStatus.COMPLETED }
+        if (entities.isEmpty()) {
+            _message.value = R.string.share_nothing_ready
+            return@launch
+        }
+        _message.value = when (FileActions.shareMultiple(container.context, entities)) {
+            is FileActionResult.Done -> null
+            is FileActionResult.Missing -> R.string.file_missing
+            is FileActionResult.NoApp -> R.string.file_no_app
+            is FileActionResult.Copied -> R.string.folder_path_copied
+            is FileActionResult.OpenedFolder -> R.string.apk_open_in_files
+        }
     }
 
     fun undoDelete() = viewModelScope.launch {

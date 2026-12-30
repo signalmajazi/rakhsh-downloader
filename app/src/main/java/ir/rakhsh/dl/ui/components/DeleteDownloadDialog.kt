@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +30,7 @@ import androidx.compose.ui.window.Dialog
 import ir.rakhsh.dl.R
 
 /**
- * One delete dialog for the whole app.
+ * One delete dialog for the whole app — a single row or a group of selected rows.
  *
  * The menu only ever says "حذف"; this dialog asks the real question — remove the row and
  * keep the file, or remove the file from storage as well. A second destructive button in
@@ -42,6 +43,7 @@ fun DeleteDownloadDialog(
     onDismiss: () -> Unit,
     onRowOnly: () -> Unit,
     onWithFile: () -> Unit,
+    fileCount: Int = 1,
 ) {
     val scheme = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
@@ -61,13 +63,17 @@ fun DeleteDownloadDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = fileName,
+                    text = if (fileCount > 1) {
+                        stringResource(R.string.delete_group_line, fileCount)
+                    } else {
+                        fileName
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
 
                 DeleteChoice(
                     title = stringResource(R.string.delete_row_only),
@@ -78,7 +84,7 @@ fun DeleteDownloadDialog(
                 )
 
                 if (hasFile) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
                     DeleteChoice(
                         title = stringResource(R.string.delete_with_file),
                         description = stringResource(R.string.delete_with_file_desc),
@@ -100,24 +106,25 @@ fun DeleteDownloadDialog(
     }
 }
 
+/** A pill-shaped choice with its own icon and a single line of explanation. */
 @Composable
 private fun DeleteChoice(
     title: String,
     description: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     tint: Color,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(50),
         color = tint.copy(alpha = 0.08f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, tint.copy(alpha = 0.22f)),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.24f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
@@ -127,11 +134,15 @@ private fun DeleteChoice(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

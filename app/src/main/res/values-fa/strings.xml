@@ -693,4 +693,14 @@
     <string name="onboarding_tip_share">یا در هر برنامه‌ای «اشتراک‌گذاری» را بزنید و رخش را انتخاب کنید.</string>
     <string name="onboarding_tip_ring">حلقهٔ هر کارت پیشرفت دانلود را نشان می‌دهد؛ دانلود چندبخشی به تعداد اتصال‌ها قوس دارد.</string>
     <string name="about_made_by">ساخته شده با❤️ توسط سیگنال مجازی</string>
+    <string name="action_rename">تغییر نام</string>
+    <string name="rename_title">تغییر نام فایل</string>
+    <string name="rename_hint">نام تازه را بنویسید؛ پسوند همان‌طور می‌ماند.</string>
+    <string name="rename_confirm">ذخیرهٔ نام</string>
+    <string name="rename_invalid">این نام معتبر نیست. از / \\ : استفاده نکنید و متن را کوتاه نگه دارید.</string>
+    <string name="rename_done">نام فایل عوض شد</string>
+    <string name="rename_failed">تغییر نام فایل انجام نشد</string>
+    <string name="status_file_missing">فایل پاک شده یا پیدا نشد</string>
+    <string name="delete_group_line">%1$d فایل انتخاب‌شده</string>
+    <string name="share_nothing_ready">هیچ‌کدام از موردهای انتخاب‌شده فایل آماده‌ای برای اشتراک ندارند.</string>
 </resources>

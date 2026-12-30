@@ -39,6 +39,17 @@ sealed interface FileActionResult {
     data object OpenedFolder : FileActionResult
 }
 
+enum class RenameResult { OK, UNCHANGED, MISSING, INVALID, FAILED }
+
+/** The new location after a rename, so the database row can follow the file. */
+data class RenameOutcome(
+    val result: RenameResult,
+    val fileName: String = "",
+    val localPath: String? = null,
+    val treeUri: String? = null,
+    val treePath: String? = null,
+)
+
 /**
  * One place that knows where a finished download lives and how to hand it to Android.
  *
@@ -115,6 +126,7 @@ object FileActions {
      * them pick an app that will take the file.
      */
     fun open(context: Context, entity: DownloadEntity, chooser: Boolean): FileActionResult {
+        if (!exists(context, entity)) return FileActionResult.Missing
         // Android 8+ only lets apps that declare REQUEST_INSTALL_PACKAGES pass an APK to the
         // system installer, and that permission is not in the manifest (Myket rejects it).
         // So an APK opens in its folder instead: tapping it from there installs it through
@@ -170,6 +182,7 @@ object FileActions {
      * file to Rakhsh instead of installing it, which made tapping the APK do nothing.
      */
     fun showInFolder(context: Context, entity: DownloadEntity): FileActionResult {
+        if (!exists(context, entity)) return FileActionResult.Missing
         val fileDoc = fileDocumentUri(context, entity)
         val folders = folderCandidates(context, entity)
 
@@ -416,9 +429,9 @@ object FileActions {
     }
 
     fun share(context: Context, entity: DownloadEntity): FileActionResult {
-        val uri = fileUri(context, entity) ?: return FileActionResult.Missing
-        val path = entity.localPath.orEmpty()
-        if (!path.startsWith("content:") && !File(path).exists()) return FileActionResult.Missing
+        if (!exists(context, entity)) return FileActionResult.Missing
+        val uri = fileUri(context, entity) ?: providerUri(context, entity)
+            ?: return FileActionResult.Missing
         val mime = entity.mimeType ?: StorageMime.forName(entity.fileName)
 
         val intent = Intent(Intent.ACTION_SEND)
@@ -436,6 +449,125 @@ object FileActions {
         }
     }
 
+    /** Shares several finished files in one chooser; the missing ones are skipped. */
+    fun shareMultiple(context: Context, entities: List<DownloadEntity>): FileActionResult {
+        val existing = entities.filter { exists(context, it) }
+        if (existing.isEmpty()) return FileActionResult.Missing
+        val uris = existing.mapNotNull { fileUri(context, it) ?: providerUri(context, it) }
+        if (uris.isEmpty()) return FileActionResult.Missing
+        val mimes = existing.map { it.mimeType ?: StorageMime.forName(it.fileName) }.distinct()
+        val mime = if (mimes.size == 1) mimes.first() else "*/*"
+
+        val intent = Intent(Intent.ACTION_SEND_MULTIPLE)
+            .setType(mime)
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return try {
+            context.startActivity(
+                Intent.createChooser(intent, context.getString(ir.rakhsh.dl.R.string.action_share_file))
+                    .newTaskIfNeeded(context),
+            )
+            FileActionResult.Done
+        } catch (_: ActivityNotFoundException) {
+            FileActionResult.NoApp
+        }
+    }
+
+    // ---- renaming ---------------------------------------------------------
+
+    /**
+     * Renames a finished file in place. The storage shape decides the route: SAF renames
+     * the document, MediaStore 29+ updates DISPLAY_NAME, and everything else is a plain
+     * file rename on disk. The extension is kept when the user types only the base name.
+     */
+    fun rename(context: Context, entity: DownloadEntity, requested: String): RenameOutcome {
+        if (!exists(context, entity)) return RenameOutcome(RenameResult.MISSING)
+        val newName = normaliseNewName(requested, entity.fileName)
+            ?: return RenameOutcome(RenameResult.INVALID)
+        if (newName == entity.fileName) {
+            return RenameOutcome(
+                RenameResult.UNCHANGED,
+                entity.fileName,
+                entity.localPath,
+                entity.treeUri,
+                entity.treePath,
+            )
+        }
+
+        // 1. SAF tree document: DocumentsContract renames and returns the new document URI.
+        val treePath = entity.treePath
+        if (!treePath.isNullOrBlank()) {
+            val renamed = runCatching {
+                val docUri = Uri.parse(treePath)
+                DocumentsContract.renameDocument(context.contentResolver, docUri, newName)
+            }.getOrNull()
+            if (renamed != null) {
+                return RenameOutcome(
+                    RenameResult.OK,
+                    newName,
+                    entity.localPath,
+                    entity.treeUri,
+                    renamed.toString(),
+                )
+            }
+        }
+
+        val path = entity.localPath
+        // 2. MediaStore row on Android 10+: the display name is ours to change.
+        if (!path.isNullOrBlank() && path.startsWith("content:") &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        ) {
+            val updated = runCatching {
+                val values = android.content.ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, newName)
+                }
+                context.contentResolver.update(Uri.parse(path), values, null, null) > 0
+            }.getOrDefault(false)
+            if (updated) {
+                return RenameOutcome(RenameResult.OK, newName, path, entity.treeUri, entity.treePath)
+            }
+        }
+
+        // 3. Plain file (or a MediaStore row older than Android 10): rename on disk.
+        val source = if (!path.isNullOrBlank() && !path.startsWith("content:")) {
+            File(path)
+        } else {
+            realFile(context, entity)
+        } ?: return RenameOutcome(RenameResult.FAILED)
+        val parent = source.parentFile ?: return RenameOutcome(RenameResult.FAILED)
+        val target = File(parent, newName)
+        if (target.exists()) return RenameOutcome(RenameResult.FAILED)
+        if (!runCatching { source.renameTo(target) }.getOrDefault(false)) {
+            return RenameOutcome(RenameResult.FAILED)
+        }
+        return RenameOutcome(
+            RenameResult.OK,
+            newName,
+            target.absolutePath,
+            entity.treeUri,
+            entity.treePath,
+        )
+    }
+
+    /** Trims a typed name, rejects path separators, and keeps the original extension. */
+    internal fun normaliseNewName(input: String, original: String): String? {
+        val trimmed = input.trim().trim('.', ' ')
+        if (trimmed.isEmpty()) return null
+        if (trimmed.any { it == '/' || it == '\\' || it == ':' || it == '\u0000' }) return null
+        if (trimmed == "." || trimmed == "..") return null
+        val originalExt = original.substringAfterLast('.', "")
+            .takeIf { original.contains('.') && it.isLengthInRange() }
+        val typedExt = trimmed.substringAfterLast('.', "")
+            .takeIf { trimmed.contains('.') && it.isLengthInRange() }
+        return when {
+            typedExt != null -> trimmed
+            originalExt != null -> "$trimmed.$originalExt"
+            else -> trimmed
+        }
+    }
+
+    private fun String.isLengthInRange(): Boolean = length in 1..10 && all { it.isLetterOrDigit() }
+
     private fun copy(context: Context, text: String): FileActionResult {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             ?: return FileActionResult.NoApp
@@ -445,17 +577,34 @@ object FileActions {
 
     // ---- where the file is ------------------------------------------------
 
+    /**
+     * True when the finished file is still reachable on the device. All three storage
+     * shapes are checked: the MediaStore row AND its resolved file, the SAF document
+     * created in the picked tree, and a plain path on older releases.
+     */
     fun exists(context: Context, entity: DownloadEntity): Boolean {
-        val path = entity.localPath ?: return false
-        return if (path.startsWith("content:")) {
-            runCatching {
-                context.contentResolver.openAssetFileDescriptor(Uri.parse(path), "r")?.use { true }
-                    ?: false
-            }.getOrDefault(false)
-        } else {
-            File(path).exists()
+        val path = entity.localPath
+        if (!path.isNullOrBlank()) {
+            if (path.startsWith("content:")) {
+                if (readableLocation(context, path)) return true
+            } else if (File(path).exists()) {
+                return true
+            }
         }
+        // A SAF download outlives its MediaStore row and is reachable through its tree document.
+        val tree = entity.treePath
+        if (!tree.isNullOrBlank() && readableLocation(context, tree)) return true
+        // A MediaStore row whose file was moved still resolves through its relative path.
+        if (!path.isNullOrBlank() && path.startsWith("content:") && realFile(context, entity) != null) {
+            return true
+        }
+        return false
     }
+
+    private fun readableLocation(context: Context, location: String): Boolean = runCatching {
+        val uri = Uri.parse(location)
+        if (uri.scheme == "file") File(uri.path.orEmpty()).exists() else context.readable(uri)
+    }.getOrDefault(false)
 
     fun fileUri(context: Context, entity: DownloadEntity): Uri? {
         val path = entity.localPath ?: return null

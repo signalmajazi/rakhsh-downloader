@@ -40,6 +40,8 @@ data class DownloadItem(
     val queueName: String? = null,
     /** Pinned rows sit above the rest regardless of the chosen sort order. */
     val pinned: Boolean = false,
+    /** Finished row whose file is no longer on the device (deleted or moved). */
+    val fileMissing: Boolean = false,
     /** One entry per connection, in file order; empty until the engine has planned the split. */
     val parts: List<PartSlice> = emptyList(),
 ) {

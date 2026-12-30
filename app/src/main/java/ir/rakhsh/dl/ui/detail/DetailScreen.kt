@@ -93,6 +93,7 @@ import ir.rakhsh.dl.ui.components.SoftSmallButton
 import ir.rakhsh.dl.ui.components.SoftTopBar
 import ir.rakhsh.dl.ui.components.SpeedChart
 import ir.rakhsh.dl.ui.components.DeleteDownloadDialog
+import ir.rakhsh.dl.ui.components.RenameDialog
 import ir.rakhsh.dl.ui.components.FileActionsSheet
 import ir.rakhsh.dl.ui.components.IconTile
 import ir.rakhsh.dl.ui.components.fileTypeName
@@ -123,6 +124,22 @@ fun DetailScreen(
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
     var showFileActions by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
+    val renameResult by viewModel.renameResult.collectAsStateWithLifecycle()
+    val renameDoneText = stringResource(R.string.rename_done)
+    val renameInvalidText = stringResource(R.string.rename_invalid)
+    val renameFailedText = stringResource(R.string.rename_failed)
+    LaunchedEffect(renameResult) {
+        val result = renameResult ?: return@LaunchedEffect
+        viewModel.consumeRenameResult()
+        when (result) {
+            RenameResult.OK -> snackbar.showSnackbar(renameDoneText)
+            RenameResult.INVALID -> snackbar.showSnackbar(renameInvalidText)
+            RenameResult.MISSING -> snackbar.showSnackbar(missingText)
+            RenameResult.FAILED -> snackbar.showSnackbar(renameFailedText)
+            RenameResult.UNCHANGED -> Unit
+        }
+    }
     var showProfile by remember { mutableStateOf(false) }
     var partsExpanded by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -604,7 +621,22 @@ fun DetailScreen(
                     runFileAction(action)
                 }
             },
+            onRename = {
+                showFileActions = false
+                showRename = true
+            },
             onDismiss = { showFileActions = false },
+        )
+    }
+
+    if (showRename && entity != null) {
+        RenameDialog(
+            fileName = entity!!.fileName,
+            onDismiss = { showRename = false },
+            onConfirm = { newName ->
+                showRename = false
+                viewModel.rename(newName)
+            },
         )
     }
 

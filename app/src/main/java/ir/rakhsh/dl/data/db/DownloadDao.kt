@@ -65,6 +65,18 @@ interface DownloadDao {
     @Query("UPDATE downloads SET treeUri = :treeUri, treePath = :treePath WHERE id = :id")
     suspend fun updateTree(id: Long, treeUri: String?, treePath: String?)
 
+    @Query(
+        "UPDATE downloads SET fileName = :name, localPath = :localPath, " +
+            "treeUri = :treeUri, treePath = :treePath WHERE id = :id",
+    )
+    suspend fun updateFileLocation(
+        id: Long,
+        name: String,
+        localPath: String?,
+        treeUri: String?,
+        treePath: String?,
+    )
+
     @Query("UPDATE downloads SET fileName = :name, mimeType = :mime, totalBytes = :total, " +
         "etag = :etag, lastModified = :lastModified, supportsRanges = :ranges, " +
         "localPath = :path WHERE id = :id")

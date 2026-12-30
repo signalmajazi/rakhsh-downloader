@@ -693,4 +693,14 @@
     <string name="onboarding_tip_share">Or tap Share in any app and choose Rakhsh.</string>
     <string name="onboarding_tip_ring">The ring on each card shows the progress; split downloads fill one arc per connection.</string>
     <string name="about_made_by">Made with ❤️ by Signal Majazi</string>
+    <string name="action_rename">Rename</string>
+    <string name="rename_title">Rename file</string>
+    <string name="rename_hint">Type a new name; the extension stays as it is.</string>
+    <string name="rename_confirm">Save name</string>
+    <string name="rename_invalid">This name is not valid. Avoid / \\ : and keep the text short.</string>
+    <string name="rename_done">File renamed</string>
+    <string name="rename_failed">Could not rename the file</string>
+    <string name="status_file_missing">File deleted or missing</string>
+    <string name="delete_group_line">%1$d selected files</string>
+    <string name="share_nothing_ready">None of the selected items has a ready file to share.</string>
 </resources>

@@ -34,6 +34,8 @@ import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.rounded.MoreVert
@@ -96,6 +98,7 @@ fun DownloadRow(
     onTogglePin: () -> Unit = {},
     onShare: () -> Unit = {},
     onExtract: () -> Unit = {},
+    onRename: () -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
@@ -215,9 +218,10 @@ fun DownloadRow(
                     Text(
                         text = statusLine(item),
                         style = MaterialTheme.typography.bodySmall,
-                        color = when (item.status) {
-                            DownloadStatus.FAILED -> scheme.error
-                            DownloadStatus.COMPLETED -> scheme.secondary
+                        color = when {
+                            item.status == DownloadStatus.FAILED -> scheme.error
+                            item.fileMissing -> scheme.error
+                            item.status == DownloadStatus.COMPLETED -> scheme.secondary
                             else -> scheme.onSurfaceVariant
                         },
                         maxLines = 1,
@@ -245,7 +249,7 @@ fun DownloadRow(
 
             if (!selecting) {
                 // The one action people reach for most, without opening a menu first.
-                QuickAction(item, onPause, onResume, onRetry, onOpenFile)
+                QuickAction(item, onPause, onResume, onRetry, onOpenFile, onRedownload)
 
                 Box {
                     SoftIconButton(
@@ -301,22 +305,30 @@ fun DownloadRow(
                             }
 
                             DownloadStatus.COMPLETED -> {
-                                MenuItem(stringResource(R.string.action_open), icon = Icons.Outlined.OpenInNew) {
-                                    menuOpen = false
-                                    onOpenFile()
-                                }
-                                MenuItem(stringResource(R.string.action_show_in_folder), icon = Icons.Outlined.FolderOpen) {
-                                    menuOpen = false
-                                    onShowInFolder()
-                                }
-                                MenuItem(stringResource(R.string.action_share_file), icon = Icons.Outlined.Share) {
-                                    menuOpen = false
-                                    onShare()
-                                }
-                                if (ir.rakhsh.dl.storage.ZipExtractor.isZip(item.fileName)) {
-                                    MenuItem(stringResource(R.string.action_extract_zip), icon = Icons.Outlined.Archive) {
+                                // A row whose file is gone cannot open, share or rename it;
+                                // the useful step is downloading it again.
+                                if (!item.fileMissing) {
+                                    MenuItem(stringResource(R.string.action_open), icon = Icons.Outlined.OpenInNew) {
                                         menuOpen = false
-                                        onExtract()
+                                        onOpenFile()
+                                    }
+                                    MenuItem(stringResource(R.string.action_show_in_folder), icon = Icons.Outlined.FolderOpen) {
+                                        menuOpen = false
+                                        onShowInFolder()
+                                    }
+                                    MenuItem(stringResource(R.string.action_share_file), icon = Icons.Outlined.Share) {
+                                        menuOpen = false
+                                        onShare()
+                                    }
+                                    MenuItem(stringResource(R.string.action_rename), icon = Icons.Outlined.Edit) {
+                                        menuOpen = false
+                                        onRename()
+                                    }
+                                    if (ir.rakhsh.dl.storage.ZipExtractor.isZip(item.fileName)) {
+                                        MenuItem(stringResource(R.string.action_extract_zip), icon = Icons.Outlined.Archive) {
+                                            menuOpen = false
+                                            onExtract()
+                                        }
                                     }
                                 }
                                 MenuItem(stringResource(R.string.action_redownload), icon = Icons.Outlined.Download) {
@@ -360,19 +372,24 @@ private fun QuickAction(
     onResume: () -> Unit,
     onRetry: () -> Unit,
     onOpen: () -> Unit,
+    onRedownload: () -> Unit,
 ) {
-    val (icon, label, action) = when (item.status) {
-        DownloadStatus.CONNECTING, DownloadStatus.DOWNLOADING ->
+    val (icon, label, action) = when {
+        // The file is gone: offer the only useful step instead of a dead "open".
+        item.status == DownloadStatus.COMPLETED && item.fileMissing ->
+            Triple(Icons.Rounded.Refresh, R.string.action_redownload, onRedownload)
+
+        item.status == DownloadStatus.CONNECTING, item.status == DownloadStatus.DOWNLOADING ->
             Triple(Icons.Rounded.Pause, R.string.action_pause, onPause)
 
-        DownloadStatus.PAUSED ->
+        item.status == DownloadStatus.PAUSED ->
             Triple(Icons.Rounded.PlayArrow, R.string.action_resume, onResume)
 
-        DownloadStatus.FAILED, DownloadStatus.CANCELED ->
+        item.status == DownloadStatus.FAILED || item.status == DownloadStatus.CANCELED ->
             Triple(Icons.Rounded.Refresh, R.string.action_retry, onRetry)
 
         // A finished file has an obvious next step; give it the same one-tap spot.
-        DownloadStatus.COMPLETED ->
+        item.status == DownloadStatus.COMPLETED ->
             Triple(Icons.Rounded.OpenInNew, R.string.action_open, onOpen)
 
         else -> return
@@ -397,27 +414,36 @@ private fun QuickAction(
 private fun RowProgressRing(item: DownloadItem, compact: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val size = if (compact) 46.dp else 52.dp
-    val color = when (item.status) {
-        DownloadStatus.PAUSED -> scheme.outline
-        DownloadStatus.FAILED, DownloadStatus.CANCELED -> scheme.error
-        DownloadStatus.QUEUED -> scheme.outline
-        DownloadStatus.COMPLETED -> scheme.primary
+    val color = when {
+        item.fileMissing -> scheme.error
+        item.status == DownloadStatus.PAUSED -> scheme.outline
+        item.status == DownloadStatus.FAILED || item.status == DownloadStatus.CANCELED -> scheme.error
+        item.status == DownloadStatus.QUEUED -> scheme.outline
         else -> scheme.primary
     }
     RingProgress(
-        progress = item.progress,
+        progress = if (item.fileMissing) 0f else item.progress,
         size = size,
         strokeWidth = if (compact) 4.dp else 5.dp,
         showTicks = false,
         startColor = color,
-        endColor = when (item.status) {
-            DownloadStatus.DOWNLOADING, DownloadStatus.COMPLETED -> scheme.secondary
+        endColor = when {
+            item.fileMissing -> scheme.error
+            item.status == DownloadStatus.DOWNLOADING || item.status == DownloadStatus.COMPLETED ->
+                scheme.secondary
             else -> color
         },
         trackColor = scheme.surfaceVariant,
-        segments = if (item.parts.size > 1) item.parts else emptyList(),
+        segments = if (item.parts.size > 1 && !item.fileMissing) item.parts else emptyList(),
     ) {
-        if (item.status == DownloadStatus.COMPLETED) {
+        if (item.fileMissing) {
+            Icon(
+                imageVector = Icons.Rounded.DeleteForever,
+                contentDescription = stringResource(R.string.status_file_missing),
+                tint = scheme.error,
+                modifier = Modifier.size(if (compact) 18.dp else 20.dp),
+            )
+        } else if (item.status == DownloadStatus.COMPLETED) {
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
@@ -524,7 +550,8 @@ private fun statusLine(item: DownloadItem): String {
             "${stringResource(R.string.status_paused)} · ${ltr(sizeText)}"
         }
 
-        DownloadStatus.COMPLETED -> ltr(formatBytes(item.total))
+        DownloadStatus.COMPLETED ->
+            if (item.fileMissing) stringResource(R.string.status_file_missing) else ltr(formatBytes(item.total))
 
         DownloadStatus.FAILED -> errorLabel(item.errorMessage)
         DownloadStatus.CANCELED -> stringResource(R.string.status_canceled)

@@ -10,6 +10,7 @@ import ir.rakhsh.dl.data.db.DownloadEntity
 import ir.rakhsh.dl.data.db.DownloadPartEntity
 import ir.rakhsh.dl.data.model.LiveProgress
 import ir.rakhsh.dl.storage.FileActions
+import ir.rakhsh.dl.storage.RenameResult
 import ir.rakhsh.dl.util.Checksum
 import java.io.File
 import java.io.InputStream
@@ -84,6 +85,31 @@ class DetailViewModel(
                 cookies = cookies?.takeIf { it.isNotBlank() },
             )
         }
+
+    private val _renameResult = MutableStateFlow<RenameResult?>(null)
+    val renameResult: StateFlow<RenameResult?> = _renameResult.asStateFlow()
+
+    /** Renames the finished file in place and moves the row to its new location. */
+    fun rename(requested: String) = viewModelScope.launch {
+        val current = entity.value ?: return@launch
+        val outcome = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            FileActions.rename(container.context, current, requested)
+        }
+        if (outcome.result == RenameResult.OK) {
+            container.dao.updateFileLocation(
+                id = id,
+                name = outcome.fileName,
+                localPath = outcome.localPath,
+                treeUri = outcome.treeUri,
+                treePath = outcome.treePath,
+            )
+        }
+        _renameResult.value = outcome.result
+    }
+
+    fun consumeRenameResult() {
+        _renameResult.value = null
+    }
 
     fun delete(deleteFile: Boolean) = viewModelScope.launch {
         container.manager.delete(id, deleteFile)

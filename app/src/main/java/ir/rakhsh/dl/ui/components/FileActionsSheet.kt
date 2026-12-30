@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.OpenInNew
@@ -42,6 +43,7 @@ fun FileActionsSheet(
     entity: DownloadEntity,
     locationLabel: String,
     onAction: (FileAction) -> Unit,
+    onRename: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -80,6 +82,9 @@ fun FileActionsSheet(
             }
             FileActionRow(Icons.Rounded.Share, stringResource(R.string.action_share_file)) {
                 onAction(FileAction.SHARE)
+            }
+            FileActionRow(Icons.Rounded.Edit, stringResource(R.string.action_rename)) {
+                onRename()
             }
             FileActionRow(Icons.Rounded.ContentCopy, stringResource(R.string.action_copy_path)) {
                 onAction(FileAction.COPY_PATH)
