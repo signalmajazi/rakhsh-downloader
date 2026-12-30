@@ -131,6 +131,8 @@ fun RingProgress(
     trackColor: Color? = null,
     startColor: Color? = null,
     endColor: Color? = null,
+    /** When there is more than one connection, the ring splits into one arc per part. */
+    segments: List<PartSlice> = emptyList(),
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -150,7 +152,7 @@ fun RingProgress(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val tickInset = if (showTicks) 11.dp.toPx() else 0f
-            val radius = (min(size.width, size.height) / 2f - tickInset - strokeWidth.toPx())
+            val radius = (min(this.size.width, this.size.height) / 2f - tickInset - strokeWidth.toPx())
                 .coerceAtLeast(1f)
             val center = Offset(this.size.width / 2f, this.size.height / 2f)
             val stroke = strokeWidth.toPx()
@@ -176,7 +178,38 @@ fun RingProgress(
             drawCircle(color = track, radius = radius, center = center, style = Stroke(stroke))
 
             val sweep = animated * 360f
-            if (sweep > 0.5f) {
+            if (segments.size > 1) {
+                val brush = Brush.sweepGradient(colors = listOf(from, to, from), center = center)
+                val count = segments.size
+                val slot = 360f / count
+                val gapDeg = min(2.5f, slot * 0.2f)
+                segments.forEachIndexed { index, part ->
+                    val start = -90f + index * slot + gapDeg / 2f
+                    val span = (slot - gapDeg).coerceAtLeast(0.5f)
+                    // A faint full-slot track keeps every connection's slice visible.
+                    drawArc(
+                        color = trackColor ?: scheme.primary.copy(alpha = 0.10f),
+                        startAngle = start,
+                        sweepAngle = span,
+                        useCenter = false,
+                        topLeft = Offset(center.x - radius, center.y - radius),
+                        size = Size(radius * 2f, radius * 2f),
+                        style = Stroke(width = stroke * 0.8f, cap = StrokeCap.Butt),
+                    )
+                    val filled = span * part.progress.coerceIn(0f, 1f)
+                    if (filled > 0.5f) {
+                        drawArc(
+                            color = if (part.done) to else from,
+                            startAngle = start,
+                            sweepAngle = filled,
+                            useCenter = false,
+                            topLeft = Offset(center.x - radius, center.y - radius),
+                            size = Size(radius * 2f, radius * 2f),
+                            style = Stroke(width = stroke, cap = StrokeCap.Round),
+                        )
+                    }
+                }
+            } else if (sweep > 0.5f) {
                 val brush = Brush.sweepGradient(
                     colors = listOf(from, to, from),
                     center = center,

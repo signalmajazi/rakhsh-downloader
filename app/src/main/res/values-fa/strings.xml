@@ -404,6 +404,9 @@
     <string name="action_redownload">دانلود دوباره</string>
     <string name="action_show_in_folder">نمایش در پوشه</string>
     <string name="action_share_file">اشتراک‌گذاری فایل</string>
+    <string name="action_extract_zip">استخراج ZIP</string>
+    <string name="zip_extracted">فایل‌های ZIP استخراج شدند</string>
+    <string name="zip_extract_failed">استخراج ZIP انجام نشد</string>
     <string name="action_copy_path">کپی مسیر فایل</string>
     <string name="action_more_file">کارهای بیشتر</string>
     <string name="open_with">باز کردن با…</string>
@@ -679,4 +682,12 @@
     <string name="stats_week">۷ روز اخیر</string>
     <string name="stats_total">کل</string>
     <string name="stats_files">%d فایل</string>
+    <string name="action_pin">سنجاق در بالا</string>
+    <string name="action_unpin">برداشتن سنجاق</string>
+    <string name="low_space_warning">فقط %1$s فضای آزاد مانده؛ ممکن است دانلود بزرگ جا نشود.</string>
+    <string name="onboarding_title">شروع سریع</string>
+    <string name="onboarding_dismiss">بستن راهنما</string>
+    <string name="onboarding_tip_paste">لینک را کپی کنید و رخش را باز کنید؛ لینک خودکار داخل فرم «دانلود تازه» می‌آید.</string>
+    <string name="onboarding_tip_share">یا در هر برنامه‌ای «اشتراک‌گذاری» را بزنید و رخش را انتخاب کنید.</string>
+    <string name="onboarding_tip_ring">حلقهٔ هر کارت پیشرفت دانلود را نشان می‌دهد؛ دانلود چندبخشی به تعداد اتصال‌ها قوس دارد.</string>
 </resources>

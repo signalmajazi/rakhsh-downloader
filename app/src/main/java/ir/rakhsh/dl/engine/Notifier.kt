@@ -169,6 +169,17 @@ class Notifier(private val context: Context, private val lock: LockStore? = null
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        // Third action: hand the finished file to the share sheet without opening the app.
+        val shareFile = PendingIntent.getActivity(
+            context,
+            5,
+            Intent(context, MainActivity::class.java).apply {
+                action = MainActivity.ACTION_SHARE_FILE
+                putExtra(MainActivity.EXTRA_DOWNLOAD_ID, downloadId)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
         val notification = NotificationCompat.Builder(context, CHANNEL_DONE)
             .setSmallIcon(R.drawable.ic_stat_rakhsh)
             .setContentTitle(
@@ -190,6 +201,13 @@ class Notifier(private val context: Context, private val lock: LockStore? = null
                         R.drawable.ic_stat_rakhsh,
                         context.getString(R.string.action_show_in_folder),
                         showInFolder,
+                    )
+                }
+                if (downloadId > 0 && location != null) {
+                    addAction(
+                        R.drawable.ic_stat_rakhsh,
+                        context.getString(R.string.action_share_file),
+                        shareFile,
                     )
                 }
             }

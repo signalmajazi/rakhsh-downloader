@@ -30,8 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -66,12 +68,23 @@ private fun glassBorder(): Color {
 @Composable
 fun primaryGradientBrush(): Brush {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val teal = MaterialTheme.colorScheme.primary
-    val stops = listOf(teal, SoftBlue)
+    val stops = accentGradientStops()
     return Brush.horizontalGradient(if (rtl) stops.reversed() else stops)
 }
 
-/** A page-level glass card. */
+/** The teal → cyan → blue stops of the NetGozar primary gradient. */
+@Composable
+fun accentGradientStops(): List<Color> {
+    val scheme = MaterialTheme.colorScheme
+    return listOf(scheme.primary, scheme.secondary, SoftBlue)
+}
+
+/** Text drawn over the gradient button: dark ink in dark mode, white in light. */
+@Composable
+fun onAccentColor(): Color =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.4f) Color(0xFF041820) else Color.White
+
+/** A page-level card: surface gradient, hairline border and a soft shadow. */
 @Composable
 fun SoftCard(
     modifier: Modifier = Modifier,
@@ -81,23 +94,40 @@ fun SoftCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val rounded = RoundedCornerShape(shape)
+    val glassy = color == scheme.surface
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 8.dp,
+                elevation = 10.dp,
                 shape = rounded,
                 clip = false,
-                ambientColor = scheme.primary.copy(alpha = 0.16f),
-                spotColor = SoftBlue.copy(alpha = 0.14f),
+                ambientColor = Color.Black.copy(alpha = 0.12f),
+                spotColor = Color.Black.copy(alpha = 0.10f),
             ),
         shape = rounded,
-        color = color.copy(alpha = 0.86f),
-        border = BorderStroke(1.dp, glassBorder()),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
-        content()
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    if (glassy) {
+                        Brush.linearGradient(
+                            listOf(scheme.surfaceVariant, scheme.surface),
+                            start = Offset(0f, 0f),
+                            end = Offset(0f, 900f),
+                        )
+                    } else {
+                        Brush.linearGradient(listOf(color, color))
+                    },
+                ),
+        ) {
+            content()
+        }
     }
 }
 
@@ -358,20 +388,21 @@ fun SoftPrimaryButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
+            val ink = onAccentColor()
             if (icon != null) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(17.dp),
+                    tint = ink,
+                    modifier = Modifier.size(16.dp),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(7.dp))
             }
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

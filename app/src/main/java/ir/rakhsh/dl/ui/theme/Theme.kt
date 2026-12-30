@@ -41,6 +41,7 @@ private val LightScheme = lightColorScheme(
     outline = LightOutline,
     outlineVariant = LightOutlineVariant,
     error = LightError,
+    onError = Color.White,
 )
 
 private val DarkScheme = darkColorScheme(
@@ -65,6 +66,7 @@ private val DarkScheme = darkColorScheme(
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant,
     error = DarkError,
+    onError = DarkOnError,
 )
 
 private val AmoledScheme = DarkScheme.copy(
@@ -90,10 +92,10 @@ private fun accentOf(accent: AccentColor): Accent = when (accent) {
     AccentColor.BRAND -> Accent(
         light = Teal,
         lightContainer = TealSoft,
-        onLightContainer = Color(0xFF04413D),
+        onLightContainer = Color(0xFF06302C),
         dark = DarkPrimary,
-        darkContainer = Color(0xFF0B4A45),
-        onDarkContainer = Color(0xFFC9F6F0),
+        darkContainer = Color(0xFF16304A),
+        onDarkContainer = Color(0xFFFDF6EC),
     )
 
     AccentColor.OCEAN -> Accent(
@@ -127,7 +129,7 @@ private fun accentOf(accent: AccentColor): Accent = when (accent) {
 private fun ColorScheme.withAccent(accent: Accent, dark: Boolean): ColorScheme = if (dark) {
     copy(
         primary = accent.dark,
-        onPrimary = Color(0xFF10221A),
+        onPrimary = DarkOnAccent,
         primaryContainer = accent.darkContainer,
         onPrimaryContainer = accent.onDarkContainer,
     )
@@ -143,10 +145,10 @@ private fun ColorScheme.withAccent(accent: Accent, dark: Boolean): ColorScheme =
 /** One radius scale for the whole app, so cards, chips and sheets feel like one product. */
 private val RakhshShapes = Shapes(
     extraSmall = RoundedCornerShape(9.dp),
-    small = RoundedCornerShape(13.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(30.dp),
+    small = RoundedCornerShape(11.dp),
+    medium = RoundedCornerShape(15.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @Composable

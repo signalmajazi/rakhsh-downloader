@@ -217,17 +217,23 @@ class MainActivity : FragmentActivity() {
             ACTION_SHOW_IN_FOLDER -> {
                 // The notification's folder action carries the row; open the folder itself
                 // rather than the app, which is what the tap promised.
-                val id = intent.getLongExtra(EXTRA_DOWNLOAD_ID, 0L)
-                if (id <= 0L) return
-                lifecycleScope.launch {
-                    val entity = container.dao.getById(id) ?: return@launch
-                    ir.rakhsh.dl.storage.FileActions.perform(
-                        this@MainActivity,
-                        entity,
-                        ir.rakhsh.dl.storage.FileAction.SHOW_IN_FOLDER,
-                    )
-                }
+                runFileAction(intent, ir.rakhsh.dl.storage.FileAction.SHOW_IN_FOLDER)
             }
+
+            ACTION_SHARE_FILE -> {
+                // Same idea for the share action: the system sheet opens right away.
+                runFileAction(intent, ir.rakhsh.dl.storage.FileAction.SHARE)
+            }
+        }
+    }
+
+    /** Resolves the row named by a notification action and runs it once the activity is up. */
+    private fun runFileAction(intent: Intent, action: ir.rakhsh.dl.storage.FileAction) {
+        val id = intent.getLongExtra(EXTRA_DOWNLOAD_ID, 0L)
+        if (id <= 0L) return
+        lifecycleScope.launch {
+            val entity = container.dao.getById(id) ?: return@launch
+            ir.rakhsh.dl.storage.FileActions.perform(this@MainActivity, entity, action)
         }
     }
 
@@ -237,6 +243,9 @@ class MainActivity : FragmentActivity() {
 
         /** Notification action: reveal the finished file's folder. */
         const val ACTION_SHOW_IN_FOLDER = "ir.rakhsh.dl.SHOW_IN_FOLDER"
+
+        /** Notification action: open the system share sheet for a finished file. */
+        const val ACTION_SHARE_FILE = "ir.rakhsh.dl.SHARE_FILE"
         const val EXTRA_DOWNLOAD_ID = "download_id"
     }
 }

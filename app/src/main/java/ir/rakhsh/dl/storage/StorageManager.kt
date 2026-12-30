@@ -106,6 +106,8 @@ class StorageManager(
         category: Category = Category.OTHER,
         treeUri: String? = null,
         host: String? = null,
+        /** Extra folder under the usual one, used when a ZIP is unpacked beside itself. */
+        subFolder: String? = null,
     ): TargetHandle {
         val safeName = sanitize(fileName)
         val type = mime ?: suggestedMime(safeName)
@@ -113,10 +115,14 @@ class StorageManager(
             openInTree(treeUri, safeName, type)?.let { return it }
             // The tree was revoked (folder deleted or permission removed); fall back quietly.
         }
+        val folder = relativeFolder(category, host).let { base ->
+            val sub = subFolder?.let { sanitize(it) }
+            if (sub.isNullOrBlank()) base else "$base/$sub"
+        }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            openMediaStore(safeName, type, relativeFolder(category, host))
+            openMediaStore(safeName, type, folder)
         } else {
-            openLegacyFile(safeName, relativeFolder(category, host))
+            openLegacyFile(safeName, folder)
         }
     }
 

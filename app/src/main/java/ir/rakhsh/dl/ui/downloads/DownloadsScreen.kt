@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -97,6 +98,7 @@ import ir.rakhsh.dl.ui.components.HeroHeader
 import ir.rakhsh.dl.ui.components.EmptyState
 import ir.rakhsh.dl.ui.components.SoftActionDialog
 import ir.rakhsh.dl.ui.components.SoftActionStyle
+import ir.rakhsh.dl.ui.components.SoftCard
 import ir.rakhsh.dl.ui.components.SoftChoicePill
 import ir.rakhsh.dl.ui.components.SoftDialogAction
 import ir.rakhsh.dl.ui.components.SoftIconButton
@@ -105,6 +107,7 @@ import ir.rakhsh.dl.ui.components.SoftTopBar
 import ir.rakhsh.dl.ui.components.primaryGradientBrush
 import ir.rakhsh.dl.storage.DownloadsFolder
 import ir.rakhsh.dl.util.extractFirstUrl
+import ir.rakhsh.dl.util.formatBytes
 import ir.rakhsh.dl.util.formatSpeed
 import ir.rakhsh.dl.util.ltr
 
@@ -545,6 +548,80 @@ fun DownloadsScreen(
                 }
             }
 
+            // A quiet warning only when the disk is genuinely close to full.
+            if (freeSpace in 1 until LOW_SPACE_BYTES && !selectionMode) {
+                item(key = "low-space") {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.low_space_warning,
+                                ltr(formatBytes(freeSpace)),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
+
+            if (state.showOnboarding && !selectionMode) {
+                item(key = "onboarding") {
+                    SoftCard(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        shape = 20.dp,
+                    ) {
+                      Column(Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier
+                                    .size(width = 4.dp, height = 16.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(primaryGradientBrush()),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.onboarding_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = viewModel::dismissOnboarding) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.onboarding_dismiss),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = stringResource(R.string.onboarding_tip_paste),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.onboarding_tip_share),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.onboarding_tip_ring),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                      }
+                    }
+                }
+            }
+
             if (!selectionMode) {
                 stickyHeader(key = "filters") {
                     Column(
@@ -665,6 +742,9 @@ fun DownloadsScreen(
                             }
                         },
                         onShowInFolder = { viewModel.showInFolder(item.id) },
+                        onShare = { viewModel.shareFile(item.id) },
+                        onExtract = { viewModel.extractZip(item.id) },
+                        onTogglePin = { viewModel.togglePin(item.id, !item.pinned) },
                         compact = state.compact,
                     )
                 }
@@ -934,6 +1014,9 @@ private fun categoryLabel(category: Category): String = when (category) {
     Category.APK -> stringResource(R.string.category_apk)
     Category.OTHER -> stringResource(R.string.category_other)
 }
+
+/** Below this much free space the list shows a gentle warning instead of waiting for a failure. */
+private const val LOW_SPACE_BYTES = 512L * 1024 * 1024
 
 /** Search is the whole screen's job, so the field is a soft pill instead of a form input. */
 @Composable

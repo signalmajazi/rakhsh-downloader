@@ -43,6 +43,8 @@ data class DownloadEntity(
     val chargeOnly: Boolean = false,
     /** Optional named queue; null means "default queue". */
     val queueName: String? = null,
+    /** Pinned rows stay above the rest of the list no matter how the list is sorted. */
+    val pinned: Boolean = false,
 )
 
 @Entity(

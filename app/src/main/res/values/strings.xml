@@ -404,6 +404,9 @@
     <string name="action_redownload">Download again</string>
     <string name="action_show_in_folder">Show in folder</string>
     <string name="action_share_file">Share file</string>
+    <string name="action_extract_zip">Extract ZIP</string>
+    <string name="zip_extracted">Extracted the files in the ZIP</string>
+    <string name="zip_extract_failed">Could not extract the ZIP</string>
     <string name="action_copy_path">Copy file path</string>
     <string name="action_more_file">More actions</string>
     <string name="open_with">Open with…</string>
@@ -679,4 +682,12 @@
     <string name="stats_week">Last 7 days</string>
     <string name="stats_total">All time</string>
     <string name="stats_files">%d files</string>
+    <string name="action_pin">Pin to top</string>
+    <string name="action_unpin">Unpin</string>
+    <string name="low_space_warning">Only %1$s free — a large download may not fit.</string>
+    <string name="onboarding_title">Your first steps</string>
+    <string name="onboarding_dismiss">Dismiss tips</string>
+    <string name="onboarding_tip_paste">Copy a link and open Rakhsh — the link lands in the New Download form automatically.</string>
+    <string name="onboarding_tip_share">Or tap Share in any app and choose Rakhsh.</string>
+    <string name="onboarding_tip_ring">The ring on each card shows the progress; split downloads fill one arc per connection.</string>
 </resources>

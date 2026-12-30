@@ -127,6 +127,9 @@ interface DownloadDao {
     @Query("UPDATE downloads SET queueName = :name WHERE id = :id")
     suspend fun updateQueueName(id: Long, name: String?)
 
+    @Query("UPDATE downloads SET pinned = :pinned WHERE id = :id")
+    suspend fun updatePinned(id: Long, pinned: Boolean)
+
     // ---- Completion stats -------------------------------------------------------------
 
     /**

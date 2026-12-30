@@ -14,6 +14,7 @@ import ir.rakhsh.dl.engine.FinishedDownload
 import ir.rakhsh.dl.storage.FileAction
 import ir.rakhsh.dl.storage.FileActions
 import ir.rakhsh.dl.storage.FileActionResult
+import ir.rakhsh.dl.storage.ZipExtractor
 import ir.rakhsh.dl.util.SearchText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -66,6 +67,8 @@ data class DownloadsUiState(
     val activeEtaSeconds: Long? = null,
     val categoryCounts: Map<Category, Int> = emptyMap(),
     val loading: Boolean = true,
+    /** Show the first-run tips card until the user dismisses it. */
+    val showOnboarding: Boolean = false,
 )
 
 class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
@@ -140,7 +143,7 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
                     currentShowCompleted ||
                     it.status != DownloadStatus.COMPLETED
             }
-            .sortedWith(comparatorFor(settings.sortOrder))
+            .sortedWith(compareByDescending<DownloadItem> { it.pinned }.then(comparatorFor(settings.sortOrder)))
 
         val hiddenCompleted = if (currentFilter == DownloadFilter.ALL && !currentShowCompleted) {
             matching.count { it.status == DownloadStatus.COMPLETED }
@@ -198,6 +201,7 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
             },
             categoryCounts = all.groupingBy { it.category }.eachCount(),
             loading = false,
+            showOnboarding = !settings.onboardingDone && all.isEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadsUiState())
 
@@ -207,6 +211,10 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setQuery(value: String) {
         query.value = value
+    }
+
+    fun dismissOnboarding() = viewModelScope.launch {
+        container.settings.setOnboardingDone(true)
     }
 
     fun toggleShowCompleted() {
@@ -238,9 +246,30 @@ class DownloadsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun cancel(id: Long) = viewModelScope.launch { container.manager.cancel(id) }
 
+    /** Flips the pin flag; pinned rows stay on top of every sort order. */
+    fun togglePin(id: Long, pinned: Boolean) = viewModelScope.launch {
+        runCatching { container.dao.updatePinned(id, pinned) }
+    }
+
     fun openFile(id: Long) = performFileAction(id, FileAction.OPEN)
 
     fun showInFolder(id: Long) = performFileAction(id, FileAction.SHOW_IN_FOLDER)
+
+    /** One tap on a finished row opens the system share sheet for the file. */
+    fun shareFile(id: Long) = performFileAction(id, FileAction.SHARE)
+
+    /**
+     * Unpacks a finished ZIP into "<name> (extracted)" beside the other downloads.
+     * Runs off the main thread because even a modest archive has many entries.
+     */
+    fun extractZip(id: Long) = viewModelScope.launch {
+        kotlinx.coroutines.delay(180)
+        val entity = container.dao.getById(id) ?: return@launch
+        val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            ZipExtractor.extract(container.context, container.storage, entity)
+        }
+        _message.value = if (result.ok) R.string.zip_extracted else R.string.zip_extract_failed
+    }
 
     fun dismissMessage() {
         _message.value = null

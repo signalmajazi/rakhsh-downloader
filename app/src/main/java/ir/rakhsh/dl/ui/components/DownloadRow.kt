@@ -4,6 +4,10 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +27,11 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -76,6 +80,9 @@ fun DownloadRow(
     selected: Boolean = false,
     selecting: Boolean = false,
     onLongPress: () -> Unit = {},
+    onTogglePin: () -> Unit = {},
+    onShare: () -> Unit = {},
+    onExtract: () -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
@@ -83,11 +90,34 @@ fun DownloadRow(
     val clipboard = LocalClipboardManager.current
     val vertical = if (compact) 8.dp else 12.dp
 
-    val corner = RoundedCornerShape(if (compact) 14.dp else 18.dp)
-    Surface(
-        shape = corner,
+    val corner = RoundedCornerShape(if (compact) 20.dp else 24.dp)
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(
+                elevation = if (compact) 4.dp else 6.dp,
+                shape = corner,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.10f),
+                spotColor = Color.Black.copy(alpha = 0.08f),
+            )
+            .clip(corner)
+            .background(
+                if (selected) {
+                    Brush.linearGradient(listOf(scheme.primaryContainer, scheme.surface))
+                } else {
+                    Brush.linearGradient(
+                        listOf(scheme.surfaceVariant, scheme.surface),
+                        start = Offset(0f, 0f),
+                        end = Offset(0f, 900f),
+                    )
+                },
+            )
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) scheme.primary else scheme.outlineVariant,
+                shape = corner,
+            )
             .combinedClickable(
                 onClick = if (selecting) onLongPress else onOpen,
                 onLongClick = {
@@ -96,14 +126,6 @@ fun DownloadRow(
                 },
             )
             .animateContentSize(),
-        color = if (selected) scheme.primaryContainer else scheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        border = if (selected) {
-            BorderStroke(1.5.dp, scheme.primary)
-        } else {
-            BorderStroke(1.dp, scheme.outlineVariant)
-        },
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = vertical, bottom = vertical),
@@ -119,6 +141,24 @@ fun DownloadRow(
 
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // NetGozar's 4dp vertical teal→cyan bar marks the card title.
+                    Box(
+                        Modifier
+                            .size(width = 4.dp, height = 16.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(primaryGradientBrush()),
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    if (item.pinned) {
+                        Icon(
+                            imageVector = Icons.Rounded.PushPin,
+                            contentDescription = stringResource(R.string.action_pin),
+                            tint = scheme.primary,
+                            modifier = Modifier
+                                .padding(end = 5.dp)
+                                .size(14.dp),
+                        )
+                    }
                     Text(
                         text = item.fileName,
                         style = MaterialTheme.typography.titleSmall,
@@ -183,19 +223,9 @@ fun DownloadRow(
                         )
                     }
                 }
-                if (item.status != DownloadStatus.COMPLETED) {
-                    Spacer(Modifier.height(if (compact) 5.dp else 8.dp))
-                    if (item.parts.size > 1) {
-                        // One cell per connection, so the split itself is visible in the list.
-                        SegmentedProgress(
-                            parts = item.parts,
-                            height = if (compact) 6.dp else 7.dp,
-                        )
-                    }
-                }
             }
 
-            if (!selecting && item.status != DownloadStatus.COMPLETED) {
+            if (!selecting) {
                 Spacer(Modifier.width(6.dp))
                 RowProgressRing(item, compact)
             }
@@ -266,6 +296,16 @@ fun DownloadRow(
                                     menuOpen = false
                                     onShowInFolder()
                                 }
+                                MenuItem(stringResource(R.string.action_share_file)) {
+                                    menuOpen = false
+                                    onShare()
+                                }
+                                if (ir.rakhsh.dl.storage.ZipExtractor.isZip(item.fileName)) {
+                                    MenuItem(stringResource(R.string.action_extract_zip)) {
+                                        menuOpen = false
+                                        onExtract()
+                                    }
+                                }
                                 MenuItem(stringResource(R.string.action_redownload)) {
                                     menuOpen = false
                                     onRedownload()
@@ -276,6 +316,14 @@ fun DownloadRow(
                                     onDelete()
                                 }
                             }
+                        }
+                        MenuItem(
+                            stringResource(
+                                if (item.pinned) R.string.action_unpin else R.string.action_pin,
+                            ),
+                        ) {
+                            menuOpen = false
+                            onTogglePin()
                         }
                         MenuItem(stringResource(R.string.action_copy_link)) {
                             menuOpen = false
@@ -334,28 +382,42 @@ private fun QuickAction(
 @Composable
 private fun RowProgressRing(item: DownloadItem, compact: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    val size = if (compact) 42.dp else 48.dp
+    val size = if (compact) 46.dp else 52.dp
     val color = when (item.status) {
         DownloadStatus.PAUSED -> scheme.outline
         DownloadStatus.FAILED, DownloadStatus.CANCELED -> scheme.error
         DownloadStatus.QUEUED -> scheme.outline
+        DownloadStatus.COMPLETED -> scheme.primary
         else -> scheme.primary
     }
     RingProgress(
         progress = item.progress,
         size = size,
-        strokeWidth = 4.dp,
+        strokeWidth = if (compact) 4.dp else 5.dp,
         showTicks = false,
         startColor = color,
-        endColor = if (item.status == DownloadStatus.DOWNLOADING) scheme.secondary else color,
+        endColor = when (item.status) {
+            DownloadStatus.DOWNLOADING, DownloadStatus.COMPLETED -> scheme.secondary
+            else -> color
+        },
         trackColor = scheme.surfaceVariant,
+        segments = if (item.parts.size > 1) item.parts else emptyList(),
     ) {
-        Text(
-            text = "${(item.progress.coerceIn(0f, 1f) * 100).toInt()}",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = scheme.onSurface,
-        )
+        if (item.status == DownloadStatus.COMPLETED) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = scheme.primary,
+                modifier = Modifier.size(if (compact) 18.dp else 20.dp),
+            )
+        } else {
+            Text(
+                text = "${(item.progress.coerceIn(0f, 1f) * 100).toInt()}",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+            )
+        }
     }
 }
 

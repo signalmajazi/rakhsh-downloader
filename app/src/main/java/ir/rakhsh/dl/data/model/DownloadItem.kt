@@ -38,6 +38,8 @@ data class DownloadItem(
     val chargeOnly: Boolean = false,
     /** Named queue this row is filed under, or null for the default queue. */
     val queueName: String? = null,
+    /** Pinned rows sit above the rest regardless of the chosen sort order. */
+    val pinned: Boolean = false,
     /** One entry per connection, in file order; empty until the engine has planned the split. */
     val parts: List<PartSlice> = emptyList(),
 ) {
@@ -72,6 +74,7 @@ data class DownloadItem(
             wifiOnly = entity.wifiOnly,
             chargeOnly = entity.chargeOnly,
             queueName = entity.queueName,
+            pinned = entity.pinned,
             parts = parts?.map { part ->
                 PartSlice(
                     progress = if (part.size > 0) {

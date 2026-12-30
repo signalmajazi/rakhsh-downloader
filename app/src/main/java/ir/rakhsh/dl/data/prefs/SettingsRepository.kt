@@ -103,6 +103,8 @@ data class AppSettings(
     /** Split a slow slice in two while the download runs. */
     val dynamicSplit: Boolean = false,
     val notificationAsked: Boolean = false,
+    /** The first-run tips card has been dismissed. */
+    val onboardingDone: Boolean = false,
     val clipboardPrompt: Boolean = true,
     val scheduleEnabled: Boolean = false,
     val scheduleStartHour: Int = 1,
@@ -249,6 +251,7 @@ class SettingsRepository(private val context: Context) {
                 siteConnections = p[Keys.SITE_CONNECTIONS] ?: "",
                 dynamicSplit = p[Keys.DYNAMIC_SPLIT] ?: false,
                 notificationAsked = p[Keys.NOTIF_ASKED] ?: false,
+                onboardingDone = p[Keys.ONBOARDING_DONE] ?: false,
                 clipboardPrompt = p[Keys.CLIPBOARD] ?: true,
                 scheduleEnabled = p[Keys.SCHEDULE] ?: false,
                 scheduleStartHour = p[Keys.SCHEDULE_START] ?: 1,
@@ -348,6 +351,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDynamicSplit(value: Boolean) = edit { it[Keys.DYNAMIC_SPLIT] = value }
 
     suspend fun setNotificationAsked(value: Boolean) = edit { it[Keys.NOTIF_ASKED] = value }
+
+    suspend fun setOnboardingDone(value: Boolean) = edit { it[Keys.ONBOARDING_DONE] = value }
 
     suspend fun setClipboardPrompt(value: Boolean) = edit { it[Keys.CLIPBOARD] = value }
 
@@ -473,6 +478,7 @@ class SettingsRepository(private val context: Context) {
         p[Keys.SITE_CONNECTIONS] = value.siteConnections
         p[Keys.DYNAMIC_SPLIT] = value.dynamicSplit
         p[Keys.NOTIF_ASKED] = value.notificationAsked
+        p[Keys.ONBOARDING_DONE] = value.onboardingDone
         p[Keys.CLIPBOARD] = value.clipboardPrompt
         p[Keys.SCHEDULE] = value.scheduleEnabled
         p[Keys.SCHEDULE_START] = value.scheduleStartHour
