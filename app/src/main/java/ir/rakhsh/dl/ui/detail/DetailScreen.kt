@@ -58,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import ir.rakhsh.dl.util.resourceFormat
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -379,7 +380,7 @@ fun DetailScreen(
                         )
                         if (parts.size > 1) {
                             SoftPill(
-                                text = stringResource(
+                                text = resourceFormat(
                                     R.string.parts_progress,
                                     doneCount,
                                     parts.size,
@@ -1016,7 +1017,7 @@ private fun MapLegend(label: String, count: Int, color: androidx.compose.ui.grap
                 .background(color),
         )
         Text(
-            text = "$label $count",
+            text = "$label ${ltr(count.toString())}",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -1058,7 +1059,7 @@ private fun CloudShareCard(
                         text = if (done) {
                             stringResource(R.string.cloud_share_linking)
                         } else {
-                            stringResource(
+                            resourceFormat(
                                 R.string.cloud_share_uploading,
                                 (state.fraction * 100).toInt(),
                             )
@@ -1238,7 +1239,7 @@ private fun PartCell(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(R.string.part_label, index, total),
+                text = resourceFormat(R.string.part_label, index, total),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

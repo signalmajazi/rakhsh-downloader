@@ -1,5 +1,9 @@
 package ir.rakhsh.dl.util
 
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import java.util.Locale
 
 /**
@@ -7,6 +11,24 @@ import java.util.Locale
  * "MB 2.7" when it sits inside an RTL paragraph. The markers are invisible.
  */
 fun ltr(text: String): String = "\u2066$text\u2069"
+
+/**
+ * Fills a localized pattern with arguments using Western digits (0–9), left to right.
+ * Android's own [android.content.res.Resources.getString] formats `%d` with the resource
+ * locale, which turns numbers into Persian digits on fa devices; formatting the pattern
+ * here with [Locale.US] keeps every number Latin and keeps the pattern itself translated.
+ */
+fun formatPattern(pattern: String, vararg args: Any): String =
+    if (args.isEmpty()) pattern else String.format(Locale.US, pattern, *args)
+
+/** Context variant of [formatPattern]: reads the raw pattern, then formats with Latin digits. */
+fun formatResource(context: Context, @StringRes id: Int, vararg args: Any): String =
+    formatPattern(context.resources.getString(id), *args)
+
+/** Compose variant of [formatPattern]: reads the raw pattern, then formats with Latin digits. */
+@Composable
+fun resourceFormat(@StringRes id: Int, vararg args: Any): String =
+    formatPattern(stringResource(id), *args)
 
 fun formatBytes(bytes: Long): String {
     if (bytes < 0) return "—"

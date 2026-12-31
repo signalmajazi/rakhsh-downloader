@@ -44,6 +44,7 @@ import ir.rakhsh.dl.ui.components.SoftCard
 import ir.rakhsh.dl.ui.settings.SettingsScaffold
 import ir.rakhsh.dl.util.formatBytes
 import ir.rakhsh.dl.util.ltr
+import ir.rakhsh.dl.util.resourceFormat
 
 @Composable
 fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
@@ -123,7 +124,7 @@ private fun StatsCard(title: String, icon: ImageVector, row: StatsRow) {
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.stats_files, row.count),
+                    text = resourceFormat(R.string.stats_files, row.count),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                 )

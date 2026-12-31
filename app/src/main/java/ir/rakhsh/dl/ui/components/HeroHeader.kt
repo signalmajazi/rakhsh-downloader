@@ -34,6 +34,7 @@ import ir.rakhsh.dl.R
 import ir.rakhsh.dl.util.formatBytes
 import ir.rakhsh.dl.util.formatSpeed
 import ir.rakhsh.dl.util.ltr
+import ir.rakhsh.dl.util.resourceFormat
 
 /**
  * Top status card for the downloads tab.
@@ -148,7 +149,7 @@ fun HeroHeader(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = stringResource(
+                text = resourceFormat(
                     R.string.hero_sub_counts,
                     activeCount,
                     queuedCount,

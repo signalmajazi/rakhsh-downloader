@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import ir.rakhsh.dl.R
+import ir.rakhsh.dl.util.resourceFormat
 
 /**
  * One delete dialog for the whole app — a single row or a group of selected rows.
@@ -64,7 +65,7 @@ fun DeleteDownloadDialog(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = if (fileCount > 1) {
-                        stringResource(R.string.delete_group_line, fileCount)
+                        resourceFormat(R.string.delete_group_line, fileCount)
                     } else {
                         fileName
                     },

@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,9 +40,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
@@ -50,6 +53,7 @@ import ir.rakhsh.dl.security.AppLockController
 import ir.rakhsh.dl.security.PinCheck
 import ir.rakhsh.dl.security.canUseBiometric
 import ir.rakhsh.dl.security.createBiometricPrompt
+import ir.rakhsh.dl.util.resourceFormat
 import kotlinx.coroutines.delay
 
 const val PIN_LENGTH = 6
@@ -167,7 +171,7 @@ fun LockScreen(controller: AppLockController, onUnlocked: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             Text(
                 text = if (cooldown > 0) {
-                    stringResource(R.string.lock_cool_down, cooldown)
+                    resourceFormat(R.string.lock_cool_down, cooldown)
                 } else {
                     message ?: stringResource(R.string.lock_subtitle)
                 },
@@ -266,56 +270,60 @@ fun PinPad(
         listOf("7", "8", "9"),
     )
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.width(300.dp),
-    ) {
-        rows.forEach { row ->
+    // A keypad is always laid out left to right: 1 2 3 on the top row, backspace on the
+    // right of 0, regardless of the UI language's direction.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.width(300.dp),
+        ) {
+            rows.forEach { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    row.forEach { digit ->
+                        KeypadKey(
+                            label = digit,
+                            dark = dark,
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onDigit(digit) },
+                        )
+                    }
+                }
+            }
+
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                row.forEach { digit ->
+                if (onBiometric != null) {
                     KeypadKey(
-                        label = digit,
+                        icon = Icons.Rounded.Fingerprint,
                         dark = dark,
                         enabled = enabled,
                         modifier = Modifier.weight(1f),
-                        onClick = { onDigit(digit) },
+                        onClick = onBiometric,
                     )
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
-            }
-        }
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            if (onBiometric != null) {
                 KeypadKey(
-                    icon = Icons.Rounded.Fingerprint,
+                    label = "0",
                     dark = dark,
                     enabled = enabled,
                     modifier = Modifier.weight(1f),
-                    onClick = onBiometric,
+                    onClick = { onDigit("0") },
                 )
-            } else {
-                Spacer(Modifier.weight(1f))
+                KeypadKey(
+                    icon = Icons.Rounded.Backspace,
+                    dark = dark,
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f),
+                    onClick = onBackspace,
+                )
             }
-            KeypadKey(
-                label = "0",
-                dark = dark,
-                enabled = enabled,
-                modifier = Modifier.weight(1f),
-                onClick = { onDigit("0") },
-            )
-            KeypadKey(
-                icon = Icons.Rounded.Backspace,
-                dark = dark,
-                enabled = enabled,
-                modifier = Modifier.weight(1f),
-                onClick = onBackspace,
-            )
         }
     }
 }

@@ -77,6 +77,7 @@ import ir.rakhsh.dl.util.formatEta
 import ir.rakhsh.dl.util.formatShortDateTime
 import ir.rakhsh.dl.util.formatSpeed
 import ir.rakhsh.dl.util.ltr
+import ir.rakhsh.dl.util.resourceFormat
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -557,7 +558,7 @@ private fun statusLine(item: DownloadItem): String {
             val etaLabel = if (eta != null) " · ${stringResource(R.string.eta_left, ltr(eta))}" else ""
             val sizeLabel = if (item.total > 0) " · ${ltr(formatBytes(item.total))}" else ""
             val partsLabel = if (item.parts.size > 1) {
-                " · ${stringResource(R.string.parts_progress, item.partsDone, item.partsTotal)}"
+                " · ${resourceFormat(R.string.parts_progress, item.partsDone, item.partsTotal)}"
             } else {
                 ""
             }
@@ -594,7 +595,7 @@ private fun statusLine(item: DownloadItem): String {
 @Composable
 fun errorLabel(code: String?): String {
     val httpStatus = ErrorCodes.httpStatus(code)
-    if (httpStatus != null) return stringResource(R.string.error_http, httpStatus)
+    if (httpStatus != null) return resourceFormat(R.string.error_http, httpStatus)
 
     return when (code) {
         ErrorCodes.NETWORK -> stringResource(R.string.error_network)

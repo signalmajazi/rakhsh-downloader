@@ -69,7 +69,7 @@
     <string name="pref_theme_light">روشن</string>
     <string name="pref_theme_dark">تاریک</string>
     <string name="pref_dynamic_color">رنگ داینامیک</string>
-    <string name="pref_dynamic_color_desc">رنگ‌های کاغذدیواری (اندروید ۱۲ به بالا).</string>
+    <string name="pref_dynamic_color_desc">رنگ‌های کاغذدیواری (اندروید &#x2066;12&#x2069; به بالا).</string>
     <string name="pref_amoled">سیاه مطلق</string>
     <string name="pref_amoled_desc">پس‌زمینهٔ کاملاً سیاه برای نمایشگر OLED.</string>
 
@@ -241,14 +241,14 @@
     <string name="section_category_folders">پوشه‌بندی دسته‌ها</string>
     <string name="section_danger">ناحیهٔ حساس</string>
     <string name="menu_download_summary">%1$d هم‌زمان · %2$d اتصال</string>
-    <string name="menu_schedule_on">%2$s تا %1$s</string>
+    <string name="menu_schedule_on">&#x2066;%1$s&#x2069; تا &#x2066;%2$s&#x2069;</string>
     <string name="menu_schedule_off">خاموش</string>
     <string name="menu_appearance_summary">تم، رنگ و سیاه مطلق</string>
     <string name="menu_notifications_summary">پیشرفت، صدا و پایان دانلود</string>
     <string name="menu_network_summary">هویت مرورگر و محدودیت‌ها</string>
     <string name="menu_backup_summary">خروجی یا بازیابی تنظیمات</string>
     <string name="pref_notify_desc">نمایش پیشرفت در پنل اعلان‌ها.</string>
-    <string name="schedule_hint">بازه‌ای که از نیمه‌شب می‌گذرد، مثل ۲۲:۰۰ تا ۰۶:۰۰، درست کار می‌کند.</string>
+    <string name="schedule_hint">بازه‌ای که از نیمه‌شب می‌گذرد، مثل &#x2066;22:00&#x2069; تا &#x2066;06:00&#x2069;، درست کار می‌کند.</string>
     <string name="pref_site_headers">قوانین هر سایت</string>
     <string name="pref_site_headers_desc">هر خط یک سایت: دامنه | User-Agent | Referer. هر فیلد را خالی بگذارید تا مقدار پیش‌فرض برنامه بماند.</string>
     <string name="pref_site_headers_hint">example.com | Mozilla/5.0 … | https://example.com/page</string>
@@ -288,7 +288,7 @@
     <string name="browser_menu_external">باز کردن در مرورگر دیگر</string>
     <string name="browser_menu_desktop">نسخهٔ دسکتاپ</string>
     <string name="browser_menu_no_images">بدون تصویر (کم‌مصرف)</string>
-    <string name="browser_menu_text_size">اندازهٔ متن: %1$d٪</string>
+    <string name="browser_menu_text_size">اندازهٔ متن: %1$d%%</string>
     <string name="browser_find_hint">متنی در این صفحه</string>
     <string name="browser_detected">%1$d فایل پیدا شد</string>
     <string name="browser_detected_title">فایل‌های این صفحه</string>
@@ -343,12 +343,12 @@
     <string name="pref_incognito_desc">تاریخچهٔ مرورگر ذخیره نشود.</string>
     <string name="pref_auto_lock">قفل بعد از</string>
     <string name="lock_delay_now">همان لحظه</string>
-    <string name="lock_delay_30s">۳۰ ثانیه</string>
-    <string name="lock_delay_1m">۱ دقیقه</string>
-    <string name="lock_delay_5m">۵ دقیقه</string>
+    <string name="lock_delay_30s">30 ثانیه</string>
+    <string name="lock_delay_1m">1 دقیقه</string>
+    <string name="lock_delay_5m">5 دقیقه</string>
     <string name="lock_set_pin">تعیین رمز</string>
     <string name="lock_change_pin">تغییر رمز</string>
-    <string name="lock_pin_summary">۶ رقم، برای باز کردن برنامه</string>
+    <string name="lock_pin_summary">6 رقم، برای باز کردن برنامه</string>
     <string name="lock_clear_browser">پاک کردن داده‌های مرورگر</string>
     <string name="lock_clear_browser_desc">تاریخچه، نشانک‌ها، کوکی‌ها و حافظهٔ کش مرورگر پاک شوند.</string>
     <string name="lock_clear_done">پاک شد</string>
@@ -358,7 +358,7 @@
     <string name="lock_banner_off">رخش قفل نیست</string>
     <string name="lock_banner_body">قفل برنامه از فهرست دانلودها و مرورگر محافظت می‌کند.</string>
     <string name="lock_title">رخش قفل است</string>
-    <string name="lock_subtitle">رمز ۶ رقمی را وارد کن</string>
+    <string name="lock_subtitle">رمز 6 رقمی را وارد کن</string>
     <string name="lock_wrong">رمز اشتباه بود</string>
     <string name="lock_cooldown">کمی صبر کن</string>
     <string name="lock_cool_down">تلاش‌های اشتباه زیاد شد؛ %1$d ثانیه صبر کن</string>
@@ -389,7 +389,7 @@
     <string name="hero_sub_counts">%1$d در حال دانلود · %2$d در صف</string>
     <string name="hero_pill_speed">سرعت %1$s · %2$s باقی‌مانده</string>
     <string name="hero_pill_waiting">منتظر شروع زمان‌بندی</string>
-    <string name="stats_week_chart">۷ روز گذشته</string>
+    <string name="stats_week_chart">7 روز گذشته</string>
     <string name="show_finished">نمایش %1$d دانلود تمام‌شده</string>
     <string name="filter_with_count">%1$s · %2$d</string>
     <string name="action_select_all">انتخاب همه</string>
@@ -426,7 +426,7 @@
     <string name="delete_bulk_body">%1$d دانلود انتخاب شده. فقط از فهرست حذف شوند یا فایل‌ها هم پاک شوند؟</string>
     <string name="section_privacy_policy">حریم خصوصی</string>
     <string name="privacy_title">سیاست حریم خصوصی رخش</string>
-    <string name="privacy_updated">آخرین به‌روزرسانی: آذر ۱۴۰۵</string>
+    <string name="privacy_updated">آخرین به‌روزرسانی: آذر &#x2066;1405&#x2069;</string>
     <string name="privacy_intro">رخش هیچ اطلاعاتی از تو جمع نمی‌کند. نه حساب می‌خواهد، نه تبلیغ نشان می‌دهد، نه چیزی به سروری می‌فرستد. این صفحه دقیقاً می‌گوید چه چیزی کجا می‌رود.</string>
     <string name="privacy_details">جزئیات</string>
     <string name="privacy_s1_title">چه چیزی جمع نمی‌شود</string>
@@ -465,7 +465,7 @@
     <string name="day_sat">شنبه</string>
     <string name="day_sun">یکشنبه</string>
     <string name="pref_schedule_days">روزهای مجاز</string>
-    <string name="schedule_days_hint">بازهٔ شبانه‌ای مثل ۲۲ تا ۶، به روزی تعلق دارد که شروع شده است.</string>
+    <string name="schedule_days_hint">بازهٔ شبانه‌ای مثل &#x2066;22&#x2069; تا &#x2066;6&#x2069;، به روزی تعلق دارد که شروع شده است.</string>
 
     <string name="section_site_folders">پوشهٔ هر سایت</string>
     <string name="site_folders_hint">بگو هر چیزی که از یک سایت می‌آید کجا برود. این قاعده بر پوشهٔ دسته‌ها اولویت دارد.</string>
@@ -530,12 +530,12 @@
     <string name="pref_bg_speed_limit_desc">وقتی برنامه روی صفحه نیست صف آرام‌تر حرکت کند؛ صفر یعنی خاموش.</string>
     <string name="pref_part_size">اندازهٔ قطعه</string>
     <string name="pref_part_size_desc">قطعهٔ کوچک‌تر فایل‌های کوچک را بیشتر تقسیم می‌کند؛ قطعهٔ بزرگ‌تر درخواست کمتری می‌فرستد.</string>
-    <string name="part_size_256">۲۵۶ کیلوبایت</string>
-    <string name="part_size_512">۵۱۲ کیلوبایت</string>
-    <string name="part_size_1m">۱ مگابایت</string>
-    <string name="part_size_2m">۲ مگابایت</string>
-    <string name="part_size_4m">۴ مگابایت</string>
-    <string name="part_size_8m">۸ مگابایت</string>
+    <string name="part_size_256">256 کیلوبایت</string>
+    <string name="part_size_512">512 کیلوبایت</string>
+    <string name="part_size_1m">1 مگابایت</string>
+    <string name="part_size_2m">2 مگابایت</string>
+    <string name="part_size_4m">4 مگابایت</string>
+    <string name="part_size_8m">8 مگابایت</string>
     <string name="add_wifi_only">فقط با وای‌فای</string>
     <string name="add_wifi_only_desc">این دانلود تا وصل شدن وای‌فای شروع نمی‌شود.</string>
     <string name="add_charge_only">فقط هنگام شارژ</string>
@@ -569,9 +569,9 @@
     <string name="detail_parts_hide">بستن جزئیات بخش‌ها</string>
 
     <!-- Cloud host: one-time 24h link from a finished download -->
-    <string name="cloud_share_title">لینک یک‌بارمصرف ۲۴ ساعته</string>
-    <string name="cloud_share_hint">فایل روی میزبان ابری تو آپلود می‌شود؛ لینک تا ۲۴ ساعت یا اولین دانلود فعال است.</string>
-    <string name="cloud_share_action">ساخت لینک ۲۴ ساعته</string>
+    <string name="cloud_share_title">لینک یک‌بارمصرف 24 ساعته</string>
+    <string name="cloud_share_hint">فایل روی میزبان ابری تو آپلود می‌شود؛ لینک تا 24 ساعت یا اولین دانلود فعال است.</string>
+    <string name="cloud_share_action">ساخت لینک 24 ساعته</string>
     <string name="cloud_share_uploading">در حال آپلود… %1$d%%</string>
     <string name="cloud_share_linking">در حال ساخت لینک…</string>
     <string name="cloud_share_ready">لینک آماده است</string>
@@ -604,7 +604,7 @@
     <string name="cloud_settings_testing">در حال تست اتصال…</string>
     <string name="cloud_settings_ok">اتصال به میزبان برقرار است.</string>
     <string name="cloud_settings_failed">اتصال برقرار نشد؛ آدرس و کلید را بررسی کن.</string>
-    <string name="menu_cloud_summary">آدرس و کلید سرور آپلود و لینک ۲۴ ساعته</string>
+    <string name="menu_cloud_summary">آدرس و کلید سرور آپلود و لینک 24 ساعته</string>
     <!-- Torrents -->
     <string name="tab_torrent">تورنت</string>
     <string name="torrent_title">تورنت‌ها</string>
@@ -672,9 +672,9 @@
     <string name="pref_hls_quality">کیفیت ویدیوی HLS</string>
     <string name="pref_hls_quality_desc">برای پخش‌هایی که چند کیفیت دارند اعمال می‌شود؛ نزدیک‌ترین کیفیت هم‌اندازه یا پایین‌تر از گزینهٔ انتخاب‌شده دانلود می‌شود.</string>
     <string name="quality_best">بهترین</string>
-    <string name="quality_1080">۱۰۸۰p</string>
-    <string name="quality_720">۷۲۰p</string>
-    <string name="quality_480">۴۸۰p</string>
+    <string name="quality_1080">1080p</string>
+    <string name="quality_720">720p</string>
+    <string name="quality_480">480p</string>
     <string name="pref_remove_after">حذف فایل پس از تکمیل</string>
     <string name="pref_remove_after_desc">پس از کامل شدن دانلود، فایل به‌طور خودکار از حافظه پاک می‌شود.</string>
     <string name="pref_notify_on_complete">اعلان هنگام پایان دانلود</string>
@@ -685,14 +685,14 @@
     <string name="pref_proxy_bypass_desc">هر خط یک میزبان؛ زیردامنه‌ها هم شامل می‌شوند.</string>
     <string name="pref_proxy_bypass_hint">example.com\n*.local</string>
     <string name="pref_site_connections">تعداد اتصال هر سایت</string>
-    <string name="pref_site_connections_desc">هر خط یک قانون: میزبان و عددی از ۱ تا ۳۲.</string>
+    <string name="pref_site_connections_desc">هر خط یک قانون: میزبان و عددی از &#x2066;1&#x2069; تا &#x2066;32&#x2069;.</string>
     <string name="pref_site_connections_hint">example.com 8</string>
 
     <!-- آمار -->
     <string name="stats_title">آمار</string>
     <string name="stats_summary">دانلودهای کامل‌شده و حجم کل</string>
     <string name="stats_today">امروز</string>
-    <string name="stats_week">۷ روز اخیر</string>
+    <string name="stats_week">7 روز اخیر</string>
     <string name="stats_total">کل</string>
     <string name="stats_files">%d فایل</string>
     <string name="action_pin">سنجاق در بالا</string>
@@ -731,10 +731,10 @@
     <string name="detail_schedule_desc">این دانلود در اولین فرصت مجاز صف شروع می‌شود.</string>
     <string name="detail_schedule_at">شروع خودکار از %1$s</string>
     <string name="detail_schedule_off">خاموش</string>
-    <string name="detail_schedule_30m">۳۰ دقیقه</string>
-    <string name="detail_schedule_1h">۱ ساعت</string>
-    <string name="detail_schedule_3h">۳ ساعت</string>
-    <string name="detail_schedule_morning">۸ صبح فردا</string>
+    <string name="detail_schedule_30m">30 دقیقه</string>
+    <string name="detail_schedule_1h">1 ساعت</string>
+    <string name="detail_schedule_3h">3 ساعت</string>
+    <string name="detail_schedule_morning">8 صبح فردا</string>
     <string name="lock_file">قفل‌شده</string>
     <string name="action_lock_file">قفل با رمز</string>
     <string name="action_unlock_file">باز کردن قفل</string>

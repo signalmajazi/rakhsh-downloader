@@ -61,7 +61,7 @@ class HlsDownloader(
                     async(Dispatchers.IO) {
                         gate.withPermit {
                             val data = fetchSegment(segment, userAgent, keys, keyMutex)
-                            File(workDir, "%05d.part".format(index)).writeBytes(data)
+                            File(workDir, String.format(java.util.Locale.US, "%05d.part", index)).writeBytes(data)
                             keyMutex.withLock {
                                 done++
                                 bytes += data.size
@@ -76,7 +76,7 @@ class HlsDownloader(
             val merged = File(workDir, "merged.ts")
             merged.outputStream().buffered().use { out ->
                 (0 until parsed.segments.size).forEach { index ->
-                    File(workDir, "%05d.part".format(index)).inputStream().use { it.copyTo(out) }
+                    File(workDir, String.format(java.util.Locale.US, "%05d.part", index)).inputStream().use { it.copyTo(out) }
                 }
             }
             merged

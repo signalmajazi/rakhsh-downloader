@@ -171,7 +171,7 @@ private fun LimitField(
 private fun mbLabel(kbps: Int): String {
     if (kbps <= 0) return ""
     val mb = kbps / 1024f
-    return if (mb == mb.toInt().toFloat()) mb.toInt().toString() else "%.1f".format(mb)
+    return if (mb == mb.toInt().toFloat()) mb.toInt().toString() else String.format(java.util.Locale.US, "%.1f", mb)
 }
 
 private fun cleanNumber(input: String): String {

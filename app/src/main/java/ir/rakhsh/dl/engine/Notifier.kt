@@ -21,6 +21,7 @@ import ir.rakhsh.dl.storage.FileActions
 import ir.rakhsh.dl.storage.buildOpenFileIntent
 import ir.rakhsh.dl.security.LockStore
 import ir.rakhsh.dl.util.formatBytes
+import ir.rakhsh.dl.util.formatResource
 import ir.rakhsh.dl.util.formatSpeed
 import ir.rakhsh.dl.util.ltr
 import java.util.Locale
@@ -112,7 +113,7 @@ class Notifier(private val context: Context, private val lock: LockStore? = null
             }
             if (activeCount > 1) {
                 append(" · ")
-                append(context.getString(R.string.notif_summary_title, activeCount))
+                append(formatResource(context, R.string.notif_summary_title, activeCount))
             }
         }
 

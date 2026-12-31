@@ -62,6 +62,7 @@ import ir.rakhsh.dl.ui.components.SoftIconButton
 import ir.rakhsh.dl.ui.components.SoftPill
 import ir.rakhsh.dl.ui.components.SoftSegmentedChoice
 import ir.rakhsh.dl.ui.components.SoftTopBar
+import ir.rakhsh.dl.util.resourceFormat
 
 /** Routes for the settings sub-pages; also used by the nav host. */
 object SettingsRoutes {
@@ -144,7 +145,7 @@ fun SettingsHomeScreen(
                     ) {
                         MenuRowFlat(
                             title = stringResource(R.string.section_download),
-                            summary = stringResource(
+                            summary = resourceFormat(
                                 R.string.menu_download_summary,
                                 settings.maxConcurrent,
                                 settings.connectionsPerDownload,

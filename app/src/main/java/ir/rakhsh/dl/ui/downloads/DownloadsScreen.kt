@@ -90,6 +90,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.rakhsh.dl.util.resourceFormat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -270,7 +271,7 @@ fun DownloadsScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = stringResource(R.string.selected_count, selection.size),
+                        text = resourceFormat(R.string.selected_count, selection.size),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -373,17 +374,14 @@ fun DownloadsScreen(
                         )
                         Text(
                             text = if (state.activeCount > 0) {
-                                buildString {
-                                    append(
-                                        stringResource(
-                                            R.string.notif_summary_title,
-                                            state.activeCount,
-                                        ),
-                                    )
-                                    if (state.totalSpeed > 0) {
-                                        append(" · ")
-                                        append(ltr(formatSpeed(state.totalSpeed)))
-                                    }
+                                val summary = resourceFormat(
+                                    R.string.notif_summary_title,
+                                    state.activeCount,
+                                )
+                                if (state.totalSpeed > 0) {
+                                    "$summary · ${ltr(formatSpeed(state.totalSpeed))}"
+                                } else {
+                                    summary
                                 }
                             } else {
                                 stringResource(R.string.tab_downloads)
@@ -609,7 +607,7 @@ fun DownloadsScreen(
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = stringResource(
+                                    text = resourceFormat(
                                         R.string.missing_cleanup_title,
                                         state.missingIds.size,
                                     ),
@@ -786,7 +784,7 @@ fun DownloadsScreen(
             if (state.query.isNotBlank()) {
                 item(key = "search-summary") {
                     Text(
-                        text = stringResource(R.string.search_results, state.items.size, state.query.trim()),
+                        text = resourceFormat(R.string.search_results, state.items.size, state.query.trim()),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 20.dp),
@@ -909,8 +907,8 @@ fun DownloadsScreen(
         val missing = state.missingIds.toList()
         SoftActionDialog(
             onDismiss = { showCleanup = false },
-            title = stringResource(R.string.missing_cleanup_title, missing.size),
-            body = stringResource(R.string.missing_cleanup_body, missing.size),
+            title = resourceFormat(R.string.missing_cleanup_title, missing.size),
+            body = resourceFormat(R.string.missing_cleanup_body, missing.size),
             actions = listOf(
                 SoftDialogAction(
                     text = stringResource(R.string.missing_cleanup_redownload),
@@ -1092,7 +1090,7 @@ private fun FilterRow(
             val count = counts[filter] ?: 0
             SoftChoicePill(
                 text = if (count > 0) {
-                    stringResource(R.string.filter_with_count, stringResource(label), count)
+                    resourceFormat(R.string.filter_with_count, stringResource(label), count)
                 } else {
                     stringResource(label)
                 },
@@ -1120,9 +1118,9 @@ private fun FinishedToggle(count: Int, shown: Boolean, onClick: () -> Unit) {
             Spacer(Modifier.width(10.dp))
             Text(
                 text = if (shown) {
-                    stringResource(R.string.finished_header, count)
+                    resourceFormat(R.string.finished_header, count)
                 } else {
-                    stringResource(R.string.show_finished, count)
+                    resourceFormat(R.string.show_finished, count)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,

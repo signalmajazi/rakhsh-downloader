@@ -68,6 +68,8 @@ import ir.rakhsh.dl.ui.components.SoftTopBar
 import ir.rakhsh.dl.ui.components.primaryGradientBrush
 import ir.rakhsh.dl.util.formatBytes
 import ir.rakhsh.dl.util.formatSpeed
+import ir.rakhsh.dl.util.ltr
+import ir.rakhsh.dl.util.resourceFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -132,7 +134,7 @@ fun TorrentScreen(container: AppContainer) {
                     val active = tasks.count { it.active }
                     if (tasks.isNotEmpty()) {
                         Text(
-                            text = stringResource(R.string.torrent_summary, active, tasks.size),
+                            text = resourceFormat(R.string.torrent_summary, active, tasks.size),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -488,9 +490,9 @@ private fun statusLine(task: TorrentTask): String = when (task.status) {
 
 @Composable
 private fun statsLine(task: TorrentTask): String {
-    val peers = stringResource(R.string.torrent_peers, task.peers)
+    val peers = resourceFormat(R.string.torrent_peers, task.peers)
     return if (task.uploaded > 0L) {
-        "↑ ${formatBytes(task.uploaded)}  ·  $peers"
+        "↑ ${ltr(formatBytes(task.uploaded))}  ·  $peers"
     } else {
         peers
     }

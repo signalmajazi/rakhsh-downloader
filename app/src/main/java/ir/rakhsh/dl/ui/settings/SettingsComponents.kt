@@ -205,7 +205,8 @@ fun HourRow(title: String, hour: Int, onChange: (Int) -> Unit) {
     }
 }
 
-fun formatHour(hour: Int): String = "%02d:00".format(hour.coerceIn(0, 23))
+fun formatHour(hour: Int): String =
+    String.format(java.util.Locale.US, "%02d:00", hour.coerceIn(0, 23))
 
 @Composable
 fun InfoRow(label: String, value: String) {

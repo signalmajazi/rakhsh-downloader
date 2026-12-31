@@ -30,11 +30,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,6 +80,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -113,6 +117,7 @@ import ir.rakhsh.dl.ui.components.IconTile
 import ir.rakhsh.dl.ui.components.SoftIconButton
 import ir.rakhsh.dl.ui.components.SoftPrimaryButton
 import ir.rakhsh.dl.ui.components.SoftSmallButton
+import ir.rakhsh.dl.util.resourceFormat
 
 /** What the browser captured from a click that the engine can actually fetch. */
 data class CapturedLink(
@@ -720,7 +725,7 @@ fun BrowserScreen(
                         onClick = { menuOpen = false; blockImages = !blockImages },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.browser_menu_text_size, textZoom)) },
+                        text = { Text(resourceFormat(R.string.browser_menu_text_size, textZoom)) },
                         leadingIcon = { Icon(Icons.Rounded.Language, contentDescription = null) },
                         onClick = {
                             menuOpen = false
@@ -829,7 +834,10 @@ fun BrowserScreen(
     }
 
     if (showMedia) {
-        ModalBottomSheet(onDismissRequest = { showMedia = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showMedia = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
             MediaSheet(
                 links = detected,
                 onDownload = { link ->
@@ -851,10 +859,14 @@ fun BrowserScreen(
     }
 
     linkMenu?.let { url ->
-        ModalBottomSheet(onDismissRequest = { linkMenu = null }) {
+        ModalBottomSheet(
+            onDismissRequest = { linkMenu = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
                     .padding(bottom = 16.dp),
             ) {
@@ -1109,7 +1121,7 @@ private fun DetectedChip(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.browser_detected, count),
+                text = resourceFormat(R.string.browser_detected, count),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
             )
@@ -1141,7 +1153,7 @@ private fun MediaSheet(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = stringResource(R.string.browser_detected_body, links.size),
+                    text = resourceFormat(R.string.browser_detected_body, links.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1154,7 +1166,7 @@ private fun MediaSheet(
                 )
             }
         }
-        LazyColumn(modifier = Modifier.height(360.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
             items(links, key = { it.url }) { link ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

@@ -17,6 +17,7 @@ import android.widget.RemoteViews
 import ir.rakhsh.dl.MainActivity
 import ir.rakhsh.dl.R
 import ir.rakhsh.dl.RakhshApp
+import ir.rakhsh.dl.util.formatResource
 import ir.rakhsh.dl.util.formatSpeed
 import ir.rakhsh.dl.util.ltr
 import kotlinx.coroutines.CoroutineScope
@@ -67,7 +68,7 @@ class RakhshWidgetProvider : AppWidgetProvider() {
                 R.id.widget_status,
                 when {
                     active == 0 -> context.getString(R.string.widget_idle)
-                    else -> context.getString(R.string.widget_active, active, ltr(formatSpeed(speed)))
+                    else -> formatResource(context, R.string.widget_active, active, ltr(formatSpeed(speed)))
                 },
             )
 

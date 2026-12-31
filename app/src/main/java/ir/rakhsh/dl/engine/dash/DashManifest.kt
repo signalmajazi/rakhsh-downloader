@@ -188,7 +188,7 @@ object DashManifest {
                     val number = startNumber + index
                     // The padded form must be tried first, or the plain one eats its prefix.
                     val url = template
-                        .replace(NUMBER_PADDED, "%05d".format(number))
+                        .replace(NUMBER_PADDED, String.format(java.util.Locale.US, "%05d", number))
                         .replace(NUMBER, number.toString())
                         .replace(REPRESENTATION_ID, id.orEmpty())
                     DashSegment(resolve(baseUrl, url), index)

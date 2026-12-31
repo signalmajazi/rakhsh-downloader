@@ -36,7 +36,7 @@ object PinHasher {
         }
     }
 
-    private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
+    private fun ByteArray.toHex(): String = joinToString("") { String.format(java.util.Locale.US, "%02x", it) }
 
     private fun String.fromHex(): ByteArray {
         require(length % 2 == 0) { "Odd hex length" }

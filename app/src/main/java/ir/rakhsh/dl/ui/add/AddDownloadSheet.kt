@@ -83,6 +83,7 @@ import ir.rakhsh.dl.util.ClipboardLink
 import ir.rakhsh.dl.util.extractLinks
 import ir.rakhsh.dl.util.formatBytes
 import ir.rakhsh.dl.util.ltr
+import ir.rakhsh.dl.util.resourceFormat
 import kotlinx.coroutines.delay
 
 /**
@@ -582,7 +583,7 @@ fun AddDownloadSheet(
             ) {
                 SoftPrimaryButton(
                     text = if (linkCount > 1) {
-                        stringResource(R.string.add_start_many, linkCount)
+                        resourceFormat(R.string.add_start_many, linkCount)
                     } else {
                         stringResource(R.string.add_start)
                     },
@@ -738,7 +739,7 @@ private fun LinkSummary(
         }
 
         linkCount > 1 -> Text(
-            text = stringResource(R.string.add_link_ready_many, linkCount),
+            text = resourceFormat(R.string.add_link_ready_many, linkCount),
             style = MaterialTheme.typography.labelSmall,
             color = scheme.primary,
             modifier = Modifier.padding(start = 6.dp),

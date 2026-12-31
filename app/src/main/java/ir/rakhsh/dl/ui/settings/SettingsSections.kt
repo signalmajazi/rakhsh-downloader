@@ -100,6 +100,8 @@ import ir.rakhsh.dl.update.UpdateChecker
 import ir.rakhsh.dl.update.UpdateState
 import ir.rakhsh.dl.util.formatBytes
 import ir.rakhsh.dl.util.ltr
+import ir.rakhsh.dl.util.formatResource
+import ir.rakhsh.dl.util.resourceFormat
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -1071,7 +1073,7 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
             busy = true
             val message = runCatching { container.backup.importJson(text, pass) }.fold(
                 onSuccess = { summary ->
-                    context.getString(R.string.backup_import_done, summary.queued, summary.skipped)
+                    formatResource(context, R.string.backup_import_done, summary.queued, summary.skipped)
                 },
                 onFailure = {
                     if (it is ir.rakhsh.dl.data.backup.BackupLockedException) {
@@ -1094,7 +1096,7 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
             busy = true
             val secret = if (lockFile) password.takeIf { it.isNotBlank() } else null
             val message = runCatching { container.backup.exportTo(uri, secret) }.fold(
-                onSuccess = { count -> context.getString(R.string.backup_export_done, count) },
+                onSuccess = { count -> formatResource(context, R.string.backup_export_done, count) },
                 onFailure = { context.getString(R.string.backup_failed) },
             )
             busy = false
@@ -1227,7 +1229,8 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                                 container.backup.restoreFromWebDav(password.takeIf { it.isNotBlank() })
                             }.fold(
                                 onSuccess = { summary ->
-                                    context.getString(
+                                    formatResource(
+                                        context,
                                         R.string.backup_import_done,
                                         summary.queued,
                                         summary.skipped,
@@ -1318,7 +1321,8 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                                 container.backup.restoreFromDrive(password.takeIf { it.isNotBlank() })
                             }.fold(
                                 onSuccess = { summary ->
-                                    context.getString(
+                                    formatResource(
+                                        context,
                                         R.string.backup_import_done,
                                         summary.queued,
                                         summary.skipped,
@@ -1359,7 +1363,8 @@ fun BackupSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                             container.backup.restoreFromWebDav(typed)
                         }.fold(
                             onSuccess = { summary ->
-                                context.getString(
+                                formatResource(
+                                    context,
                                     R.string.backup_import_done,
                                     summary.queued,
                                     summary.skipped,
