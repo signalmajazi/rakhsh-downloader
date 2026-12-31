@@ -59,7 +59,19 @@ data class DownloadItem(
             id = entity.id,
             url = entity.url,
             fileName = entity.fileName,
-            status = live?.let { entity.status } ?: entity.status,
+            // A live snapshot means bytes are moving right now. The stored status can lag
+            // behind (for example a "queued" row while the engine is already downloading),
+            // which used to leave the in-app ring at 0% while the notification advanced.
+            status = if (
+                live != null &&
+                (entity.status == DownloadStatus.QUEUED ||
+                    entity.status == DownloadStatus.CONNECTING ||
+                    entity.status == DownloadStatus.DOWNLOADING)
+            ) {
+                DownloadStatus.DOWNLOADING
+            } else {
+                entity.status
+            },
             // Older rows were filed by extension only; re-check the MIME when it was unsure,
             // so a video without an extension stops showing up as "other".
             category = if (entity.category == Category.OTHER) {

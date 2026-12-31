@@ -116,7 +116,15 @@ class DownloadManager(
 
     fun restore() {
         scope.launch {
-            dao.requeueStale()
+            // A sticky service restart and the app process can both call restore() in the
+            // same process. Only rows without a live job are stale; requeueing those would
+            // hide a running download from the UI as "queued" with an empty progress ring.
+            val runningIds = jobs.keys.toList()
+            if (runningIds.isEmpty()) {
+                dao.requeueStale()
+            } else {
+                dao.requeueStaleExcept(runningIds)
+            }
             val config = settings.settings.first()
             if (config.autoResume) pump()
         }

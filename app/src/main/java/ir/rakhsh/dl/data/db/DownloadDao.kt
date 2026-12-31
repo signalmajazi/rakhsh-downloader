@@ -114,6 +114,16 @@ interface DownloadDao {
     @Query("UPDATE downloads SET status = 'QUEUED' WHERE status IN ('CONNECTING', 'DOWNLOADING')")
     suspend fun requeueStale()
 
+    /**
+     * Requeues rows left active by a dead process, but never rows that still have a job in
+     * this process: a second restore() call must not mark a running download as queued.
+     */
+    @Query(
+        "UPDATE downloads SET status = 'QUEUED' " +
+            "WHERE status IN ('CONNECTING', 'DOWNLOADING') AND id NOT IN (:keepIds)",
+    )
+    suspend fun requeueStaleExcept(keepIds: List<Long>)
+
     @Query("SELECT * FROM download_parts WHERE downloadId = :id ORDER BY idx ASC")
     suspend fun parts(id: Long): List<DownloadPartEntity>
 

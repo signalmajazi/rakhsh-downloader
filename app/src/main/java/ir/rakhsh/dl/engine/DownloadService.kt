@@ -53,9 +53,10 @@ class DownloadService : Service() {
             ACTION_PAUSE_ALL -> scope.launch { manager.pauseAll() }
             ACTION_RESUME_ALL -> scope.launch { manager.resumeAll() }
             ACTION_CANCEL_ALL -> scope.launch { manager.cancelActive() }
-            // The system restarted a sticky service after the process was killed: pick the
-            // interrupted queue back up instead of sitting in a foreground shell doing nothing.
-            null -> manager.restore()
+            // ensureRunning() starts the service with an explicit Intent that has no action;
+            // that is a normal foreground start, not a system restart. Only a truly null Intent
+            // means the system restarted a sticky service after the process was killed.
+            null -> if (intent == null) manager.restore()
         }
 
         observe()
